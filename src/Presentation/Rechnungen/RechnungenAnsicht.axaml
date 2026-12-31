@@ -1,0 +1,26 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:r="using:OwnLedger.Presentation.Rechnungen"
+             x:Class="OwnLedger.Presentation.Rechnungen.RechnungenAnsicht" x:DataType="r:RechnungenSeite">
+  <DockPanel Margin="12,0,12,8">
+    <WrapPanel DockPanel.Dock="Top" ItemSpacing="8" LineSpacing="8" Margin="0,2,0,8">
+      <Button Classes="accent" Content="+ Rechnung" Command="{Binding NeuCommand}" />
+      <CheckBox Content="Nur offene" IsChecked="{Binding NurOffene}" />
+    </WrapPanel>
+    <TextBox DockPanel.Dock="Top" Text="{Binding Suche}" PlaceholderText="Rechnungen suchen" Margin="0,0,0,8" />
+    <TextBlock DockPanel.Dock="Bottom" Classes="hinweis klein" Text="{Binding Summe}" Margin="4,6,0,0" />
+    <Panel>
+      <TextBlock Classes="hinweis" Text="Keine Rechnungen gefunden." IsVisible="{Binding Leer}" HorizontalAlignment="Center" Margin="0,40" />
+      <ListBox Classes="liste" ItemsSource="{Binding Zeilen}" SelectedItem="{Binding Gewaehlt}">
+        <ListBox.ItemTemplate><DataTemplate x:DataType="r:Rechnungszeile">
+          <DockPanel>
+            <StackPanel DockPanel.Dock="Right" Spacing="2" Margin="12,0,0,0">
+              <TextBlock Text="{Binding Betrag}" FontWeight="SemiBold" HorizontalAlignment="Right" />
+              <TextBlock Classes="marke" Classes.achtung="{Binding Dringend}" Text="{Binding Status}" HorizontalAlignment="Right" />
+            </StackPanel>
+            <StackPanel Spacing="2"><TextBlock Text="{Binding Titel}" FontWeight="Medium" TextTrimming="CharacterEllipsis" /><TextBlock Classes="hinweis klein" Text="{Binding Zusatz}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" /></StackPanel>
+          </DockPanel>
+        </DataTemplate></ListBox.ItemTemplate>
+      </ListBox>
+    </Panel>
+  </DockPanel>
+</UserControl>

@@ -93,7 +93,11 @@ public sealed partial class HauptModell : Modell
     private void SeiteGeaendert(object? s, PropertyChangedEventArgs e)
     {
         if (e.PropertyName != nameof(ISeite.Unterseite) || s is not ISeite seite) return;
-        if (seite.Unterseite is { } unterseite) (unterseite.BeimSchliessen, unterseite.BeimWechseln) = (() => seite.Unterseite = unterseite.Vorher, ziel => seite.Unterseite = ziel);
+        if (seite.Unterseite is { } unterseite)
+        {
+            (unterseite.BeimSchliessen, unterseite.BeimWechseln) = (() => seite.Unterseite = unterseite.Vorher, ziel => seite.Unterseite = ziel);
+            unterseite.Angezeigt();
+        }
         else if (ReferenceEquals(seite, Aktuell)) seite.Laden();
         Anzeigen();
     }

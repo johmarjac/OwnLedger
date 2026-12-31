@@ -47,6 +47,9 @@ public sealed partial class KontakteSeite(Buchungsdienste dienste) : Seite(diens
 
 public sealed partial class KontaktBearbeiten : Unterseite
 {
+    /// <summary>Bekommt die Id nach dem Speichern, wenn ein anderes Formular den Kontakt braucht.</summary>
+    public Action<long>? Gespeichert { get; init; }
+
     private readonly Buchungsdienste _d;
     private readonly Kontakt _original;
 
@@ -80,7 +83,7 @@ public sealed partial class KontaktBearbeiten : Unterseite
 
     private Kontakt Lesen() => new(_original.Id, Name.Trim(), IstKunde, IstLieferant, Zusatz.Trim(), Strasse.Trim(), Plz.Trim(), Ort.Trim(), Land.Trim(), UstId.Trim(), Email.Trim(), Telefon.Trim(), Kaeuferreferenz.Trim(), Notiz, Aktiv);
 
-    [RelayCommand] private Task Speichern() => Ausfuehren(() => { _d.Stammdaten.Speichern(Lesen()); Schliessen(); });
+    [RelayCommand] private Task Speichern() => Ausfuehren(() => { var id = _d.Stammdaten.Speichern(Lesen()); Gespeichert?.Invoke(id); Schliessen(); });
 
     [RelayCommand]
     private Task Entfernen() => Ausfuehren(async () =>

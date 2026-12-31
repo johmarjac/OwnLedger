@@ -49,7 +49,7 @@ public sealed partial class PositionModell : ObservableObject
     /// <summary>Kategorie bringt ihre übliche Steuer mit. Kleinunternehmer weisen keine aus und ziehen keine Vorsteuer.</summary>
     partial void OnKategorieChanged(Kategorie? value)
     {
-        if (_still || value is null) return;
+        if (_still || value is null || _eltern.SteuerVorgegeben) return;
         var fall = value.Steuerfall;
         if (_eltern.Kleinunternehmer && fall == Domain.Steuern.Steuerfall.Steuerpflichtig) fall = _eltern.IstEinnahme ? Domain.Steuern.Steuerfall.Kleinunternehmer : Domain.Steuern.Steuerfall.Ohne;
         Satz = Anzeige.Prozent(value.Satz);
@@ -164,6 +164,12 @@ public sealed partial class BuchungBearbeiten : Unterseite
         _ => null,
     };
 
+    /// <summary>Die Steuer kommt aus einer E-Rechnung und bleibt, wenn der Benutzer die Kategorie wählt.</summary>
+    public bool SteuerVorgegeben { get; init; }
+
+    /// <summary>Anschrift aus einer E-Rechnung, falls der Kontakt neu angelegt wird.</summary>
+    public Kontakt? KontaktVorlage { get; init; }
+
     public IReadOnlyList<Kategorie> Kategorien { get; }
     public IReadOnlyList<Auswahl<long?>> Bereiche { get; }
     public bool HatBereiche => Bereiche.Count > 1;
@@ -244,7 +250,7 @@ public sealed partial class BuchungBearbeiten : Unterseite
         if (name.Length == 0) return null;
         var treffer = _kontakte.Where(k => string.Equals(k.Name, name, StringComparison.CurrentCultureIgnoreCase)).ToList();
         return (treffer.FirstOrDefault(k => k.Id == _original.KontaktId) ?? treffer.FirstOrDefault(k => k.Aktiv))?.Id
-            ?? _d.Stammdaten.Speichern(new Kontakt(0, name, IstEinnahme, !IstEinnahme));
+            ?? _d.Stammdaten.Speichern(KontaktVorlage?.Name == name ? KontaktVorlage : new Kontakt(0, name, IstEinnahme, !IstEinnahme));
     }
 
     [RelayCommand]

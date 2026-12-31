@@ -65,7 +65,9 @@ public sealed class Buchungsverwaltung(Datenbank datenbank) : IBuchungen
         if (alt.StorniertDurch is not null) throw new FachlicherFehler("Diese Buchung ist bereits storniert.");
         if (alt.Datum is null) throw new FachlicherFehler("Eine unbezahlte Ausgabe kannst du löschen.");
         if (!alt.Fest) FestSetzen(a, id);
-        return Ablegen(a, alt.Storno());
+        var gegen = Ablegen(a, alt.Storno());
+        a.Ausfuehren("INSERT INTO beleg_buchung SELECT beleg_id, $neu FROM beleg_buchung WHERE buchung_id=$alt AND $rechnung IS NOT NULL", ("$neu", gegen), ("$alt", id), ("$rechnung", alt.RechnungId));
+        return gegen;
     });
 
     public int Festschreiben(DateOnly bis) => datenbank.Schreiben(a =>

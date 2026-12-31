@@ -109,5 +109,18 @@ internal static class Migrationen
             ('Bußgelder und nicht Abziehbares','Ausgabe','NichtAbziehbar','Ohne','0',0,0,1),
             ('Sonstige Ausgaben','Ausgabe','Uebrige','Steuerpflichtig','19',100,1,1);
         """,
+        // 3: Rechnungen
+        """
+        CREATE TABLE rechnung(
+            id INTEGER PRIMARY KEY, nummer TEXT UNIQUE, datum TEXT NOT NULL, kontakt_id INTEGER REFERENCES kontakt(id), inhalt TEXT NOT NULL,
+            fest INTEGER NOT NULL DEFAULT 0, storno_von INTEGER UNIQUE REFERENCES rechnung(id), beleg_id TEXT REFERENCES beleg(id),
+            ausgebucht_cent INTEGER NOT NULL DEFAULT 0, ausgebucht_am TEXT,
+            CHECK(fest=0 OR (nummer IS NOT NULL AND beleg_id IS NOT NULL))) STRICT;
+        CREATE TRIGGER rechnung_fest_1 BEFORE UPDATE OF id, nummer, datum, kontakt_id, inhalt, fest, storno_von, beleg_id ON rechnung WHEN OLD.fest=1 BEGIN SELECT RAISE(ABORT, 'Diese Rechnung ist festgeschrieben. Sie lässt sich nur noch stornieren.'); END;
+        CREATE TRIGGER rechnung_fest_2 BEFORE DELETE ON rechnung WHEN OLD.fest=1 BEGIN SELECT RAISE(ABORT, 'Diese Rechnung ist festgeschrieben. Sie lässt sich nur noch stornieren.'); END;
+        CREATE INDEX buchung_rechnung ON buchung(rechnung_id);
+        CREATE TABLE nummernkreis(geraet TEXT PRIMARY KEY, kuerzel TEXT NOT NULL UNIQUE) STRICT;
+        CREATE TABLE nummernstand(kuerzel TEXT NOT NULL REFERENCES nummernkreis(kuerzel), jahr INTEGER NOT NULL, letzte INTEGER NOT NULL, PRIMARY KEY(kuerzel, jahr)) STRICT;
+        """,
     ];
 }

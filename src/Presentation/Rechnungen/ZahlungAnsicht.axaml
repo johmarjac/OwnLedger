@@ -1,0 +1,7 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:r="using:OwnLedger.Presentation.Rechnungen"
+             x:Class="OwnLedger.Presentation.Rechnungen.ZahlungAnsicht" x:DataType="r:ZahlungErfassen">
+  <ScrollViewer><StackPanel Classes="inhalt"><Border Classes="karte" ><StackPanel Spacing="4">
+<Grid ColumnDefinitions="*,*" ColumnSpacing="12" ><StackPanel Spacing="4"><TextBlock Classes="feld" Text="Datum" /><CalendarDatePicker SelectedDate="{Binding Datum}" CustomDateFormatString="dd.MM.yyyy" SelectedDateFormat="Custom" PlaceholderText="TT.MM.JJJJ" HorizontalAlignment="Stretch" AutomationProperties.Name="Datum" /></StackPanel><StackPanel Grid.Column="1" Spacing="4"><TextBlock Classes="feld" Text="Betrag in Euro" /><TextBox Text="{Binding Betrag}" AutomationProperties.Name="Betrag in Euro" Classes="betrag" /></StackPanel></Grid><TextBlock Classes="feld" Text="{Binding Kontofeld}" /><ComboBox ItemsSource="{Binding Konten}" SelectedItem="{Binding Konto}" HorizontalAlignment="Stretch" AutomationProperties.Name="Geldkonto" /><Button Classes="accent breit" Content="Speichern" Command="{Binding SpeichernCommand}" IsEnabled="{Binding !Beschaeftigt}" Margin="0,10,0,0" />
+</StackPanel></Border></StackPanel></ScrollViewer>
+</UserControl>

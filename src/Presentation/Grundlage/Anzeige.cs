@@ -2,6 +2,7 @@ using System.Globalization;
 using Avalonia.Data.Converters;
 using OwnLedger.Domain;
 using OwnLedger.Domain.Buchen;
+using OwnLedger.Domain.Rechnungen;
 using OwnLedger.Domain.Stammdaten;
 using OwnLedger.Domain.Steuern;
 
@@ -106,6 +107,13 @@ public static class Anzeige
         EurPosten.KfzSonstige => "Übrige Kfz-Kosten",
         EurPosten.KfzFahrtenPrivatwagen => "Fahrten mit dem Privatwagen",
         _ => p.ToString(),
+    };
+
+    public static string Name(this Rechnungsstatus s) => s switch { Rechnungsstatus.Ueberfaellig => "Überfällig", Rechnungsstatus.Teilbezahlt => "Teilbezahlt", _ => s.ToString() };
+
+    public static string Name(this Einheit e) => e switch
+    {
+        Einheit.Stueck => "Stück", Einheit.Kilometer => "Kilometer", Einheit.Quadratmeter => "Quadratmeter", _ => e.ToString(),
     };
 
     public static string Name(this Geldkontoart art) => art switch { Geldkontoart.Bank => "Bankkonto", Geldkontoart.Zahlungsdienst => "Zahlungsdienst (z. B. PayPal)", _ => art.ToString() };

@@ -8,11 +8,11 @@ namespace OwnLedger.Infrastructure.Buchen;
 
 public sealed class Belegverwaltung(Datenbank datenbank, IBelegspeicher speicher) : IBelege
 {
-    private const string Abfrage = "SELECT id, name, typ, groesse, pruefsumme, hinzugefuegt, datum, notiz FROM beleg";
+    private const string Abfrage = "SELECT id, name, typ, groesse, pruefsumme, hinzugefuegt, datum, notiz, EXISTS(SELECT 1 FROM rechnung WHERE beleg_id=beleg.id) FROM beleg";
 
     public IReadOnlyList<Beleg> Suchen(string suche = "", bool nurOhneBuchung = false) =>
         [.. datenbank.Lesen(a => Lesen(a, Abfrage + " ORDER BY coalesce(datum, hinzugefuegt) DESC, id"))
-            .Where(b => (!nurOhneBuchung || b.Buchungen.Count == 0) && Suchtext.Passt(suche, b.Name, b.Notiz, b.Datum?.ToString("dd.MM.yyyy", null) ?? ""))];
+            .Where(b => (!nurOhneBuchung || (b.Buchungen.Count == 0 && !b.IstRechnung)) && Suchtext.Passt(suche, b.Name, b.Notiz, b.Datum?.ToString("dd.MM.yyyy", null) ?? ""))];
 
     public IReadOnlyList<Beleg> ZuBuchung(long buchungId) => datenbank.Lesen(a => Lesen(a, Abfrage + " WHERE id IN (SELECT beleg_id FROM beleg_buchung WHERE buchung_id=$b) ORDER BY hinzugefuegt", ("$b", buchungId)));
 
@@ -26,12 +26,7 @@ public sealed class Belegverwaltung(Datenbank datenbank, IBelegspeicher speicher
         var beleg = new Beleg(ablage.Id, string.IsNullOrWhiteSpace(dateiname) ? "Beleg" : dateiname.Trim(), typ, ablage.Groesse, ablage.Pruefsumme, DateTimeOffset.UtcNow, null, "", []);
         try
         {
-            datenbank.Schreiben(a =>
-            {
-                a.Ausfuehren("INSERT INTO beleg VALUES($id,$name,$typ,$groesse,$summe,$zeit,NULL,'')",
-                    ("$id", beleg.Id), ("$name", beleg.Name), ("$typ", beleg.Typ), ("$groesse", beleg.Groesse), ("$summe", beleg.Pruefsumme), ("$zeit", beleg.Hinzugefuegt));
-                a.Protokollieren("aufgenommen", "beleg", beleg.Id.ToString("N"), Werte.AlsJson(beleg));
-            });
+            datenbank.Schreiben(a => Eintragen(a, beleg));
         }
         catch
         {
@@ -39,6 +34,13 @@ public sealed class Belegverwaltung(Datenbank datenbank, IBelegspeicher speicher
             throw;
         }
         return beleg;
+    }
+
+    internal static void Eintragen(Arbeit a, Beleg beleg)
+    {
+        a.Ausfuehren("INSERT INTO beleg VALUES($id,$name,$typ,$groesse,$summe,$zeit,$datum,$notiz)",
+            ("$id", beleg.Id), ("$name", beleg.Name), ("$typ", beleg.Typ), ("$groesse", beleg.Groesse), ("$summe", beleg.Pruefsumme), ("$zeit", beleg.Hinzugefuegt), ("$datum", beleg.Datum), ("$notiz", beleg.Notiz));
+        a.Protokollieren("aufgenommen", "beleg", beleg.Id.ToString("N"), Werte.AlsJson(beleg));
     }
 
     public byte[] Inhalt(Beleg beleg) => speicher.Lesen(beleg.Id, beleg.Pruefsumme);
@@ -66,6 +68,7 @@ public sealed class Belegverwaltung(Datenbank datenbank, IBelegspeicher speicher
     public void Loeschen(Guid id) => datenbank.Schreiben(a =>
     {
         if (a.Wert<long>("SELECT count(*) FROM beleg_buchung WHERE beleg_id=$id", ("$id", id)) > 0) throw new FachlicherFehler("Der Beleg gehört noch zu einer Buchung.");
+        if (a.Wert<long>("SELECT count(*) FROM rechnung WHERE beleg_id=$id", ("$id", id)) > 0) throw new FachlicherFehler("Das ist das Original einer eigenen Rechnung. Es bleibt erhalten.");
         a.Ausfuehren("DELETE FROM beleg WHERE id=$id", ("$id", id));
         a.Protokollieren("gelöscht", "beleg", id.ToString("N"), "");
     });
@@ -84,6 +87,6 @@ public sealed class Belegverwaltung(Datenbank datenbank, IBelegspeicher speicher
     private static List<Beleg> Lesen(Arbeit a, string sql, params (string, object?)[] werte)
     {
         var zuordnung = a.Liste("SELECT beleg_id, buchung_id FROM beleg_buchung", r => (r.GetString(0), r.GetInt64(1))).ToLookup(z => z.Item1, z => z.Item2);
-        return a.Liste(sql, r => new Beleg(Guid.Parse(r.GetString(0)), r.GetString(1), r.GetString(2), r.GetInt64(3), r.GetString(4), r.Zeit(5), r.TagOderNull(6), r.GetString(7), [.. zuordnung[r.GetString(0)]]), werte);
+        return a.Liste(sql, r => new Beleg(Guid.Parse(r.GetString(0)), r.GetString(1), r.GetString(2), r.GetInt64(3), r.GetString(4), r.Zeit(5), r.TagOderNull(6), r.GetString(7), [.. zuordnung[r.GetString(0)]], r.Ja(8)), werte);
     }
 }

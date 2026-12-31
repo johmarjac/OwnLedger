@@ -3,7 +3,7 @@
              xmlns:u="using:OwnLedger.Presentation.Uebersicht" xmlns:a="using:OwnLedger.Application.Buchen" xmlns:db="using:OwnLedger.Domain.Buchen" xmlns:ds="using:OwnLedger.Domain.Stammdaten"
              x:Class="OwnLedger.Presentation.Stammdaten.StammdatenAnsicht" x:DataType="s:StammdatenSeite">
   <ScrollViewer><StackPanel Classes="inhalt">
-    <Border Classes="karte"><StackPanel Spacing="8"><TextBlock Classes="titel" Text="Unternehmen" /><TextBlock Classes="hinweis" Text="{Binding Unternehmen}" /><Button Content="Bearbeiten" Command="{Binding UnternehmenBearbeitenCommand}" /></StackPanel></Border>
+    <Border Classes="karte"><StackPanel Spacing="8"><TextBlock Classes="titel" Text="Unternehmen" /><TextBlock Classes="hinweis" Text="{Binding Unternehmen}" /><Button Content="Bearbeiten" Command="{Binding UnternehmenBearbeitenCommand}" /><Button Content="Rechnungen einrichten" Command="{Binding RechnungseinstellungenCommand}" /></StackPanel></Border>
     <Border Classes="karte"><StackPanel Spacing="6"><TextBlock Classes="titel" Text="Steuerstatus" /><ItemsControl ItemsSource="{Binding Status}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="s:Eintrag">
             <Button Classes="leise eintrag" Opacity="{Binding Deckkraft}" Command="{Binding $parent[s:StammdatenAnsicht].((s:StammdatenSeite)DataContext).OeffnenCommand}" CommandParameter="{Binding}">
               <StackPanel><TextBlock Text="{Binding Name}" FontWeight="Medium" TextWrapping="Wrap" /><TextBlock Classes="hinweis klein" Text="{Binding Zusatz}" IsVisible="{Binding Zusatz, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" /></StackPanel>

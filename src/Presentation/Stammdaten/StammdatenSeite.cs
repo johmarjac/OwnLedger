@@ -7,6 +7,7 @@ using OwnLedger.Domain.Steuern;
 using OwnLedger.Presentation.Buchen;
 using OwnLedger.Presentation.Grundlage;
 using OwnLedger.Presentation.Navigation;
+using OwnLedger.Presentation.Rechnungen;
 
 namespace OwnLedger.Presentation.Stammdaten;
 
@@ -16,7 +17,7 @@ public sealed record Eintrag(string Name, string Zusatz, Func<Unterseite> Oeffne
     public double Deckkraft => Aktiv ? 1 : 0.55;
 }
 
-public sealed partial class StammdatenSeite(Buchungsdienste dienste) : Seite(dienste.Dialoge)
+public sealed partial class StammdatenSeite(Buchungsdienste dienste, Rechnungsdienste rechnungen) : Seite(dienste.Dialoge)
 {
     public override string Titel => "Stammdaten";
     public override string Symbol => "M4 21V5l8-3v5l8 3v11h-6v-5h-4v5z M7 9v2h2V9z M7 13v2h2v-2z M15 12v2h2v-2z";
@@ -44,6 +45,7 @@ public sealed partial class StammdatenSeite(Buchungsdienste dienste) : Seite(die
 
     [RelayCommand] private void Oeffnen(Eintrag eintrag) => Unterseite = eintrag.Oeffnen();
     [RelayCommand] private void UnternehmenBearbeiten() => Unterseite = new UnternehmenBearbeiten(dienste);
+    [RelayCommand] private void Rechnungseinstellungen() => Unterseite = new RechnungseinstellungenBearbeiten(rechnungen);
     [RelayCommand] private void NeuerStatus() => Unterseite = new SteuerstatusBearbeiten(dienste, dienste.Stammdaten.Steuerstatus().LastOrDefault() ?? new(new(dienste.Heute.Year, 1, 1), Besteuerung.Kleinunternehmer, Versteuerungsart.Ist, Voranmeldung.Keine), true);
     [RelayCommand] private void NeuesKonto() => Unterseite = new GeldkontoBearbeiten(dienste, new(0, "", Geldkontoart.Bank, "", default, new(dienste.Heute.Year, 1, 1)));
     [RelayCommand] private void NeuerBereich() => Unterseite = new BereichBearbeiten(dienste, new(0, ""));

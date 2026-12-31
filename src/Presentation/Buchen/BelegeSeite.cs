@@ -13,7 +13,7 @@ public sealed record Belegzeile(Beleg Beleg)
 {
     public string Name => Beleg.Name;
     public string Zusatz => (Beleg.Datum is { } d ? Anzeige.Datum(d) : "Aufgenommen " + Anzeige.Datum(DateOnly.FromDateTime(Beleg.Hinzugefuegt.LocalDateTime))) + (Beleg.Notiz.Length > 0 ? ", " + Beleg.Notiz : "");
-    public bool OhneBuchung => Beleg.Buchungen.Count == 0;
+    public bool OhneBuchung => Beleg.Buchungen.Count == 0 && !Beleg.IstRechnung;
 }
 
 public sealed partial class BelegeSeite(Buchungsdienste dienste) : Seite(dienste.Dialoge)
@@ -76,6 +76,7 @@ public sealed partial class BelegAnsehen : Unterseite
     [ObservableProperty] private string _notiz;
     [ObservableProperty] private IReadOnlyList<Bitmap> _bilder = [];
     [ObservableProperty] private string? _hinweis;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(KannERechnungBuchen))] private ERechnungModell? _eRechnung;
 
     public BelegAnsehen(Buchungsdienste dienste, Beleg beleg) : base(dienste.Dialoge)
     {
@@ -88,7 +89,8 @@ public sealed partial class BelegAnsehen : Unterseite
 
     public override string Titel => "Beleg";
     public override bool Ungespeichert => Name != _beleg.Name || Anzeige.AlsTag(Datum) != _beleg.Datum || Notiz != _beleg.Notiz;
-    public bool OhneBuchung => _beleg.Buchungen.Count == 0 && Vorher is null;
+    public bool OhneBuchung => _beleg.Buchungen.Count == 0 && !_beleg.IstRechnung && Vorher is null;
+    public bool KannERechnungBuchen => OhneBuchung && !_beleg.IstRechnung && ERechnung is not null;
     public string Groesse => $"{Math.Max(1, _beleg.Groesse / 1024):N0} KB, Original unverändert gespeichert";
 
     private async Task Laden()
@@ -96,13 +98,24 @@ public sealed partial class BelegAnsehen : Unterseite
         try
         {
             var inhalt = await Task.Run(() => _d.Belege.Inhalt(_beleg));
+            if (await Task.Run(() => _d.ERechnung(_beleg)) is { } e) ERechnung = new(e);
+            if (_beleg.IstXml && ERechnung is not null) return;
             var seiten = _beleg.IstBild ? [inhalt] : _beleg.IstPdf ? await _d.Geraet.PdfAnzeigen(inhalt, Seiten) : null;
             if (seiten is null) Hinweis = _beleg.IstPdf ? "Eine PDF-Vorschau ist auf diesem System nicht möglich. Du kannst das Original speichern und in einem anderen Programm öffnen." : "Für diese Datei gibt es keine Vorschau.";
-            else Bilder = await Task.Run(() => seiten.Select(s => Bitmap.DecodeToWidth(new MemoryStream(s), 1400)).ToList());
+            else Bilder = await Seitenbilder(seiten);
         }
         catch (FachlicherFehler e) { Hinweis = e.Message; }
         catch (Exception) { Hinweis = "Die Vorschau ist fehlgeschlagen. Das Original lässt sich trotzdem speichern."; }
     }
+
+    internal static Task<List<Bitmap>> Seitenbilder(IReadOnlyList<byte[]> seiten) => Task.Run(() => seiten.Select(s => Bitmap.DecodeToWidth(new MemoryStream(s), 1400)).ToList());
+
+    [RelayCommand]
+    private Task ERechnungBuchen() => Ausfuehren(() =>
+    {
+        if (Ungespeichert) _d.Belege.Beschreiben(_beleg.Id, Name, Anzeige.AlsTag(Datum), Notiz);
+        Wechseln(_d.Neu(ERechnung!.Rechnung, _beleg with { Name = Name }));
+    });
 
     [RelayCommand]
     private Task Speichern() => Ausfuehren(() =>

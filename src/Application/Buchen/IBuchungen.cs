@@ -51,7 +51,8 @@ public interface IBuchungen
     void TerminUeberspringen(long wiederholungId);
 }
 
-public sealed record Beleg(Guid Id, string Name, string Typ, long Groesse, string Pruefsumme, DateTimeOffset Hinzugefuegt, DateOnly? Datum, string Notiz, IReadOnlyList<long> Buchungen)
+/// <param name="IstRechnung">Original einer eigenen, festgeschriebenen Rechnung.</param>
+public sealed record Beleg(Guid Id, string Name, string Typ, long Groesse, string Pruefsumme, DateTimeOffset Hinzugefuegt, DateOnly? Datum, string Notiz, IReadOnlyList<long> Buchungen, bool IstRechnung = false)
 {
     public bool IstBild => Typ.StartsWith("image/", StringComparison.Ordinal);
     public bool IstPdf => Typ == "application/pdf";

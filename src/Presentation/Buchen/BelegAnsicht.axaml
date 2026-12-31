@@ -13,6 +13,15 @@
           </WrapPanel>
         </StackPanel>
       </Border>
+      <Border Classes="karte" IsVisible="{Binding ERechnung, Converter={x:Static ObjectConverters.IsNotNull}}"><StackPanel Spacing="8">
+        <DockPanel><TextBlock DockPanel.Dock="Right" Classes="marke" Text="{Binding ERechnung.Format}" VerticalAlignment="Center" /><TextBlock Classes="titel" Text="{Binding ERechnung.Titel}" TextWrapping="Wrap" /></DockPanel>
+        <TextBlock Text="{Binding ERechnung.Aussteller}" TextWrapping="Wrap" />
+        <TextBlock Classes="hinweis" Text="{Binding ERechnung.Angaben}" />
+        <ItemsControl ItemsSource="{Binding ERechnung.Posten}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="b:ERechnungszeile"><DockPanel Margin="0,3"><TextBlock DockPanel.Dock="Right" Text="{Binding Betrag}" Margin="12,0,0,0" /><StackPanel><TextBlock Text="{Binding Text}" TextWrapping="Wrap" /><TextBlock Classes="hinweis klein" Text="{Binding Menge}" IsVisible="{Binding Menge, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" /></StackPanel></DockPanel></DataTemplate></ItemsControl.ItemTemplate></ItemsControl><Border Height="1" Background="{DynamicResource Rand}" /><ItemsControl ItemsSource="{Binding ERechnung.Summen}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="b:ERechnungszeile"><DockPanel Margin="0,3"><TextBlock DockPanel.Dock="Right" Text="{Binding Betrag}" Margin="12,0,0,0" /><StackPanel><TextBlock Text="{Binding Text}" TextWrapping="Wrap" /><TextBlock Classes="hinweis klein" Text="{Binding Menge}" IsVisible="{Binding Menge, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" /></StackPanel></DockPanel></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+        <TextBlock Classes="hinweis" Text="{Binding ERechnung.Hinweise}" IsVisible="{Binding ERechnung.Hinweise, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <TextBlock Classes="hinweis klein" Classes.fehler="{Binding ERechnung.HatFehler}" Text="{Binding ERechnung.Pruefung}" TextWrapping="Wrap" />
+        <Button Classes="accent" Content="Als Ausgabe übernehmen" Command="{Binding ERechnungBuchenCommand}" IsVisible="{Binding KannERechnungBuchen}" />
+      </StackPanel></Border>
       <TextBlock Classes="hinweis" Text="{Binding Hinweis}" IsVisible="{Binding Hinweis, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
       <ItemsControl ItemsSource="{Binding Bilder}">
         <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="10" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>

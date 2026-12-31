@@ -5,6 +5,7 @@ using OwnLedger.Presentation.Buchen;
 using OwnLedger.Presentation.Einstellungen;
 using OwnLedger.Presentation.Grundlage;
 using OwnLedger.Presentation.Navigation;
+using OwnLedger.Presentation.Rechnungen;
 using OwnLedger.Presentation.Sperre;
 using OwnLedger.Presentation.Stammdaten;
 using OwnLedger.Presentation.Uebersicht;
@@ -26,6 +27,8 @@ public static class Dienste
         dienste.AddSingleton<Abgleichsteuerung>();
         dienste.AddSingleton<Buchungsdienste>();
         dienste.AddSingleton<ISeite, UebersichtSeite>();
+        dienste.AddSingleton<Rechnungsdienste>();
+        dienste.AddSingleton<ISeite, RechnungenSeite>();
         dienste.AddSingleton<ISeite, BuchungenSeite>();
         dienste.AddSingleton<ISeite, BelegeSeite>();
         dienste.AddSingleton<ISeite, KontakteSeite>();

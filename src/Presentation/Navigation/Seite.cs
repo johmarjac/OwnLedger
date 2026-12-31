@@ -31,6 +31,9 @@ public abstract partial class Unterseite(IDialoge dialoge) : Modell(dialoge)
 
     public Unterseite? Vorher { get; init; }
 
+    /// <summary>Wird bei jedem Anzeigen aufgerufen, auch nach der Rückkehr von einer anderen Unterseite.</summary>
+    public virtual void Angezeigt() { }
+
     protected void Schliessen() => BeimSchliessen?.Invoke();
     protected void Wechseln(Unterseite ziel) => BeimWechseln?.Invoke(ziel);
 }
