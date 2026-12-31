@@ -1,0 +1,184 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using OwnLedger.Application;
+using OwnLedger.Application.Tresor;
+using OwnLedger.Presentation.Grundlage;
+
+namespace OwnLedger.Presentation.Sperre;
+
+public enum Sperransicht { Willkommen, Anlegen, Schluessel, Entsperren, Wiederherstellen }
+
+/// <summary>Alles vor dem Öffnen: einrichten, entsperren, wiederherstellen.</summary>
+public sealed partial class SperrModell : Modell
+{
+    private readonly ITresordienst _tresor;
+    private readonly IGeraet _geraet;
+    private readonly IFensterdienst _fenster;
+    private readonly IGeraeteEinstellungen _einstellungen;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IstWillkommen), nameof(IstAnlegen), nameof(IstSchluessel), nameof(IstEntsperren), nameof(IstWiederherstellen))]
+    private Sperransicht _ansicht;
+
+    [ObservableProperty] private IReadOnlyList<Tresoreintrag> _tresore = [];
+    [ObservableProperty] private Tresoreintrag? _gewaehlt;
+    [ObservableProperty] private bool _hatBiometrie;
+    [ObservableProperty] private bool _hatTresore;
+
+    [ObservableProperty] private string _name = "";
+    [ObservableProperty] private string _passwort = "";
+    [ObservableProperty] private string _wiederholung = "";
+    [ObservableProperty] private string _wiederherstellung = "";
+    [ObservableProperty] private string _kontrolle = "";
+
+    /// <summary>Fehler zu den Eingaben, direkt beim Formular.</summary>
+    [ObservableProperty] private string? _fehler;
+
+    public SperrModell(ITresordienst tresor, IGeraet geraet, IFensterdienst fenster, IGeraeteEinstellungen einstellungen, IDialoge dialoge) : base(dialoge)
+    {
+        (_tresor, _geraet, _fenster, _einstellungen) = (tresor, geraet, fenster, einstellungen);
+        Neu();
+    }
+
+    /// <summary>Einrichtung ist abgeschlossen oder der Tresor wurde entsperrt.</summary>
+    public event EventHandler? Fertig;
+
+    public bool IstWillkommen => Ansicht == Sperransicht.Willkommen;
+    public bool IstAnlegen => Ansicht == Sperransicht.Anlegen;
+    public bool IstSchluessel => Ansicht == Sperransicht.Schluessel;
+    public bool IstEntsperren => Ansicht == Sperransicht.Entsperren;
+    public bool IstWiederherstellen => Ansicht == Sperransicht.Wiederherstellen;
+    public string Passwortregeltext { get; } = $"Mindestens {Passwortregel.Mindestlaenge} Zeichen. Gut sind mehrere Wörter hintereinander. Niemand kann das Passwort zurücksetzen.";
+
+    /// <summary>Setzt alles zurück, auch eingegebene Passwörter.</summary>
+    public void Neu()
+    {
+        Passwort = Wiederholung = Wiederherstellung = Kontrolle = Name = "";
+        Fehler = null;
+        Tresore = _tresor.Vorhandene();
+        HatTresore = Tresore.Count > 0;
+        var zuletzt = _einstellungen.Lesen("tresor.zuletzt");
+        Gewaehlt = Tresore.FirstOrDefault(t => t.Id.ToString() == zuletzt) ?? Tresore.FirstOrDefault();
+        // Auch bei gleicher Auswahl kann Biometrie seit dem letzten Mal ein- oder ausgeschaltet worden sein.
+        HatBiometrie = Gewaehlt is { } g && _geraet.HatSchluessel(g.Id);
+        Ansicht = HatTresore ? Sperransicht.Entsperren : Sperransicht.Willkommen;
+    }
+
+    /// <summary>Fragt direkt nach dem Start nach Fingerabdruck oder Gesicht, wenn das eingerichtet ist.</summary>
+    public Task BiometrieAnbieten() => IstEntsperren && HatBiometrie ? BiometrischOeffnen() : Task.CompletedTask;
+
+    public bool Zurueck()
+    {
+        if (Ansicht is not (Sperransicht.Anlegen or Sperransicht.Wiederherstellen or Sperransicht.Willkommen) || (IstWillkommen && !HatTresore)) return false;
+        Neu();
+        return true;
+    }
+
+    partial void OnGewaehltChanged(Tresoreintrag? value)
+    {
+        HatBiometrie = value is not null && _geraet.HatSchluessel(value.Id);
+        (Passwort, Fehler) = ("", null);
+    }
+
+    [RelayCommand] private void AnlegenZeigen() => (Ansicht, Fehler) = (Sperransicht.Anlegen, null);
+    [RelayCommand] private void WillkommenZeigen() => (Ansicht, Fehler) = (Sperransicht.Willkommen, null);
+    [RelayCommand] private void WiederherstellenZeigen() => (Ansicht, Fehler) = (Sperransicht.Wiederherstellen, null);
+    [RelayCommand] private void ZurueckGehen() => Zurueck();
+
+    [RelayCommand]
+    private Task Anlegen() => MitFehlertext(async () =>
+    {
+        if (string.IsNullOrWhiteSpace(Name)) throw new FachlicherFehler("Bitte gib deinem Unternehmen einen Namen.");
+        if (Passwortregel.Pruefen(Passwort) is { } regel) throw new FachlicherFehler(regel);
+        if (Passwort != Wiederholung) throw new FachlicherFehler("Die beiden Passwörter sind verschieden.");
+        Wiederherstellung = await _tresor.Anlegen(Name, Passwort);
+        Passwort = Wiederholung = Kontrolle = "";
+        Ansicht = Sperransicht.Schluessel;
+    });
+
+    [RelayCommand]
+    private Task SchluesselKopieren() => Ausfuehren(async () =>
+    {
+        await _fenster.Kopieren(Wiederherstellung);
+        Dialoge.Melden("Kopiert. Speichere den Schlüssel an einem sicheren Ort und nicht auf diesem Gerät.");
+    });
+
+    /// <summary>Weiter geht es erst, wenn der Schlüssel nachweislich notiert ist.</summary>
+    [RelayCommand]
+    private Task SchluesselBestaetigen() => MitFehlertext(() =>
+    {
+        if (!string.Equals(Kontrolle.Trim(), Wiederherstellung[^4..], StringComparison.OrdinalIgnoreCase))
+            throw new FachlicherFehler("Die letzten vier Zeichen stimmen nicht. Bitte prüfe deine Notiz.");
+        Abschliessen();
+        return Task.CompletedTask;
+    });
+
+    [RelayCommand]
+    private Task Entsperren() => MitFehlertext(async () =>
+    {
+        if (Gewaehlt is not { } tresor) return;
+        try { await _tresor.Oeffnen(tresor.Id, Passwort); }
+        finally { Passwort = ""; }
+        Abschliessen();
+    });
+
+    [RelayCommand]
+    private Task BiometrischOeffnen() => MitFehlertext(async () =>
+    {
+        if (Gewaehlt is not { } tresor) return;
+        byte[]? schluessel;
+        try { schluessel = await _geraet.SchluesselHolen(tresor.Id); }
+        finally { HatBiometrie = _geraet.HatSchluessel(tresor.Id); }
+        if (schluessel is null) return;
+        try { await _tresor.OeffnenMitDatenschluessel(tresor.Id, schluessel); }
+        finally { Array.Clear(schluessel); }
+        Abschliessen();
+    });
+
+    [RelayCommand]
+    private Task Wiederherstellen() => MitFehlertext(async () =>
+    {
+        if (Gewaehlt is not { } tresor) return;
+        if (Passwortregel.Pruefen(Passwort) is { } regel) throw new FachlicherFehler("Neues Passwort: " + regel);
+        if (Passwort != Wiederholung) throw new FachlicherFehler("Die beiden Passwörter sind verschieden.");
+        await _tresor.OeffnenMitWiederherstellung(tresor.Id, Wiederherstellung);
+        await _tresor.PasswortAendern(Passwort);
+        Dialoge.Melden("Das neue Passwort gilt ab jetzt. Der Wiederherstellungsschlüssel bleibt gleich.");
+        Abschliessen();
+    });
+
+    [RelayCommand]
+    private Task AusOrdner() => MitFehlertext(async () =>
+    {
+        if (await _fenster.OrdnerWaehlen("Ordner mit dem Tresor wählen") is not { } kennung) return;
+        Hinzugefuegt(await _tresor.VomSpeicherortHolen(kennung));
+    });
+
+    [RelayCommand]
+    private Task AusDatei() => MitFehlertext(async () =>
+    {
+        await using var datei = await _fenster.DateiOeffnen("Exportdatei wählen", "olbackup");
+        if (datei is not null) Hinzugefuegt(await _tresor.Importieren(datei));
+    });
+
+    private void Hinzugefuegt(Tresoreintrag eintrag)
+    {
+        _einstellungen.Schreiben("tresor.zuletzt", eintrag.Id.ToString());
+        Neu();
+        Dialoge.Melden("Der Tresor ist auf dem Gerät. Öffne ihn mit deinem Passwort.");
+    }
+
+    private void Abschliessen()
+    {
+        _einstellungen.Schreiben("tresor.zuletzt", _tresor.Aktueller!.Id.ToString());
+        Neu();
+        Fertig?.Invoke(this, EventArgs.Empty);
+    }
+
+    private Task MitFehlertext(Func<Task> aktion) => Ausfuehren(async () =>
+    {
+        Fehler = null;
+        try { await aktion(); }
+        catch (FachlicherFehler e) { Fehler = e.Message; }
+    });
+}

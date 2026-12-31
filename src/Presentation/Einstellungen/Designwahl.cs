@@ -1,7 +1,7 @@
 using Avalonia.Styling;
 using OwnLedger.Application;
 
-namespace OwnLedger.Presentation;
+namespace OwnLedger.Presentation.Einstellungen;
 
 public enum Design { System, Hell, Dunkel }
 

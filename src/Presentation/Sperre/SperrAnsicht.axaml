@@ -1,0 +1,83 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:s="using:OwnLedger.Presentation.Sperre" xmlns:t="using:OwnLedger.Application.Tresor"
+             x:Class="OwnLedger.Presentation.Sperre.SperrAnsicht" x:DataType="s:SperrModell">
+  <ScrollViewer>
+    <StackPanel MaxWidth="440" Margin="20,32" Spacing="18" VerticalAlignment="Center">
+      <StackPanel Spacing="10" HorizontalAlignment="Center">
+        <Border Width="64" Height="64" CornerRadius="18" Background="{DynamicResource Akzent}" HorizontalAlignment="Center">
+          <PathIcon Width="34" Height="34" Foreground="{DynamicResource AufAkzent}" Data="M5 3h14v18H5z M8 7v1.6h5V7z M8 11v1.6h8V11z M8 15v1.6h4V15z" />
+        </Border>
+        <TextBlock Text="OwnLedger" FontSize="28" FontWeight="Bold" HorizontalAlignment="Center" />
+      </StackPanel>
+
+      <StackPanel Spacing="12" IsVisible="{Binding IstWillkommen}">
+        <TextBlock Classes="hinweis" TextAlignment="Center" Text="Deine Buchhaltung, verschlüsselt auf deinem Gerät. Ohne Konto und ohne Cloud." />
+        <Button Classes="accent breit" Content="Neu anfangen" Command="{Binding AnlegenZeigenCommand}" />
+        <Button Classes="breit" Content="Aus einem Ordner holen" Command="{Binding AusOrdnerCommand}" />
+        <TextBlock Classes="hinweis klein" Text="Für ein weiteres Gerät: der Ordner, den du auf dem ersten Gerät für den Abgleich gewählt hast." />
+        <Button Classes="breit" Content="Exportdatei einlesen" Command="{Binding AusDateiCommand}" />
+        <Button Classes="leise breit" Content="Zurück" Command="{Binding ZurueckGehenCommand}" IsVisible="{Binding HatTresore}" />
+      </StackPanel>
+
+      <Border Classes="karte" IsVisible="{Binding IstAnlegen}">
+        <StackPanel Spacing="6">
+          <TextBlock Classes="titel" Text="Tresor anlegen" />
+          <TextBlock Classes="feld" Text="Name des Unternehmens" />
+          <TextBox Name="NameFeld" Text="{Binding Name}" MaxLength="100" />
+          <TextBlock Classes="feld" Text="Passwort" />
+          <TextBox Classes="passwort revealPasswordButton" Text="{Binding Passwort}" />
+          <TextBlock Classes="feld" Text="Passwort wiederholen" />
+          <TextBox Classes="passwort revealPasswordButton" Text="{Binding Wiederholung}" />
+          <TextBlock Classes="hinweis klein" Text="{Binding Passwortregeltext}" Margin="0,4,0,8" />
+          <Button Classes="accent breit" Content="Tresor anlegen" Command="{Binding AnlegenCommand}" IsEnabled="{Binding !Beschaeftigt}" />
+          <Button Classes="leise breit" Content="Zurück" Command="{Binding ZurueckGehenCommand}" IsEnabled="{Binding !Beschaeftigt}" />
+        </StackPanel>
+      </Border>
+
+      <Border Classes="karte" IsVisible="{Binding IstSchluessel}">
+        <StackPanel Spacing="10">
+          <TextBlock Classes="titel" Text="Wiederherstellungsschlüssel" />
+          <TextBlock TextWrapping="Wrap" Text="Vergisst du dein Passwort, kommst du nur mit diesem Schlüssel wieder an deine Daten. Schreibe ihn auf oder lege ihn in einen Passwortmanager. Er wird nur jetzt angezeigt." />
+          <Border Background="{DynamicResource AkzentFlaeche}" CornerRadius="12" Padding="14">
+            <SelectableTextBlock Text="{Binding Wiederherstellung}" FontFamily="Consolas, Menlo, monospace" FontSize="18" LineHeight="28" TextWrapping="Wrap" TextAlignment="Center" />
+          </Border>
+          <Button Classes="breit" Content="Kopieren" Command="{Binding SchluesselKopierenCommand}" />
+          <TextBlock Classes="feld" Text="Zur Kontrolle: die letzten vier Zeichen" />
+          <TextBox Text="{Binding Kontrolle}" MaxLength="4" />
+          <Button Classes="accent breit" Content="Ich habe ihn notiert" Command="{Binding SchluesselBestaetigenCommand}" />
+        </StackPanel>
+      </Border>
+
+      <Border Classes="karte" IsVisible="{Binding IstEntsperren}">
+        <StackPanel Spacing="10">
+          <ComboBox ItemsSource="{Binding Tresore}" SelectedItem="{Binding Gewaehlt}" DisplayMemberBinding="{Binding Name, DataType=t:Tresoreintrag}" HorizontalAlignment="Stretch" AutomationProperties.Name="Tresor" />
+          <TextBox Name="PasswortFeld" Classes="passwort revealPasswordButton" Text="{Binding Passwort}" PlaceholderText="Passwort" IsEnabled="{Binding !Beschaeftigt}">
+            <TextBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding EntsperrenCommand}" /></TextBox.KeyBindings>
+          </TextBox>
+          <Button Classes="accent breit" Content="Entsperren" Command="{Binding EntsperrenCommand}" IsEnabled="{Binding !Beschaeftigt}" />
+          <Button Classes="breit" Content="Mit Fingerabdruck oder Gesicht" Command="{Binding BiometrischOeffnenCommand}" IsVisible="{Binding HatBiometrie}" IsEnabled="{Binding !Beschaeftigt}" />
+          <Button Classes="leise breit" Content="Passwort vergessen" Command="{Binding WiederherstellenZeigenCommand}" />
+          <Button Classes="leise breit" Content="Weiteren Tresor hinzufügen" Command="{Binding WillkommenZeigenCommand}" />
+        </StackPanel>
+      </Border>
+
+      <Border Classes="karte" IsVisible="{Binding IstWiederherstellen}">
+        <StackPanel Spacing="6">
+          <TextBlock Classes="titel" Text="Passwort zurücksetzen" />
+          <TextBlock Classes="hinweis" Text="{Binding Gewaehlt.Name, StringFormat='Tresor: {0}'}" />
+          <TextBlock Classes="feld" Text="Wiederherstellungsschlüssel" />
+          <TextBox Text="{Binding Wiederherstellung}" PlaceholderText="XXXX-XXXX-…" TextWrapping="Wrap" />
+          <TextBlock Classes="feld" Text="Neues Passwort" />
+          <TextBox Classes="passwort revealPasswordButton" Text="{Binding Passwort}" />
+          <TextBlock Classes="feld" Text="Neues Passwort wiederholen" />
+          <TextBox Classes="passwort revealPasswordButton" Text="{Binding Wiederholung}" Margin="0,0,0,8" />
+          <Button Classes="accent breit" Content="Passwort setzen und öffnen" Command="{Binding WiederherstellenCommand}" IsEnabled="{Binding !Beschaeftigt}" />
+          <Button Classes="leise breit" Content="Zurück" Command="{Binding ZurueckGehenCommand}" />
+        </StackPanel>
+      </Border>
+
+      <TextBlock Classes="fehler" Text="{Binding Fehler}" IsVisible="{Binding Fehler, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" TextAlignment="Center" />
+      <ProgressBar IsIndeterminate="True" IsVisible="{Binding Beschaeftigt}" />
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

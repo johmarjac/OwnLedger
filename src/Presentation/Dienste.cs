@@ -1,4 +1,10 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using OwnLedger.Application;
+using OwnLedger.Presentation.Einstellungen;
+using OwnLedger.Presentation.Grundlage;
+using OwnLedger.Presentation.Navigation;
+using OwnLedger.Presentation.Sperre;
 
 namespace OwnLedger.Presentation;
 
@@ -7,9 +13,18 @@ public static class Dienste
 {
     public static IServiceCollection AddPresentation(this IServiceCollection dienste)
     {
+        dienste.TryAddSingleton<IGeraet, EinfachesGeraet>();
         dienste.AddSingleton<Designwahl>();
+        dienste.AddSingleton<Autosperre>();
+        dienste.AddSingleton<Dialogmodell>();
+        dienste.AddSingleton<IDialoge>(d => d.GetRequiredService<Dialogmodell>());
+        dienste.AddSingleton<Fensterdienst>();
+        dienste.TryAddSingleton<IFensterdienst>(d => d.GetRequiredService<Fensterdienst>());
+        dienste.AddSingleton<Abgleichsteuerung>();
         dienste.AddSingleton<ISeite, EinstellungenSeite>();
-        dienste.AddTransient<HauptModell>();
+        dienste.AddSingleton<SperrModell>();
+        dienste.AddSingleton<HauptModell>();
+        dienste.AddSingleton<WurzelModell>();
         return dienste;
     }
 }

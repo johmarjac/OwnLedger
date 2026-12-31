@@ -1,0 +1,15 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:n="using:OwnLedger.Presentation.Navigation"
+             x:Class="OwnLedger.Presentation.Navigation.MehrAnsicht" x:DataType="n:MehrSeite">
+  <ScrollViewer>
+    <ItemsControl ItemsSource="{Binding Seiten}" Margin="12,4">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="n:ISeite">
+          <Button Classes="zeile" Command="{Binding $parent[n:MehrAnsicht].((n:MehrSeite)DataContext).ZeigenCommand}" CommandParameter="{Binding}">
+            <StackPanel Orientation="Horizontal" Spacing="16"><PathIcon Data="{Binding Symbol}" Width="22" Height="22" Foreground="{DynamicResource Akzent}" /><TextBlock Text="{Binding Titel}" FontSize="16" VerticalAlignment="Center" /></StackPanel>
+          </Button>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+  </ScrollViewer>
+</UserControl>

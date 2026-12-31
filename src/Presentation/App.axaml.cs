@@ -4,11 +4,17 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Microsoft.Extensions.DependencyInjection;
+using OwnLedger.Application;
+using OwnLedger.Presentation.Einstellungen;
+using OwnLedger.Presentation.Grundlage;
 
 namespace OwnLedger.Presentation;
 
 public class App(IServiceProvider dienste) : Avalonia.Application
 {
+    /// <summary>Verbindet Dateiauswahl und Zwischenablage mit dem gerade sichtbaren Fenster.</summary>
+    internal static Fensterdienst? Fensterdienst { get; private set; }
+
     public override void Initialize()
     {
         // Deutsche Schreibweise, unabhängig von der Systemsprache.
@@ -18,13 +24,51 @@ public class App(IServiceProvider dienste) : Avalonia.Application
 
     public override void OnFrameworkInitializationCompleted()
     {
+        Fensterdienst = dienste.GetRequiredService<Fensterdienst>();
+        dienste.GetRequiredService<IGeraeteEinstellungen>().Schreiben("geraet.name", dienste.GetRequiredService<IGeraet>().Name);
         dienste.GetRequiredService<Designwahl>().Anwenden();
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
-            desktop.MainWindow = new Window { Title = "OwnLedger", Width = 1100, Height = 750, MinWidth = 360, MinHeight = 500, Content = NeueAnsicht() };
+        {
+            var fenster = new Window { Title = "OwnLedger", Width = 1100, Height = 750, MinWidth = 360, MinHeight = 500, Content = NeueAnsicht() };
+            fenster.Closing += VorDemSchliessen;
+            desktop.MainWindow = fenster;
+        }
         else if (ApplicationLifetime is IActivityApplicationLifetime android)
             android.MainViewFactory = NeueAnsicht;
+        if (ApplicationLifetime is IControlledApplicationLifetime ende)
+            ende.Exit += (_, _) => (dienste as IDisposable)?.Dispose();
+        // Android darf die App im Hintergrund jederzeit beenden, deshalb vorher noch abgleichen.
+        if (this.TryGetFeature<IActivatableLifetime>() is { } lebenslauf)
+        {
+            lebenslauf.Deactivated += async (_, e) => { if (e.Kind == ActivationKind.Background) await dienste.GetRequiredService<WurzelModell>().InDenHintergrund(); };
+            lebenslauf.Activated += (_, e) => { if (e.Kind == ActivationKind.Background) dienste.GetRequiredService<Autosperre>().Pruefen(); };
+        }
         base.OnFrameworkInitializationCompleted();
     }
 
-    private HauptAnsicht NeueAnsicht() => new() { DataContext = dienste.GetRequiredService<HauptModell>() };
+    /// <summary>Beim Schließen noch einmal abgleichen und sperren, aber nicht ewig darauf warten.</summary>
+    private async void VorDemSchliessen(object? s, WindowClosingEventArgs e)
+    {
+        var modell = dienste.GetRequiredService<WurzelModell>();
+        if (e.CloseReason == WindowCloseReason.OSShutdown || !modell.Offen) return;
+        e.Cancel = true;
+        await Task.WhenAny(modell.Sperren(), Task.Delay(TimeSpan.FromSeconds(20)));
+        var fenster = (Window)s!;
+        fenster.Closing -= VorDemSchliessen;
+        fenster.Close();
+    }
+
+    private WurzelAnsicht NeueAnsicht()
+    {
+        var modell = dienste.GetRequiredService<WurzelModell>();
+        var ansicht = new WurzelAnsicht { DataContext = modell };
+        ansicht.Loaded += Starten;
+        return ansicht;
+
+        async void Starten(object? s, Avalonia.Interactivity.RoutedEventArgs e)
+        {
+            ansicht.Loaded -= Starten;
+            await modell.Starten();
+        }
+    }
 }

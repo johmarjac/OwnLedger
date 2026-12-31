@@ -1,0 +1,34 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:p="using:OwnLedger.Presentation" xmlns:g="using:OwnLedger.Presentation.Grundlage"
+             x:Class="OwnLedger.Presentation.WurzelAnsicht" x:DataType="p:WurzelModell" Background="{DynamicResource Grund}">
+  <Panel>
+    <ContentControl Content="{Binding Inhalt}" />
+
+    <Border IsVisible="{Binding Dialog.Offen}" Background="#99000000">
+      <Border Classes="karte" MaxWidth="460" Margin="20" VerticalAlignment="Center">
+        <StackPanel Spacing="14">
+          <TextBlock Classes="titel" Text="{Binding Dialog.Titel}" TextWrapping="Wrap" />
+          <ScrollViewer MaxHeight="340"><SelectableTextBlock Text="{Binding Dialog.Text}" TextWrapping="Wrap" /></ScrollViewer>
+          <TextBox Text="{Binding Dialog.Eingabe}" IsVisible="{Binding Dialog.MitEingabe}" />
+          <TextBox Classes="passwort revealPasswordButton" Text="{Binding Dialog.Eingabe}" IsVisible="{Binding Dialog.MitPasswort}" />
+          <ItemsControl ItemsSource="{Binding Dialog.Antworten}">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="8" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="g:Dialogmodell+Antwort"><Button Classes="breit" Classes.accent="{Binding Haupt}" Content="{Binding Text}" Command="{Binding Befehl}" /></DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <Button Classes="leise breit" Content="Abbrechen" Command="{Binding Dialog.AbbrechenCommand}" />
+        </StackPanel>
+      </Border>
+    </Border>
+
+    <Border Classes="meldung" Classes.fehler="{Binding Dialog.MeldungIstFehler}" IsVisible="{Binding Dialog.Meldung, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+      <DockPanel>
+        <Button Classes="leise symbol" DockPanel.Dock="Right" Command="{Binding Dialog.MeldungSchliessenCommand}" AutomationProperties.Name="Meldung schließen">
+          <PathIcon Width="14" Height="14" Data="M5 6.4 6.4 5 12 10.6 17.6 5 19 6.4 13.4 12 19 17.6 17.6 19 12 13.4 6.4 19 5 17.6 10.6 12z" />
+        </Button>
+        <TextBlock Text="{Binding Dialog.Meldung}" TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.LiveSetting="Assertive" />
+      </DockPanel>
+    </Border>
+  </Panel>
+</UserControl>

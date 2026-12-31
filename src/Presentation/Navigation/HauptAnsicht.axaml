@@ -1,0 +1,35 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:n="using:OwnLedger.Presentation.Navigation" xmlns:p="using:OwnLedger.Presentation"
+             x:Class="OwnLedger.Presentation.Navigation.HauptAnsicht" x:DataType="n:HauptModell">
+  <DockPanel>
+    <Border Name="Leiste" Classes="leiste">
+      <DockPanel>
+        <StackPanel Classes="fuss" DockPanel.Dock="Bottom" Spacing="4" Margin="8,8,8,14">
+          <Button Classes="leise nav" IsVisible="{Binding Abgleich.Sichtbar}" Command="{Binding Abgleich.JetztAbgleichenCommand}">
+            <TextBlock Classes="klein" Text="{Binding Abgleich.Status}" TextWrapping="Wrap" Classes.fehler="{Binding Abgleich.BrauchtAufmerksamkeit}" />
+          </Button>
+          <Button Classes="leise nav" Content="Sperren" Command="{Binding $parent[p:WurzelAnsicht].((p:WurzelModell)DataContext).SperrenCommand}" />
+        </StackPanel>
+        <ListBox Name="Eintraege" Classes="nav" ItemsSource="{Binding Leiste}" SelectedItem="{Binding Gewaehlt}">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="n:ISeite">
+              <StackPanel Classes="nav"><PathIcon Data="{Binding Symbol}" /><TextBlock Text="{Binding Titel}" TextTrimming="CharacterEllipsis" /></StackPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </DockPanel>
+    </Border>
+    <DockPanel>
+      <DockPanel DockPanel.Dock="Top" Margin="12,10,12,4">
+        <Button Classes="leise symbol" DockPanel.Dock="Left" IsVisible="{Binding KannZurueck}" Command="{Binding ZurueckGehenCommand}" AutomationProperties.Name="Zurück">
+          <PathIcon Width="20" Height="20" Data="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z" />
+        </Button>
+        <Button Classes="leise symbol nurSchmal" DockPanel.Dock="Right" Command="{Binding $parent[p:WurzelAnsicht].((p:WurzelModell)DataContext).SperrenCommand}" AutomationProperties.Name="Sperren">
+          <PathIcon Width="20" Height="20" Data="M6 10V8a6 6 0 0 1 12 0v2h1v11H5V10z M8 10h8V8a4 4 0 0 0-8 0z" />
+        </Button>
+        <TextBlock Classes="seite" Text="{Binding Kopf}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+      </DockPanel>
+      <ContentControl Content="{Binding Inhalt}" />
+    </DockPanel>
+  </DockPanel>
+</UserControl>

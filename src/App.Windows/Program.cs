@@ -23,6 +23,9 @@ internal static class Program
         var dienste = new ServiceCollection();
         var ordner = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "OwnLedger");
         dienste.AddSingleton(new Datenordner(ordner));
+#if WINDOWS
+        dienste.AddSingleton<IGeraet, WindowsGeraet>();
+#endif
         dienste.AddApplication().AddInfrastructure().AddSecurity().AddStorage().AddPresentation();
         return dienste.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
     }

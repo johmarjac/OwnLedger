@@ -1,0 +1,69 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using OwnLedger.Application.Tresor;
+using OwnLedger.Presentation.Einstellungen;
+using OwnLedger.Presentation.Grundlage;
+using OwnLedger.Presentation.Navigation;
+using OwnLedger.Presentation.Sperre;
+
+namespace OwnLedger.Presentation;
+
+/// <summary>Wechselt zwischen Sperrseite und geöffnetem Tresor.</summary>
+public sealed partial class WurzelModell : ObservableObject
+{
+    private readonly ITresordienst _tresor;
+    private readonly HauptModell _haupt;
+    private readonly SperrModell _sperre;
+
+    [ObservableProperty] private object _inhalt;
+
+    public WurzelModell(ITresordienst tresor, HauptModell haupt, SperrModell sperre, Dialogmodell dialog, Autosperre autosperre)
+    {
+        (_tresor, _haupt, _sperre, Dialog, Autosperre) = (tresor, haupt, sperre, dialog, autosperre);
+        _inhalt = sperre;
+        sperre.Fertig += async (_, _) =>
+        {
+            Inhalt = haupt;
+            haupt.Beginnen();
+            autosperre.Aktivitaet();
+            await haupt.Abgleich.Beginnen();
+        };
+        autosperre.Abgelaufen += async (_, _) => await Sperren();
+        tresor.ZustandGeaendert += (_, _) => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            if (tresor.Zustand != Tresorzustand.Gesperrt || Inhalt == sperre) return;
+            sperre.Neu();
+            Inhalt = sperre;
+        });
+    }
+
+    public Dialogmodell Dialog { get; }
+    public Autosperre Autosperre { get; }
+
+    public bool Schmal { set => _haupt.Schmal = value; }
+
+    public bool Offen => _tresor.Zustand == Tresorzustand.Offen;
+
+    public Task InDenHintergrund() => _haupt.Abgleich.Abgleichen(vonHand: false);
+
+    public Task Starten() => _sperre.BiometrieAnbieten();
+
+    [RelayCommand]
+    public async Task Sperren()
+    {
+        if (_tresor.Zustand == Tresorzustand.Gesperrt) return;
+        // Zuerst verdecken, dann in Ruhe abgleichen und schließen.
+        Dialog.Zurueck();
+        Dialog.Meldung = null;
+        _sperre.Neu();
+        Inhalt = _sperre;
+        await _haupt.Abgleich.Beenden();
+        await _tresor.Sperren();
+    }
+
+    /// <summary>Zurück-Taste von Android. False heißt: die App darf in den Hintergrund.</summary>
+    public async Task<bool> Zurueck() => Dialog.Zurueck() || (Inhalt == _sperre ? _sperre.Zurueck() : await _haupt.Zurueck());
+
+    /// <summary>Muss sofort entscheidbar sein, bevor die Zurück-Geste endet.</summary>
+    public bool KannZurueck => Dialog.Offen || (Inhalt == _sperre ? _sperre.IstAnlegen || _sperre.IstWiederherstellen || (_sperre.IstWillkommen && _sperre.HatTresore) : _haupt.Aktuell != _haupt.Leiste.FirstOrDefault() || _haupt.KannZurueck);
+}

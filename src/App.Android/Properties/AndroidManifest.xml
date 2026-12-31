@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
   <!-- Keine Internet-Berechtigung: Die App arbeitet vollständig offline. -->
-  <application android:label="OwnLedger" android:icon="@drawable/icon" android:allowBackup="false" />
+  <application android:label="OwnLedger" android:icon="@drawable/icon" android:allowBackup="false">
+    <!-- Nur damit die Kamera-App ihr Foto in den privaten Zwischenspeicher legen darf. -->
+    <provider android:name="androidx.core.content.FileProvider" android:authorities="de.ownledger.app.dateien" android:exported="false" android:grantUriPermissions="true">
+      <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/dateien" />
+    </provider>
+  </application>
 </manifest>

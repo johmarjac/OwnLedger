@@ -11,7 +11,7 @@ public static class Dienste
     public static IServiceCollection AddStorage(this IServiceCollection dienste)
     {
         dienste.AddSingleton<IGeraeteEinstellungen, GeraeteEinstellungen>();
-        dienste.AddSingleton(TimeProvider.System);
+        dienste.TryAddSingleton(TimeProvider.System);
         dienste.AddSingleton<Belegspeicher>();
         dienste.AddSingleton<IBelegspeicher>(d => d.GetRequiredService<Belegspeicher>());
         dienste.TryAddSingleton<ISpeicherortAnbieter, DateiordnerAnbieter>();

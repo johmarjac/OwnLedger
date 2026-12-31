@@ -1,0 +1,89 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:e="using:OwnLedger.Presentation.Einstellungen"
+             x:Class="OwnLedger.Presentation.Einstellungen.EinstellungenAnsicht" x:DataType="e:EinstellungenSeite">
+  <ScrollViewer>
+    <StackPanel Classes="inhalt">
+      <Border Classes="karte">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="titel" Text="Darstellung" />
+          <ComboBox ItemsSource="{Binding Designs}" SelectedItem="{Binding Design}" HorizontalAlignment="Stretch" AutomationProperties.Name="Design" />
+        </StackPanel>
+      </Border>
+
+      <Border Classes="karte">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="titel" Text="Sicherheit" />
+          <TextBlock Classes="feld" Text="Automatisch sperren" />
+          <ComboBox ItemsSource="{Binding Sperrzeiten}" SelectedItem="{Binding Sperrzeit}" HorizontalAlignment="Stretch" AutomationProperties.Name="Automatisch sperren" />
+          <CheckBox Content="Mit Fingerabdruck oder Gesicht öffnen" IsChecked="{Binding Biometrie, Mode=OneWay}" Command="{Binding BiometrieUmschaltenCommand}" IsEnabled="{Binding BiometrieMoeglich}" />
+          <TextBlock Classes="hinweis klein" Text="{Binding BiometrieHinweis}" IsVisible="{Binding BiometrieHinweis, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          <WrapPanel ItemSpacing="8" LineSpacing="8">
+            <Button Content="Passwort ändern" Command="{Binding PasswortAendernCommand}" />
+            <Button Content="Neuer Wiederherstellungsschlüssel" Command="{Binding WiederherstellungErneuernCommand}" />
+          </WrapPanel>
+        </StackPanel>
+      </Border>
+
+      <Border Classes="karte">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="titel" Text="Abgleich mit anderen Geräten" />
+          <TextBlock Classes="hinweis" Text="Wähle einen Ordner, den Syncthing, eine Cloud oder ein Netzlaufwerk auf deine Geräte überträgt. Dort liegen nur verschlüsselte Dateien." />
+          <TextBlock Classes="hinweis" Text="{Binding LetzterAbgleich}" IsVisible="{Binding HatSpeicherort}" />
+          <WrapPanel ItemSpacing="8" LineSpacing="8">
+            <Button Classes="accent" Content="Jetzt abgleichen" Command="{Binding AbgleichenCommand}" IsVisible="{Binding HatSpeicherort}" />
+            <Button Content="Ordner wählen" Command="{Binding SpeicherortWaehlenCommand}" />
+            <Button Content="Abgleich beenden" Command="{Binding SpeicherortTrennenCommand}" IsVisible="{Binding HatSpeicherort}" />
+          </WrapPanel>
+        </StackPanel>
+      </Border>
+
+      <Border Classes="karte">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="titel" Text="Sicherungen" />
+          <TextBlock Classes="hinweis" Text="Täglich entsteht eine Sicherung auf diesem Gerät. Gegen Verlust des Geräts hilft nur ein Export an einem anderen Ort." />
+          <WrapPanel ItemSpacing="8" LineSpacing="8">
+            <Button Classes="accent" Content="Als Datei exportieren" Command="{Binding ExportierenCommand}" />
+            <Button Content="Jetzt sichern" Command="{Binding SichernCommand}" />
+            <Button Content="Daten prüfen" Command="{Binding PruefenCommand}" />
+          </WrapPanel>
+          <Expander Header="Vorhandene Sicherungen" HorizontalAlignment="Stretch">
+            <ItemsControl ItemsSource="{Binding Sicherungen}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="e:Sicherungszeile">
+                  <DockPanel Margin="0,4">
+                    <Button DockPanel.Dock="Right" Content="Einspielen" Command="{Binding $parent[e:EinstellungenAnsicht].((e:EinstellungenSeite)DataContext).ZurueckspielenCommand}" CommandParameter="{Binding}" />
+                    <StackPanel VerticalAlignment="Center">
+                      <TextBlock Text="{Binding Zeit}" FontWeight="SemiBold" />
+                      <TextBlock Classes="hinweis klein"><Run Text="{Binding Anlass}" /><Run Text=", " /><Run Text="{Binding Groesse}" /></TextBlock>
+                    </StackPanel>
+                  </DockPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </Expander>
+        </StackPanel>
+      </Border>
+
+      <Border Classes="karte" IsVisible="{Binding Module.Count}">
+        <StackPanel Spacing="4">
+          <TextBlock Classes="titel" Text="Bereiche" />
+          <ItemsControl ItemsSource="{Binding Module}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="e:Modulschalter"><CheckBox Content="{Binding Name}" IsChecked="{Binding Aktiv}" IsEnabled="{Binding Schaltbar}" /></DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+
+      <Border Classes="karte">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="titel" Text="Name des Tresors" />
+          <TextBox Text="{Binding Tresorname}" MaxLength="100" />
+          <TextBlock Classes="hinweis klein" Text="Der Name steht auf der Sperrseite und ist deshalb auf diesem Gerät unverschlüsselt." />
+          <Button Content="Speichern" Command="{Binding UmbenennenCommand}" HorizontalAlignment="Left" />
+        </StackPanel>
+      </Border>
+      <TextBlock Classes="hinweis klein" Text="{Binding Version}" Margin="4,0" />
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

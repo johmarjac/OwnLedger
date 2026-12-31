@@ -1,0 +1,154 @@
+using Android.Content;
+using Android.Hardware.Biometrics;
+using Android.OS;
+using Android.Provider;
+using OperationCanceledException = System.OperationCanceledException;
+using Android.Security.Keystore;
+using AndroidX.Core.Content;
+using Java.Security;
+using Javax.Crypto;
+using Javax.Crypto.Spec;
+using OwnLedger.Application;
+
+namespace OwnLedger.App.Android;
+
+/// <summary>Biometrie über den Android Keystore: der Schlüssel ist nur direkt nach einer erfolgreichen Prüfung benutzbar.</summary>
+public sealed class AndroidGeraet(Datenordner ordner) : IGeraet
+{
+    private const string Speicher = "AndroidKeyStore";
+    private const int Stark = (int)BiometricManagerAuthenticators.BiometricStrong;
+
+    private static MainActivity Aktivitaet => MainActivity.Aktuell ?? throw new OperationCanceledException();
+
+    public string Name => Build.Model ?? "Android";
+    public bool HatKamera => global::Android.App.Application.Context.PackageManager!.HasSystemFeature(global::Android.Content.PM.PackageManager.FeatureCameraAny!);
+
+    public async Task<byte[]?> FotoAufnehmen()
+    {
+        var fotos = Path.Combine(Aktivitaet.CacheDir!.AbsolutePath, "fotos");
+        // Reste eines abgebrochenen Fotos liegen unverschlüsselt da und müssen weg.
+        if (Directory.Exists(fotos)) Directory.Delete(fotos, recursive: true);
+        Directory.CreateDirectory(fotos);
+        var pfad = Path.Combine(fotos, $"{Guid.NewGuid():N}.jpg");
+        try
+        {
+            var uri = FileProvider.GetUriForFile(Aktivitaet, "de.ownledger.app.dateien", new Java.IO.File(pfad))!;
+            var absicht = new Intent(MediaStore.ActionImageCapture);
+            absicht.PutExtra(MediaStore.ExtraOutput, uri);
+            absicht.ClipData = ClipData.NewRawUri("", uri);
+            absicht.AddFlags(ActivityFlags.GrantWriteUriPermission | ActivityFlags.GrantReadUriPermission);
+            if (!await Aktivitaet.KameraStarten(absicht) || !File.Exists(pfad)) return null;
+            return await File.ReadAllBytesAsync(pfad);
+        }
+        catch (ActivityNotFoundException) { throw new FachlicherFehler("Auf diesem Gerät wurde keine Kamera-App gefunden."); }
+        finally { File.Delete(pfad); }
+    }
+
+    public Task<string?> BiometrieHindernis()
+    {
+        var verwalter = (BiometricManager)global::Android.App.Application.Context.GetSystemService(Context.BiometricService)!;
+        return Task.FromResult(verwalter.CanAuthenticate(Stark) switch
+        {
+            BiometricCode.Success => null,
+            BiometricCode.ErrorNoneEnrolled => "Auf dem Gerät ist noch kein Fingerabdruck oder Gesicht mit hoher Sicherheit eingerichtet.",
+            BiometricCode.ErrorNoHardware => "Dieses Gerät hat keine ausreichend sichere Biometrie.",
+            _ => "Biometrie ist gerade nicht verfügbar.",
+        });
+    }
+
+    public bool HatSchluessel(Guid tresor) => File.Exists(Ablage(tresor));
+
+    public async Task SchluesselHinterlegen(Guid tresor, byte[] schluessel)
+    {
+        try
+        {
+            var erzeuger = KeyGenerator.GetInstance(KeyProperties.KeyAlgorithmAes, Speicher)!;
+            erzeuger.Init(new KeyGenParameterSpec.Builder(Alias(tresor), KeyStorePurpose.Encrypt | KeyStorePurpose.Decrypt)
+                .SetBlockModes(KeyProperties.BlockModeGcm)!
+                .SetEncryptionPaddings(KeyProperties.EncryptionPaddingNone)!
+                .SetKeySize(256)!
+                .SetUserAuthenticationRequired(true)!
+                .SetUserAuthenticationParameters(0, (int)KeyPropertiesAuthType.BiometricStrong)!
+                .SetInvalidatedByBiometricEnrollment(true)!
+                .Build());
+            var chiffre = Cipher.GetInstance("AES/GCM/NoPadding")!;
+            chiffre.Init(Javax.Crypto.CipherMode.EncryptMode, erzeuger.GenerateKey());
+            chiffre = await Bestaetigen(chiffre, "Biometrie einrichten");
+            var iv = chiffre.GetIV()!;
+            await File.WriteAllBytesAsync(Ablage(tresor), [(byte)iv.Length, .. iv, .. chiffre.DoFinal(schluessel)!]);
+        }
+        catch (GeneralSecurityException)
+        {
+            SchluesselVergessen(tresor);
+            throw new FachlicherFehler("Der geschützte Speicher des Geräts hat den Schlüssel nicht angenommen. Dein Passwort funktioniert weiter.");
+        }
+    }
+
+    public async Task<byte[]?> SchluesselHolen(Guid tresor)
+    {
+        if (!HatSchluessel(tresor)) return null;
+        try
+        {
+            var inhalt = await File.ReadAllBytesAsync(Ablage(tresor));
+            var speicher = KeyStore.GetInstance(Speicher)!;
+            speicher.Load(null);
+            var ende = 1 + inhalt[0];
+            var chiffre = Cipher.GetInstance("AES/GCM/NoPadding")!;
+            chiffre.Init(Javax.Crypto.CipherMode.DecryptMode, speicher.GetKey(Alias(tresor), null), new GCMParameterSpec(128, inhalt[1..ende]));
+            chiffre = await Bestaetigen(chiffre, "OwnLedger entsperren");
+            return chiffre.DoFinal(inhalt[ende..]);
+        }
+        catch (OperationCanceledException) { return null; }
+        catch (GeneralSecurityException)
+        {
+            // Zum Beispiel nach einem neu angelernten Fingerabdruck: Android macht den Schlüssel dann absichtlich unbrauchbar.
+            SchluesselVergessen(tresor);
+            throw new FachlicherFehler("Die Biometrie des Geräts hat sich geändert. Bitte öffne den Tresor mit deinem Passwort und richte sie in den Einstellungen neu ein.");
+        }
+    }
+
+    public void SchluesselVergessen(Guid tresor)
+    {
+        File.Delete(Ablage(tresor));
+        var speicher = KeyStore.GetInstance(Speicher)!;
+        speicher.Load(null);
+        if (speicher.ContainsAlias(Alias(tresor))) speicher.DeleteEntry(Alias(tresor));
+    }
+
+    private string Ablage(Guid tresor) => Path.Combine(ordner.Pfad, $"biometrie-{tresor:N}.bin");
+
+    private static string Alias(Guid tresor) => $"tresor-{tresor:N}";
+
+    private static Task<Cipher> Bestaetigen(Cipher chiffre, string titel)
+    {
+        var antwort = new Antwort();
+        var abbruch = new CancellationSignal();
+        var ausfuehrer = Aktivitaet.MainExecutor!;
+        new BiometricPrompt.Builder(Aktivitaet)
+            .SetTitle(titel)
+            .SetAllowedAuthenticators(Stark)
+            .SetNegativeButton("Passwort verwenden", ausfuehrer, new Klick(() => { abbruch.Cancel(); antwort.Ergebnis.TrySetCanceled(); }))
+            .Build()
+            .Authenticate(new BiometricPrompt.CryptoObject(chiffre), abbruch, ausfuehrer, antwort);
+        return antwort.Ergebnis.Task;
+    }
+
+    private sealed class Klick(Action aktion) : Java.Lang.Object, IDialogInterfaceOnClickListener
+    {
+        public void OnClick(IDialogInterface? dialog, int which) => aktion();
+    }
+
+    private sealed class Antwort : BiometricPrompt.AuthenticationCallback
+    {
+        public TaskCompletionSource<Cipher> Ergebnis { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public override void OnAuthenticationSucceeded(BiometricPrompt.AuthenticationResult? result) =>
+            Ergebnis.TrySetResult(result!.CryptoObject!.Cipher!);
+
+        public override void OnAuthenticationError(BiometricErrorCode errorCode, Java.Lang.ICharSequence? errString)
+        {
+            if (errorCode is BiometricErrorCode.UserCanceled or BiometricErrorCode.Canceled) Ergebnis.TrySetCanceled();
+            else Ergebnis.TrySetException(new FachlicherFehler($"{errString}. Dein Passwort funktioniert weiter."));
+        }
+    }
+}

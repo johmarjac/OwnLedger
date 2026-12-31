@@ -5,49 +5,69 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
-using OwnLedger.Application;
-using OwnLedger.Infrastructure;
-using OwnLedger.Presentation;
-using OwnLedger.Presentation.Tests;
-using OwnLedger.Security;
-using OwnLedger.Storage;
 using Microsoft.Extensions.DependencyInjection;
+using OwnLedger.Application;
+using OwnLedger.Application.Tresor;
+using OwnLedger.Infrastructure.Daten;
+using OwnLedger.Presentation.Einstellungen;
+using OwnLedger.Presentation.Grundlage;
+using OwnLedger.Presentation.Navigation;
+using OwnLedger.Presentation.Sperre;
 
-[assembly: AvaloniaTestApplication(typeof(Testaufbau))]
+using Design = OwnLedger.Presentation.Einstellungen.Design;
 
 namespace OwnLedger.Presentation.Tests;
 
-public static class Testaufbau
-{
-    public static ServiceProvider Verdrahten(params ISeite[] weitere)
-    {
-        var dienste = new ServiceCollection();
-        dienste.AddSingleton(new Datenordner(Directory.CreateTempSubdirectory("ownledger").FullName));
-        dienste.AddApplication().AddInfrastructure().AddSecurity().AddStorage().AddPresentation();
-        foreach (var seite in weitere) dienste.AddSingleton(seite);
-        if (weitere.Length > 0) dienste.AddSingleton<IModul>(new TestModul());
-        return dienste.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
-    }
-
-    public static AppBuilder BuildAvaloniaApp() => AppBuilder.Configure(() => new App(Verdrahten())).UseSkia().WithInterFont()
-        .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false });
-
-    private sealed class TestModul : IModul
-    {
-        public string Id => "test";
-        public string Name => "Test";
-        public bool IstKern => false;
-    }
-}
-
 public class OberflaecheTests
 {
-    private sealed class TestSeite : ISeite
+    private const string Passwort = "Testpasswort 1";
+
+    private sealed class TestSeite(string titel = "Testseite", int reihenfolge = 1) : Seite(new Dialogmodell())
     {
-        public string Titel => "Testseite";
-        public string Symbol => "M0 0h24v24H0z";
-        public int Reihenfolge => 1;
-        public string? ModulId => "test";
+        public override string Titel => titel;
+        public override string Symbol => "M0 0h24v24H0z";
+        public override int Reihenfolge => reihenfolge;
+        public override string? ModulId => "test";
+    }
+
+    private sealed class TestUnterseite : Unterseite
+    {
+        public TestUnterseite() : base(new Dialogmodell()) { }
+        public override string Titel => "Bearbeiten";
+        public override bool Ungespeichert => true;
+    }
+
+    private sealed class TestGeraet : IGeraet
+    {
+        private readonly Dictionary<Guid, byte[]> _schluessel = [];
+        public bool Abbrechen { get; set; }
+        public string Name => "Testgerät";
+        public Task<string?> BiometrieHindernis() => Task.FromResult<string?>(null);
+        public bool HatSchluessel(Guid tresor) => _schluessel.ContainsKey(tresor);
+        public Task SchluesselHinterlegen(Guid tresor, byte[] schluessel) { _schluessel[tresor] = [.. schluessel]; return Task.CompletedTask; }
+        public Task<byte[]?> SchluesselHolen(Guid tresor) => Task.FromResult<byte[]?>(Abbrechen ? null : [.. _schluessel[tresor]]);
+        public void SchluesselVergessen(Guid tresor) => _schluessel.Remove(tresor);
+        public bool HatKamera => false;
+        public Task<byte[]?> FotoAufnehmen() => Task.FromResult<byte[]?>(null);
+    }
+
+    private sealed class Testuhr : TimeProvider
+    {
+        public DateTimeOffset Jetzt { get; set; } = new(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
+        public override DateTimeOffset GetUtcNow() => Jetzt;
+    }
+
+    private static async Task Einrichten(IServiceProvider dienste, string name = "Testfirma")
+    {
+        var sperre = dienste.GetRequiredService<SperrModell>();
+        sperre.AnlegenZeigenCommand.Execute(null);
+        (sperre.Name, sperre.Passwort, sperre.Wiederholung) = (name, Passwort, Passwort);
+        await sperre.AnlegenCommand.ExecuteAsync(null);
+        Assert.Null(sperre.Fehler);
+        Assert.True(sperre.IstSchluessel);
+        sperre.Kontrolle = sperre.Wiederherstellung[^4..];
+        await sperre.SchluesselBestaetigenCommand.ExecuteAsync(null);
+        Dispatcher.UIThread.RunJobs();
     }
 
     [AvaloniaTheory]
@@ -55,17 +75,159 @@ public class OberflaecheTests
     [InlineData(1100, 750, Design.Dunkel)]
     [InlineData(390, 800, Design.Hell)]
     [InlineData(390, 800, Design.Dunkel)]
-    public void StartetLeerInBeidenDesignsUndGroessen(int breite, int hoehe, Design design)
+    public async Task EinrichtungUndEinstellungenInAllenGroessen(int breite, int hoehe, Design design)
     {
         using var dienste = Testaufbau.Verdrahten();
         dienste.GetRequiredService<Designwahl>().Aktuell = design;
+        var sperre = dienste.GetRequiredService<SperrModell>();
         var fenster = Zeigen(dienste, breite, hoehe, out var ansicht);
         Assert.Equal(design == Design.Dunkel ? ThemeVariant.Dark : ThemeVariant.Light, Avalonia.Application.Current!.ActualThemeVariant);
+        Bild(fenster, $"1-willkommen-{breite}-{design}");
+        sperre.AnlegenZeigenCommand.Execute(null);
+        Bild(fenster, $"2-anlegen-{breite}-{design}");
+        (sperre.Name, sperre.Passwort, sperre.Wiederholung) = ("Testfirma", Passwort, Passwort);
+        await sperre.AnlegenCommand.ExecuteAsync(null);
+        Bild(fenster, $"3-schluessel-{breite}-{design}");
+        sperre.Kontrolle = "falsch";
+        await sperre.SchluesselBestaetigenCommand.ExecuteAsync(null);
+        Assert.NotNull(sperre.Fehler);
+        Assert.True(sperre.IstSchluessel);
+        sperre.Kontrolle = sperre.Wiederherstellung[^4..];
+        await sperre.SchluesselBestaetigenCommand.ExecuteAsync(null);
+        Bild(fenster, $"4-einstellungen-{breite}-{design}");
         Assert.Contains(ansicht.GetVisualDescendants().OfType<TextBlock>(), t => t.Classes.Contains("seite") && t.Text == "Einstellungen");
         Assert.Equal(breite < 700, ansicht.Classes.Contains("schmal"));
-        if (Environment.GetEnvironmentVariable("BILDER") is { } ziel)
-            fenster.CaptureRenderedFrame()!.Save(Path.Combine(ziel, $"geruest-{breite}-{design}.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
+        var frage = dienste.GetRequiredService<IDialoge>().Eingeben("Passwort ändern", "Bitte gib zuerst dein aktuelles Passwort ein.", "Weiter", passwort: true);
+        dienste.GetRequiredService<IDialoge>().Melden("Die beiden Passwörter sind verschieden.", fehler: true);
+        Bild(fenster, $"5-dialog-{breite}-{design}");
+        Assert.True(await dienste.GetRequiredService<WurzelModell>().Zurueck());
+        Assert.Null(await frage);
+        await dienste.GetRequiredService<WurzelModell>().Sperren();
+        Bild(fenster, $"6-gesperrt-{breite}-{design}");
+        Assert.True(sperre.IstEntsperren);
         fenster.Close();
+    }
+
+    [AvaloniaFact]
+    public async Task EntsperrenMitPasswortBiometrieUndWiederherstellung()
+    {
+        var geraet = new TestGeraet();
+        using var dienste = Testaufbau.Verdrahten(d => d.AddSingleton<IGeraet>(geraet));
+        var (wurzel, sperre, tresor) = (dienste.GetRequiredService<WurzelModell>(), dienste.GetRequiredService<SperrModell>(), dienste.GetRequiredService<ITresordienst>());
+        await Einrichten(dienste);
+        Assert.IsType<HauptModell>(wurzel.Inhalt);
+        Assert.Equal("", sperre.Wiederherstellung);
+        await dienste.GetServices<ISeite>().OfType<EinstellungenSeite>().Single().BiometrieUmschaltenCommand.ExecuteAsync(null);
+
+        await wurzel.Sperren();
+        Assert.Same(sperre, wurzel.Inhalt);
+        Assert.Equal(Tresorzustand.Gesperrt, tresor.Zustand);
+
+        sperre.Passwort = "ganz falsch!";
+        await sperre.EntsperrenCommand.ExecuteAsync(null);
+        Assert.NotNull(sperre.Fehler);
+        Assert.Equal("", sperre.Passwort);
+        Assert.Same(sperre, wurzel.Inhalt);
+
+        geraet.Abbrechen = true;
+        await wurzel.Starten();
+        Assert.Same(sperre, wurzel.Inhalt);
+        geraet.Abbrechen = false;
+        await wurzel.Starten();
+        Assert.IsType<HauptModell>(wurzel.Inhalt);
+        await wurzel.Sperren();
+
+        sperre.Passwort = Passwort;
+        await sperre.EntsperrenCommand.ExecuteAsync(null);
+        Assert.IsType<HauptModell>(wurzel.Inhalt);
+        var schluessel = await tresor.WiederherstellungErneuern();
+        await wurzel.Sperren();
+
+        sperre.WiederherstellenZeigenCommand.Execute(null);
+        (sperre.Wiederherstellung, sperre.Passwort, sperre.Wiederholung) = (schluessel, "Neues Passwort 2", "Neues Passwort 2");
+        await sperre.WiederherstellenCommand.ExecuteAsync(null);
+        Assert.Null(sperre.Fehler);
+        Assert.IsType<HauptModell>(wurzel.Inhalt);
+        await tresor.PasswortPruefen("Neues Passwort 2");
+    }
+
+    [AvaloniaFact]
+    public async Task SperrtNachAblaufDerZeit()
+    {
+        var uhr = new Testuhr();
+        using var dienste = Testaufbau.Verdrahten(d => d.AddSingleton<TimeProvider>(uhr));
+        var (sperre, tresor) = (dienste.GetRequiredService<Autosperre>(), dienste.GetRequiredService<ITresordienst>());
+        dienste.GetRequiredService<WurzelModell>();
+        await Einrichten(dienste);
+        uhr.Jetzt = uhr.Jetzt.AddMinutes(4);
+        Assert.False(sperre.Pruefen());
+        sperre.Aktivitaet();
+        uhr.Jetzt = uhr.Jetzt.AddMinutes(4);
+        Assert.False(sperre.Pruefen());
+        uhr.Jetzt = uhr.Jetzt.AddMinutes(2);
+        Assert.True(sperre.Pruefen());
+        await Warten(() => tresor.Zustand == Tresorzustand.Gesperrt);
+        sperre.Minuten = 0;
+        uhr.Jetzt = uhr.Jetzt.AddDays(1);
+        Assert.False(sperre.Pruefen());
+    }
+
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task SperrenOderBeendenWaehrendDerTagessicherungStuerztNichtAb(bool beenden)
+    {
+        for (var i = 0; i < 25; i++)
+        {
+            var dienste = Testaufbau.Verdrahten();
+            var tresor = dienste.GetRequiredService<ITresordienst>();
+            await tresor.Anlegen("Testfirma", Passwort);
+            var start = dienste.GetRequiredService<Abgleichsteuerung>().Beginnen();
+            await Task.Delay(i % 5);
+            if (!beenden) await tresor.Sperren();
+            dienste.Dispose();
+            await start;
+        }
+    }
+
+    [AvaloniaTheory]
+    [InlineData(0, "von B")]
+    [InlineData(1, "von A")]
+    [InlineData(null, "von B")]
+    public async Task KonfliktFragtNachUndUebernimmtDieWahl(int? antwort, string erwartet)
+    {
+        var ordner = Directory.CreateTempSubdirectory("ownledger").FullName;
+        using var a = Testaufbau.Verdrahten();
+        using var b = Testaufbau.Verdrahten();
+        a.GetRequiredService<WurzelModell>();
+        var wurzel = b.GetRequiredService<WurzelModell>();
+        await Einrichten(a);
+        var (tresorA, tresorB) = (a.GetRequiredService<ITresordienst>(), b.GetRequiredService<ITresordienst>());
+        await tresorA.SpeicherortSetzen(ordner);
+        await tresorA.Abgleichen();
+        await tresorB.VomSpeicherortHolen(ordner);
+        var sperre = b.GetRequiredService<SperrModell>();
+        sperre.Neu();
+        sperre.Passwort = Passwort;
+        await sperre.EntsperrenCommand.ExecuteAsync(null);
+        var abgleich = b.GetRequiredService<Abgleichsteuerung>();
+        await Warten(() => abgleich.Status.StartsWith("Abgeglichen", StringComparison.Ordinal));
+
+        a.GetRequiredService<Datenbank>().Schreiben(x => x.Protokollieren("angelegt", "test", 1, "von A"));
+        await tresorA.Abgleichen();
+        b.GetRequiredService<Datenbank>().Schreiben(x => x.Protokollieren("angelegt", "test", 1, "von B"));
+        var lauf = abgleich.Abgleichen(vonHand: false);
+        await Warten(() => wurzel.Dialog.Offen);
+        if (antwort is { } nr) wurzel.Dialog.Antworten[nr].Befehl.Execute(null);
+        else wurzel.Dialog.AbbrechenCommand.Execute(null);
+        await lauf;
+        Assert.Equal(erwartet, b.GetRequiredService<IAenderungsprotokoll>().Lesen()[0].Inhalt);
+        Assert.Equal(antwort is null, abgleich.BrauchtAufmerksamkeit);
+
+        // Vertagt heißt: nicht bei jeder Änderung wieder fragen, aber auf Wunsch schon.
+        await abgleich.Abgleichen(vonHand: false);
+        Assert.False(wurzel.Dialog.Offen);
+        Directory.Delete(ordner, true);
     }
 
     [AvaloniaFact]
@@ -73,6 +235,7 @@ public class OberflaecheTests
     {
         using var dienste = Testaufbau.Verdrahten(new TestSeite());
         var modell = dienste.GetRequiredService<HauptModell>();
+        modell.Beginnen();
         Assert.Equal(["Testseite", "Einstellungen"], modell.Seiten.Select(s => s.Titel));
         Assert.Equal("Testseite", modell.Aktuell!.Titel);
         dienste.GetRequiredService<Modulverwaltung>().Schalten("test", false);
@@ -80,19 +243,61 @@ public class OberflaecheTests
         Assert.Equal("Einstellungen", modell.Aktuell!.Titel);
     }
 
+    [AvaloniaFact]
+    public async Task SchmaleLeisteFasstWeitereSeitenUnterMehrZusammen()
+    {
+        using var dienste = Testaufbau.Verdrahten([.. Enumerable.Range(1, 7).Select(i => new TestSeite("Seite " + i, i))]);
+        var modell = dienste.GetRequiredService<HauptModell>();
+        modell.Beginnen();
+        Assert.Equal(8, modell.Leiste.Count);
+        modell.Schmal = true;
+        Assert.Equal(["Seite 1", "Seite 2", "Seite 3", "Seite 4", "Mehr"], modell.Leiste.Select(s => s.Titel));
+        modell.Gewaehlt = modell.Leiste[4];
+        Assert.Equal("Mehr", modell.Kopf);
+        Assert.Equal(["Seite 5", "Seite 6", "Seite 7", "Einstellungen"], ((MehrSeite)modell.Aktuell!).Seiten.Select(s => s.Titel));
+        ((MehrSeite)modell.Aktuell!).ZeigenCommand.Execute(modell.Seiten[5]);
+        Assert.Equal("Seite 6", modell.Kopf);
+        Assert.Equal("Mehr", modell.Gewaehlt!.Titel);
+        Assert.True(modell.KannZurueck);
+        Assert.True(await modell.Zurueck());
+        Assert.Equal("Mehr", modell.Kopf);
+        Assert.True(await modell.Zurueck());
+        Assert.Equal("Seite 1", modell.Kopf);
+        Assert.False(await modell.Zurueck());
+    }
+
+    [AvaloniaFact]
+    public async Task UnterseiteFragtVorDemVerwerfen()
+    {
+        using var dienste = Testaufbau.Verdrahten(new TestSeite());
+        var (modell, dialog) = (dienste.GetRequiredService<HauptModell>(), dienste.GetRequiredService<Dialogmodell>());
+        modell.Beginnen();
+        modell.Aktuell!.Unterseite = new TestUnterseite();
+        Assert.Equal("Bearbeiten", modell.Kopf);
+        var zurueck = modell.Zurueck();
+        dialog.AbbrechenCommand.Execute(null);
+        await zurueck;
+        Assert.Equal("Bearbeiten", modell.Kopf);
+        zurueck = modell.Zurueck();
+        dialog.Antworten[0].Befehl.Execute(null);
+        await zurueck;
+        Assert.Equal("Testseite", modell.Kopf);
+    }
+
     [AvaloniaTheory]
     [InlineData(true)]
     [InlineData(false)]
-    public void ReiterBleibtGewaehltWennDieTastaturOffenIst(bool tastaturOffen)
+    public async Task SeiteBleibtGewaehltWennDieTastaturOffenIst(bool tastaturOffen)
     {
         using var dienste = Testaufbau.Verdrahten(new TestSeite());
-        var ansicht = new HauptAnsicht { DataContext = dienste.GetRequiredService<HauptModell>() };
-        ansicht.Classes.Set("schmal", true);
+        var fenster = Zeigen(dienste, 390, 800, out var ansicht);
+        await Einrichten(dienste);
         ansicht.Classes.Set("tippt", tastaturOffen);
-        var fenster = new Window { Width = 390, Height = 800, Content = ansicht };
-        fenster.Show();
         Zeichnen(fenster);
-        Assert.Equal(0, ansicht.FindControl<TabControl>("Reiter")!.SelectedIndex);
+        Assert.Equal("Testseite", dienste.GetRequiredService<HauptModell>().Aktuell!.Titel);
+        var leiste = ansicht.GetVisualDescendants().OfType<ListBox>().Single(l => l.Classes.Contains("nav"));
+        Assert.Equal(0, leiste.SelectedIndex);
+        Assert.Equal(!tastaturOffen, leiste.IsEffectivelyVisible);
         fenster.Close();
     }
 
@@ -100,9 +305,7 @@ public class OberflaecheTests
     public void AnsichtLaesstSichAbhaengenUndWiederEinsetzen()
     {
         using var dienste = Testaufbau.Verdrahten();
-        var ansicht = new HauptAnsicht { DataContext = dienste.GetRequiredService<HauptModell>() };
-        var fenster = new Window { Width = 390, Height = 800, Content = ansicht };
-        fenster.Show();
+        var fenster = Zeigen(dienste, 390, 800, out var ansicht);
         fenster.Content = null;
         fenster.Content = ansicht;
         Dispatcher.UIThread.RunJobs();
@@ -114,17 +317,30 @@ public class OberflaecheTests
     public void LeistenBleibenFreiAuchNachDerTastatur()
     {
         var leisten = new Thickness(0, 48, 0, 24);
-        Assert.Equal(new Thickness(0, 48, 0, 24), HauptAnsicht.Raender(leisten, 0));
-        Assert.Equal(new Thickness(0, 48, 0, 320), HauptAnsicht.Raender(leisten, 320));
+        Assert.Equal(new Thickness(0, 48, 0, 24), WurzelAnsicht.Raender(leisten, 0));
+        Assert.Equal(new Thickness(0, 48, 0, 320), WurzelAnsicht.Raender(leisten, 320));
     }
 
-    private static Window Zeigen(IServiceProvider dienste, int breite, int hoehe, out HauptAnsicht ansicht)
+    private static Window Zeigen(IServiceProvider dienste, int breite, int hoehe, out WurzelAnsicht ansicht)
     {
-        ansicht = new HauptAnsicht { DataContext = dienste.GetRequiredService<HauptModell>() };
+        ansicht = new WurzelAnsicht { DataContext = dienste.GetRequiredService<WurzelModell>() };
         var fenster = new Window { Width = breite, Height = hoehe, Content = ansicht };
         fenster.Show();
         Zeichnen(fenster);
         return fenster;
+    }
+
+    private static async Task Warten(Func<bool> bedingung)
+    {
+        for (var i = 0; i < 500 && !bedingung(); i++) await Task.Delay(10);
+        Assert.True(bedingung());
+    }
+
+    private static void Bild(Window fenster, string name)
+    {
+        Zeichnen(fenster);
+        if (Environment.GetEnvironmentVariable("BILDER") is { } ziel)
+            fenster.CaptureRenderedFrame()!.Save(Path.Combine(ziel, name + ".png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
     }
 
     private static void Zeichnen(Window fenster)

@@ -1,5 +1,13 @@
 <Application xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:n="using:OwnLedger.Presentation.Navigation" xmlns:s="using:OwnLedger.Presentation.Sperre" xmlns:e="using:OwnLedger.Presentation.Einstellungen"
              x:Class="OwnLedger.Presentation.App" RequestedThemeVariant="Default">
+  <!-- Zuordnung von ViewModel zu Ansicht. -->
+  <Application.DataTemplates>
+    <DataTemplate DataType="s:SperrModell"><s:SperrAnsicht /></DataTemplate>
+    <DataTemplate DataType="n:HauptModell"><n:HauptAnsicht /></DataTemplate>
+    <DataTemplate DataType="n:MehrSeite"><n:MehrAnsicht /></DataTemplate>
+    <DataTemplate DataType="e:EinstellungenSeite"><e:EinstellungenAnsicht /></DataTemplate>
+  </Application.DataTemplates>
   <Application.Styles>
     <StyleInclude Source="avares://OwnLedger.Presentation/Design.axaml" />
   </Application.Styles>

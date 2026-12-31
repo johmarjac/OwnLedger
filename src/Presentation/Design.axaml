@@ -12,6 +12,7 @@
           <SolidColorBrush x:Key="Grund" Color="#F4F6F6" />
           <SolidColorBrush x:Key="Karte" Color="#FFFFFF" />
           <SolidColorBrush x:Key="Rand" Color="#DDE3E3" />
+          <SolidColorBrush x:Key="Text" Color="#101618" />
           <SolidColorBrush x:Key="TextLeise" Color="#56656A" />
           <SolidColorBrush x:Key="Akzent" Color="#0F766E" />
           <SolidColorBrush x:Key="AkzentFlaeche" Color="#D9EFEC" />
@@ -23,6 +24,7 @@
           <SolidColorBrush x:Key="Grund" Color="#0F1517" />
           <SolidColorBrush x:Key="Karte" Color="#182124" />
           <SolidColorBrush x:Key="Rand" Color="#2C383C" />
+          <SolidColorBrush x:Key="Text" Color="#F1F5F5" />
           <SolidColorBrush x:Key="TextLeise" Color="#9FB0B5" />
           <SolidColorBrush x:Key="Akzent" Color="#4FD1C0" />
           <SolidColorBrush x:Key="AkzentFlaeche" Color="#1D3B39" />
@@ -40,7 +42,7 @@
     </FluentTheme.Palettes>
   </FluentTheme>
 
-  <Style Selector="TextBlock.seite"><Setter Property="FontSize" Value="26" /><Setter Property="FontWeight" Value="Bold" /><Setter Property="Margin" Value="4,4,0,10" /></Style>
+  <Style Selector="TextBlock.seite"><Setter Property="FontSize" Value="26" /><Setter Property="FontWeight" Value="Bold" /><Setter Property="Margin" Value="4,0" /></Style>
   <Style Selector="TextBlock.titel"><Setter Property="FontSize" Value="17" /><Setter Property="FontWeight" Value="SemiBold" /></Style>
   <Style Selector="TextBlock.hinweis"><Setter Property="Foreground" Value="{DynamicResource TextLeise}" /><Setter Property="TextWrapping" Value="Wrap" /></Style>
   <Style Selector="TextBlock.feld"><Setter Property="Foreground" Value="{DynamicResource TextLeise}" /><Setter Property="FontSize" Value="13" /><Setter Property="Margin" Value="0,6,0,0" /></Style>
@@ -71,31 +73,49 @@
   <Style Selector="ComboBoxItem"><Setter Property="MinHeight" Value="44" /><Setter Property="VerticalContentAlignment" Value="Center" /></Style>
   <Style Selector="ListBoxItem"><Setter Property="Padding" Value="14,10" /></Style>
 
+  <Style Selector="Button.breit"><Setter Property="HorizontalAlignment" Value="Stretch" /><Setter Property="HorizontalContentAlignment" Value="Center" /></Style>
+  <Style Selector="Button.leise"><Setter Property="Background" Value="Transparent" /></Style>
+  <Style Selector="Button.symbol"><Setter Property="Padding" Value="12,8" /><Setter Property="MinWidth" Value="44" /></Style>
+  <Style Selector="Button.gefahr"><Setter Property="Foreground" Value="{DynamicResource Negativ}" /></Style>
+  <Style Selector="Button.gefahr /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Foreground" Value="{DynamicResource Negativ}" /></Style>
+  <Style Selector="Button.zeile">
+    <Setter Property="HorizontalAlignment" Value="Stretch" /><Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="Background" Value="{DynamicResource Karte}" /><Setter Property="BorderBrush" Value="{DynamicResource Rand}" /><Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Padding" Value="16,12" /><Setter Property="Margin" Value="0,4" /><Setter Property="MinHeight" Value="56" /><Setter Property="FontWeight" Value="Normal" /><Setter Property="Foreground" Value="{DynamicResource Text}" />
+  </Style>
+  <Style Selector="TextBlock.klein"><Setter Property="FontSize" Value="13" /></Style>
+  <Style Selector="TextBlock.fehler"><Setter Property="Foreground" Value="{DynamicResource Negativ}" /><Setter Property="TextWrapping" Value="Wrap" /></Style>
+  <Style Selector="TextBox.passwort">
+    <Setter Property="PasswordChar" Value="●" />
+    <Setter Property="(TextInputOptions.ContentType)" Value="Password" />
+  </Style>
+  <Style Selector="StackPanel.inhalt"><Setter Property="Spacing" Value="14" /><Setter Property="Margin" Value="12,6,12,24" /><Setter Property="MaxWidth" Value="760" /></Style>
+  <Style Selector="Border.meldung">
+    <Setter Property="VerticalAlignment" Value="Bottom" /><Setter Property="Margin" Value="16,16,16,84" /><Setter Property="MaxWidth" Value="560" />
+    <Setter Property="Background" Value="{DynamicResource Karte}" /><Setter Property="BorderBrush" Value="{DynamicResource Akzent}" /><Setter Property="BorderThickness" Value="1.5" />
+    <Setter Property="CornerRadius" Value="14" /><Setter Property="Padding" Value="16,8" /><Setter Property="BoxShadow" Value="0 6 24 0 #40000000" />
+  </Style>
+  <Style Selector="Border.meldung.fehler"><Setter Property="BorderBrush" Value="{DynamicResource Negativ}" /></Style>
+
   <!-- Navigation: breit als Seitenleiste, schmal als Leiste am unteren Rand. -->
-  <Style Selector="TabItem">
-    <Setter Property="FontSize" Value="15" />
-    <Setter Property="FontWeight" Value="Medium" />
-    <Setter Property="Padding" Value="14,0" />
-    <Setter Property="Margin" Value="0,2" />
-    <Setter Property="MinHeight" Value="46" />
-    <Setter Property="Width" Value="190" />
-    <Setter Property="CornerRadius" Value="12" />
-    <Setter Property="Foreground" Value="{DynamicResource TextLeise}" />
+  <Style Selector="Border.leiste"><Setter Property="Width" Value="212" /><Setter Property="Padding" Value="0,12,0,0" /></Style>
+  <Style Selector="Button.nav"><Setter Property="HorizontalAlignment" Value="Stretch" /><Setter Property="HorizontalContentAlignment" Value="Left" /><Setter Property="Padding" Value="14,6" /></Style>
+  <Style Selector="ListBox.nav"><Setter Property="Padding" Value="8,0" /></Style>
+  <Style Selector="ListBox.nav ListBoxItem">
+    <Setter Property="FontSize" Value="15" /><Setter Property="FontWeight" Value="Medium" /><Setter Property="Padding" Value="14,0" /><Setter Property="Margin" Value="0,2" />
+    <Setter Property="MinHeight" Value="46" /><Setter Property="CornerRadius" Value="12" /><Setter Property="Foreground" Value="{DynamicResource TextLeise}" /><Setter Property="VerticalContentAlignment" Value="Center" />
   </Style>
-  <Style Selector="TabItem /template/ Border#PART_LayoutRoot"><Setter Property="CornerRadius" Value="12" /></Style>
-  <Style Selector="TabItem:selected /template/ Border#PART_SelectedPipe"><Setter Property="IsVisible" Value="False" /></Style>
-  <Style Selector="TabItem:selected /template/ Border#PART_LayoutRoot"><Setter Property="Background" Value="{DynamicResource AkzentFlaeche}" /><Setter Property="TextElement.Foreground" Value="{DynamicResource Akzent}" /></Style>
-  <Style Selector="TabItem StackPanel.nav"><Setter Property="Orientation" Value="Horizontal" /><Setter Property="Spacing" Value="12" /></Style>
-  <Style Selector="TabItem StackPanel.nav > PathIcon"><Setter Property="Width" Value="20" /><Setter Property="Height" Value="20" /></Style>
-  <Style Selector=":is(UserControl).schmal TabItem">
-    <Setter Property="FontSize" Value="12" />
-    <Setter Property="Padding" Value="0,6" />
-    <Setter Property="Margin" Value="2,4" />
-    <Setter Property="MinHeight" Value="54" />
-    <Setter Property="Width" Value="NaN" />
-    <Setter Property="HorizontalContentAlignment" Value="Center" />
+  <Style Selector="ListBox.nav ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="{DynamicResource AkzentFlaeche}" /><Setter Property="Foreground" Value="{DynamicResource Akzent}" /></Style>
+  <Style Selector="ListBox.nav StackPanel.nav"><Setter Property="Orientation" Value="Horizontal" /><Setter Property="Spacing" Value="12" /></Style>
+  <Style Selector="ListBox.nav StackPanel.nav > PathIcon"><Setter Property="Width" Value="20" /><Setter Property="Height" Value="20" /></Style>
+  <Style Selector=":is(UserControl).schmal Border.leiste"><Setter Property="Width" Value="NaN" /><Setter Property="Padding" Value="0" /></Style>
+  <Style Selector=":is(UserControl).schmal Border.leiste StackPanel.fuss"><Setter Property="IsVisible" Value="False" /></Style>
+  <Style Selector=":is(UserControl):not(.schmal) Button.nurSchmal"><Setter Property="IsVisible" Value="False" /></Style>
+  <Style Selector=":is(UserControl).schmal ListBox.nav"><Setter Property="Padding" Value="2,0" /></Style>
+  <Style Selector=":is(UserControl).schmal ListBox.nav ListBoxItem">
+    <Setter Property="FontSize" Value="12" /><Setter Property="Padding" Value="0,6" /><Setter Property="Margin" Value="2,4" /><Setter Property="MinHeight" Value="54" /><Setter Property="HorizontalContentAlignment" Value="Center" />
   </Style>
-  <Style Selector=":is(UserControl).schmal TabItem StackPanel.nav"><Setter Property="Orientation" Value="Vertical" /><Setter Property="Spacing" Value="3" /></Style>
+  <Style Selector=":is(UserControl).schmal ListBox.nav StackPanel.nav"><Setter Property="Orientation" Value="Vertical" /><Setter Property="Spacing" Value="3" /></Style>
   <!-- Bei offener Bildschirmtastatur zählt der Platz für das Formular. -->
-  <Style Selector=":is(UserControl).schmal.tippt TabControl /template/ ItemsPresenter#PART_ItemsPresenter"><Setter Property="IsVisible" Value="False" /></Style>
+  <Style Selector=":is(UserControl).schmal.tippt Border.leiste"><Setter Property="IsVisible" Value="False" /></Style>
 </Styles>

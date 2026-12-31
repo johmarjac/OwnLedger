@@ -1,21 +1,20 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Platform;
-using Avalonia.Controls.Primitives;
-using Avalonia.Controls.Templates;
-using Avalonia.VisualTree;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 
 namespace OwnLedger.Presentation;
 
-public partial class HauptAnsicht : UserControl
+public partial class WurzelAnsicht : UserControl
 {
-    private const double Schmal = 700;
+    public const double SchmalUnter = 700;
     private bool? _istSchmal;
     private IInputPane? _tastatur;
     private IInsetsManager? _leisten;
     private TopLevel? _fenster;
 
-    public HauptAnsicht()
+    public WurzelAnsicht()
     {
         InitializeComponent();
         TopLevel.SetAutoSafeAreaPadding(this, false);
@@ -26,12 +25,11 @@ public partial class HauptAnsicht : UserControl
     protected override void OnSizeChanged(SizeChangedEventArgs e)
     {
         base.OnSizeChanged(e);
-        var schmal = e.NewSize.Width < Schmal;
+        var schmal = e.NewSize.Width < SchmalUnter;
         if (schmal == _istSchmal) return;
         _istSchmal = schmal;
         Classes.Set("schmal", schmal);
-        Reiter.ItemsPanel = new FuncTemplate<Panel?>(() => schmal ? new UniformGrid { Rows = 1 } : new StackPanel { Margin = new Thickness(8, 12) });
-        Reiter.TabStripPlacement = schmal ? Dock.Bottom : Dock.Left;
+        if (DataContext is WurzelModell modell) modell.Schmal = schmal;
     }
 
     // Ränder für Statusleiste, Kamera-Aussparung, Gestenleiste und Bildschirmtastatur.
@@ -46,6 +44,12 @@ public partial class HauptAnsicht : UserControl
         // Android meldet die Leisten schon, bevor die Skalierung bekannt ist. Danach neu rechnen.
         _fenster = Fenster;
         _fenster.ScalingChanged += SkalierungGeaendert;
+        _fenster.BackRequested += ZurueckGefragt;
+        // Jede Eingabe zählt als Aktivität für die automatische Sperre.
+        _fenster.AddHandler(PointerPressedEvent, Aktiv, RoutingStrategies.Tunnel, handledEventsToo: true);
+        _fenster.AddHandler(KeyDownEvent, Aktiv, RoutingStrategies.Tunnel, handledEventsToo: true);
+        _fenster.AddHandler(PointerWheelChangedEvent, Aktiv, RoutingStrategies.Tunnel, handledEventsToo: true);
+        if (App.Fensterdienst is { } dienst) dienst.Fenster = _fenster;
         RaenderSetzen(null);
     }
 
@@ -53,8 +57,24 @@ public partial class HauptAnsicht : UserControl
     {
         if (_tastatur is not null) _tastatur.StateChanged -= TastaturGeaendert;
         if (_leisten is not null) _leisten.SafeAreaChanged -= LeistenGeaendert;
-        if (_fenster is not null) _fenster.ScalingChanged -= SkalierungGeaendert;
+        if (_fenster is not null)
+        {
+            _fenster.ScalingChanged -= SkalierungGeaendert;
+            _fenster.BackRequested -= ZurueckGefragt;
+            _fenster.RemoveHandler(PointerPressedEvent, Aktiv);
+            _fenster.RemoveHandler(KeyDownEvent, Aktiv);
+            _fenster.RemoveHandler(PointerWheelChangedEvent, Aktiv);
+        }
         base.OnDetachedFromVisualTree(e);
+    }
+
+    private void Aktiv(object? s, RoutedEventArgs e) => (DataContext as WurzelModell)?.Autosperre.Aktivitaet();
+
+    private async void ZurueckGefragt(object? s, RoutedEventArgs e)
+    {
+        if (DataContext is not WurzelModell { KannZurueck: true } modell) return;
+        e.Handled = true;
+        await modell.Zurueck();
     }
 
     private void LeistenGeaendert(object? s, SafeAreaChangedArgs e) => NeuBerechnen();
