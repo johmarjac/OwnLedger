@@ -34,5 +34,8 @@ public sealed class Auswertungsdienst(Datenbank datenbank, IBuchungen buchungen,
             stammdaten.Kategorien(), stammdaten.Steuerstatus());
     }
 
+    public byte[] AlsCsv(Eur eur) => Vollexport.EurCsv(eur);
+    public byte[] AlsCsv(Umsatzsteuer umsatzsteuer) => Vollexport.UmsatzsteuerCsv(umsatzsteuer);
+
     public Kleinunternehmergrenze Kleinunternehmergrenze(int jahr) => Domain.Steuern.Kleinunternehmergrenze.Berechnen(jahr, buchungen.Alle(), stammdaten.Kategorien());
 }

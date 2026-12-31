@@ -1,0 +1,12 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:a="using:OwnLedger.Application.Buchen"
+             xmlns:ba="using:OwnLedger.Presentation.Bank"
+             x:Class="OwnLedger.Presentation.Bank.BankAnsicht" x:DataType="ba:BankSeite">
+  <DockPanel>
+    <WrapPanel DockPanel.Dock="Top" ItemSpacing="8" LineSpacing="8" Margin="12,2,12,6">
+      <Button Classes="accent" Content="CSV einlesen" Command="{Binding EinlesenCommand}" />
+      <Button Classes="leise" Content="Ausgeblendete zurückholen" Command="{Binding ZurueckholenCommand}" />
+    </WrapPanel>
+    <ContentControl Content="{Binding Umsaetze}" />
+  </DockPanel>
+</UserControl>

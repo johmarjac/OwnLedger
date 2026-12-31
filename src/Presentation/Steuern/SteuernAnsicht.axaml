@@ -1,0 +1,34 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:st="using:OwnLedger.Presentation.Steuern"
+             x:Class="OwnLedger.Presentation.Steuern.SteuernAnsicht" x:DataType="st:SteuernSeite">
+  <ScrollViewer><StackPanel Classes="inhalt">
+      <StackPanel Spacing="8">
+        <ComboBox ItemsSource="{Binding Ansichten}" SelectedItem="{Binding Ansicht}" HorizontalAlignment="Stretch" AutomationProperties.Name="Auswertung" />
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+          <ComboBox ItemsSource="{Binding Jahre}" SelectedItem="{Binding Jahr}" MinWidth="110" AutomationProperties.Name="Jahr" />
+          <ComboBox Grid.Column="1" ItemsSource="{Binding Zeitraeume}" SelectedItem="{Binding Zeitraum}" IsVisible="{Binding IstUmsatzsteuer}" HorizontalAlignment="Stretch" AutomationProperties.Name="Zeitraum" />
+        </Grid>
+      </StackPanel>
+      <Border Classes="karte" ><StackPanel Spacing="4">
+<DockPanel><TextBlock DockPanel.Dock="Right" Text="{Binding Ergebnis}" FontWeight="Bold" FontSize="20" /><TextBlock Classes="titel" Text="{Binding Ergebnisname}" VerticalAlignment="Center" /></DockPanel><TextBlock Classes="hinweis klein" Text="{Binding Ergebniszusatz}" /><CheckBox Content="Dauerfristverlängerung ist genehmigt" IsChecked="{Binding Dauerfrist}" IsVisible="{Binding IstUmsatzsteuer}" />
+</StackPanel></Border><Border Classes="karte" IsVisible="{Binding Grenze, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"><StackPanel Spacing="4">
+<TextBlock Classes="titel" Text="Kleinunternehmergrenze" /><TextBlock Classes="hinweis" Classes.achtung="{Binding GrenzeDringend}" Text="{Binding Grenze}" />
+</StackPanel></Border>
+      <ItemsControl ItemsSource="{Binding Gruppen}">
+        <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="14" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate><DataTemplate x:DataType="st:Steuergruppenliste">
+          <StackPanel Spacing="8"><TextBlock Classes="titel" Text="{Binding Titel}" Margin="4,0" />
+          <Border Classes="karte"><ItemsControl ItemsSource="{Binding Zeilen}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="st:Steuerzeile">
+            <Button Classes="leise eintrag" HorizontalContentAlignment="Stretch" Command="{Binding $parent[st:SteuernAnsicht].((st:SteuernSeite)DataContext).OeffnenCommand}" CommandParameter="{Binding}">
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <StackPanel Spacing="2"><TextBlock Text="{Binding Name}" TextWrapping="Wrap" FontWeight="Normal" /><TextBlock Classes="hinweis klein" Text="{Binding Formular}" FontWeight="Normal" IsVisible="{Binding Formular, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" /></StackPanel>
+                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center"><TextBlock Text="{Binding Betrag}" HorizontalAlignment="Right" FontWeight="SemiBold" /><TextBlock Classes="hinweis klein" Text="{Binding Zusatz}" FontWeight="Normal" HorizontalAlignment="Right" IsVisible="{Binding Zusatz, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" /></StackPanel>
+              </Grid>
+            </Button>
+          </DataTemplate></ItemsControl.ItemTemplate></ItemsControl></Border></StackPanel>
+        </DataTemplate></ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <ItemsControl ItemsSource="{Binding Hinweise}"><ItemsControl.ItemTemplate><DataTemplate><TextBlock Classes="hinweis klein" Text="{Binding}" Margin="4,0,4,8" /></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+      <Button Content="Als CSV speichern" Command="{Binding CsvSpeichernCommand}" />
+      <TextBlock Classes="hinweis klein" Text="OwnLedger übermittelt nichts an das Finanzamt. Die Werte trägst du selbst in ELSTER ein. Die Steuerlogik ist noch nicht fachkundig geprüft." Margin="4,0" /></StackPanel></ScrollViewer>
+</UserControl>

@@ -44,6 +44,7 @@
           <WrapPanel ItemSpacing="8" LineSpacing="8">
             <Button Classes="accent" Content="Als Datei exportieren" Command="{Binding ExportierenCommand}" />
             <Button Content="Jetzt sichern" Command="{Binding SichernCommand}" />
+            <Button Content="Vollexport (offene Formate)" Command="{Binding VollexportCommand}" />
             <Button Content="Daten prüfen" Command="{Binding PruefenCommand}" />
           </WrapPanel>
           <Expander Header="Vorhandene Sicherungen" HorizontalAlignment="Stretch">

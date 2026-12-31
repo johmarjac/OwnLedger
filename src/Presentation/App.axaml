@@ -1,5 +1,5 @@
 <Application xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:n="using:OwnLedger.Presentation.Navigation" xmlns:s="using:OwnLedger.Presentation.Sperre" xmlns:r="using:OwnLedger.Presentation.Rechnungen" xmlns:b="using:OwnLedger.Presentation.Buchen" xmlns:st="using:OwnLedger.Presentation.Stammdaten" xmlns:u="using:OwnLedger.Presentation.Uebersicht" xmlns:e="using:OwnLedger.Presentation.Einstellungen"
+             xmlns:n="using:OwnLedger.Presentation.Navigation" xmlns:s="using:OwnLedger.Presentation.Sperre" xmlns:r="using:OwnLedger.Presentation.Rechnungen" xmlns:ba="using:OwnLedger.Presentation.Bank" xmlns:b="using:OwnLedger.Presentation.Buchen" xmlns:ste="using:OwnLedger.Presentation.Steuern" xmlns:st="using:OwnLedger.Presentation.Stammdaten" xmlns:u="using:OwnLedger.Presentation.Uebersicht" xmlns:e="using:OwnLedger.Presentation.Einstellungen"
              x:Class="OwnLedger.Presentation.App" RequestedThemeVariant="Default">
   <!-- Zuordnung von ViewModel zu Ansicht. -->
   <Application.DataTemplates>
@@ -27,6 +27,12 @@
     <DataTemplate DataType="r:RechnungAnsehen"><r:RechnungAnsicht /></DataTemplate>
     <DataTemplate DataType="r:ZahlungErfassen"><r:ZahlungAnsicht /></DataTemplate>
     <DataTemplate DataType="r:RechnungseinstellungenBearbeiten"><r:RechnungseinstellungenAnsicht /></DataTemplate>
+    <DataTemplate DataType="ste:SteuernSeite"><ste:SteuernAnsicht /></DataTemplate>
+    <DataTemplate DataType="ste:Herkunft"><ste:HerkunftAnsicht /></DataTemplate>
+    <DataTemplate DataType="ba:BankSeite"><ba:BankAnsicht /></DataTemplate>
+    <DataTemplate DataType="ba:UmsaetzeZuordnen"><ba:UmsaetzeAnsicht /></DataTemplate>
+    <DataTemplate DataType="ba:CsvEinlesen"><ba:CsvAnsicht /></DataTemplate>
+    <DataTemplate DataType="u:Kachelauswahl"><u:KachelauswahlAnsicht /></DataTemplate>
   </Application.DataTemplates>
   <Application.Styles>
     <StyleInclude Source="avares://OwnLedger.Presentation/Design.axaml" />

@@ -1,12 +1,14 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using OwnLedger.Application;
+using OwnLedger.Presentation.Bank;
 using OwnLedger.Presentation.Buchen;
 using OwnLedger.Presentation.Einstellungen;
 using OwnLedger.Presentation.Grundlage;
 using OwnLedger.Presentation.Navigation;
 using OwnLedger.Presentation.Rechnungen;
 using OwnLedger.Presentation.Sperre;
+using OwnLedger.Presentation.Steuern;
 using OwnLedger.Presentation.Stammdaten;
 using OwnLedger.Presentation.Uebersicht;
 
@@ -30,7 +32,9 @@ public static class Dienste
         dienste.AddSingleton<Rechnungsdienste>();
         dienste.AddSingleton<ISeite, RechnungenSeite>();
         dienste.AddSingleton<ISeite, BuchungenSeite>();
+        dienste.AddSingleton<ISeite, BankSeite>();
         dienste.AddSingleton<ISeite, BelegeSeite>();
+        dienste.AddSingleton<ISeite, SteuernSeite>();
         dienste.AddSingleton<ISeite, KontakteSeite>();
         dienste.AddSingleton<ISeite, StammdatenSeite>();
         dienste.AddSingleton<ISeite, EinstellungenSeite>();

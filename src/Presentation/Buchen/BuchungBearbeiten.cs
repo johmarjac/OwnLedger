@@ -164,6 +164,9 @@ public sealed partial class BuchungBearbeiten : Unterseite
         _ => null,
     };
 
+    /// <summary>Bekommt die Id nach dem Speichern.</summary>
+    public Action<long>? Gespeichert { get; init; }
+
     /// <summary>Die Steuer kommt aus einer E-Rechnung und bleibt, wenn der Benutzer die Kategorie wählt.</summary>
     public bool SteuerVorgegeben { get; init; }
 
@@ -218,6 +221,7 @@ public sealed partial class BuchungBearbeiten : Unterseite
         foreach (var beleg in Belege.Where(b => !_belegeVorher.Contains(b.Id))) _d.Belege.Zuordnen(beleg.Id, id);
         foreach (var weg in _belegeVorher.Except(Belege.Select(b => b.Id))) _d.Belege.Loesen(weg, id);
         _geaendert = false;
+        Gespeichert?.Invoke(id);
         Schliessen();
         Dialoge.Melden("Gespeichert.");
     });

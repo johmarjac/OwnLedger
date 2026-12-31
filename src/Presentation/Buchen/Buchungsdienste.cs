@@ -56,5 +56,5 @@ public sealed record Buchungsdienste(IBuchungen Buchungen, IStammdaten Stammdate
         };
     }
 
-    public BuchungBearbeiten Oeffnen(long id) => new(this, Buchungen.Lesen(id), Belege.ZuBuchung(id));
+    public BuchungBearbeiten Oeffnen(long id, Navigation.Unterseite? vorher = null) => new(this, Buchungen.Lesen(id), Belege.ZuBuchung(id)) { Vorher = vorher };
 }

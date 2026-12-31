@@ -14,15 +14,18 @@
           <Button Content="{Binding Schaltflaeche}" Command="{Binding $parent[u:UebersichtAnsicht].((u:UebersichtSeite)DataContext).OeffnenCommand}" CommandParameter="{Binding}" /></StackPanel></Border>
       </DataTemplate></ItemsControl.ItemTemplate>
     </ItemsControl>
-    <Border Classes="karte" IsVisible="{Binding Eingerichtet}">
-      <StackPanel Spacing="8">
-        <TextBlock Classes="titel" Text="Geldkonten" />
-        <ItemsControl ItemsSource="{Binding Konten}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="u:Kontozeile">
-          <DockPanel Margin="0,3"><TextBlock DockPanel.Dock="Right" Text="{Binding Saldo}" Classes.fehler="{Binding Negativ}" /><TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" /></DockPanel>
-        </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
-        <Border Height="1" Background="{DynamicResource Rand}" />
-        <DockPanel><TextBlock DockPanel.Dock="Right" Text="{Binding Gesamt}" FontWeight="Bold" FontSize="17" /><TextBlock Text="Gesamt" FontWeight="SemiBold" /></DockPanel>
-      </StackPanel>
-    </Border>
+    <ItemsControl ItemsSource="{Binding Kacheln}">
+      <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="12" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate><DataTemplate x:DataType="u:Kachel">
+        <Border Classes="karte"><StackPanel Spacing="6">
+          <TextBlock Classes="titel" Text="{Binding Titel}" />
+          <ItemsControl ItemsSource="{Binding Zeilen}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="u:Kachelzeile">
+            <DockPanel Margin="0,3" Classes.fett="{Binding Fett}"><TextBlock DockPanel.Dock="Right" Text="{Binding Wert}" Classes.fehler="{Binding Negativ}" Margin="12,0,0,0" /><TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" /></DockPanel>
+          </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+          <TextBlock Classes="hinweis klein" Classes.achtung="{Binding Dringend}" Text="{Binding Hinweis}" IsVisible="{Binding Hinweis, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        </StackPanel></Border>
+      </DataTemplate></ItemsControl.ItemTemplate>
+    </ItemsControl>
+    <Button Classes="leise" Content="Übersicht anpassen" Command="{Binding KachelnWaehlenCommand}" IsVisible="{Binding Eingerichtet}" HorizontalAlignment="Center" />
   </StackPanel></ScrollViewer>
 </UserControl>

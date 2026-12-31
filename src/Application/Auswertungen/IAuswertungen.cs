@@ -17,6 +17,9 @@ public interface IAuswertungen
     Eur Eur(int jahr);
     Umsatzsteuer Umsatzsteuer(Steuerzeitraum zeitraum);
     Kleinunternehmergrenze Kleinunternehmergrenze(int jahr);
+
+    byte[] AlsCsv(Eur eur);
+    byte[] AlsCsv(Umsatzsteuer umsatzsteuer);
 }
 
 public interface IVollexport

@@ -104,6 +104,8 @@
   <Style Selector="Border.karte.hinweis"><Setter Property="Background" Value="{DynamicResource AkzentFlaeche}" /></Style>
   <Style Selector="TextBlock.marke"><Setter Property="FontSize" Value="12" /><Setter Property="Foreground" Value="{DynamicResource TextLeise}" /></Style>
   <Style Selector="TextBlock.marke.achtung"><Setter Property="Foreground" Value="{DynamicResource Achtung}" /><Setter Property="FontWeight" Value="SemiBold" /></Style>
+  <Style Selector="TextBlock.hinweis.achtung"><Setter Property="Foreground" Value="{DynamicResource Achtung}" /><Setter Property="FontWeight" Value="SemiBold" /></Style>
+  <Style Selector="DockPanel.fett > TextBlock"><Setter Property="FontWeight" Value="SemiBold" /></Style>
   <Style Selector="Button.eintrag"><Setter Property="HorizontalAlignment" Value="Stretch" /><Setter Property="HorizontalContentAlignment" Value="Left" /><Setter Property="Padding" Value="8,8" /><Setter Property="Margin" Value="-8,0" /><Setter Property="FontWeight" Value="Normal" /><Setter Property="Foreground" Value="{DynamicResource Text}" /></Style>
   <Style Selector="ListBox.liste"><Setter Property="Background" Value="{DynamicResource Karte}" /><Setter Property="BorderBrush" Value="{DynamicResource Rand}" /><Setter Property="BorderThickness" Value="1" /><Setter Property="CornerRadius" Value="16" /></Style>
   <Style Selector="ListBox.liste ListBoxItem"><Setter Property="Padding" Value="16,10" /></Style>

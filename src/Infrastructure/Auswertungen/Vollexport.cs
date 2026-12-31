@@ -101,7 +101,7 @@ public sealed class Vollexport(Datenbank datenbank, IBelege belege, IStammdaten 
     internal static byte[] UmsatzsteuerCsv(Umsatzsteuer u) => Csv(
     [
         ["Feld", "Bemessungsgrundlage", "Steuer"],
-        .. u.Zeilen.Select(z => new object?[] { z.Feld, z.Grundlage is { } g ? Euro(g) : "", z.Steuer is { } s ? Euro(s) : "" }),
+        .. u.Zeilen.Select(z => new object?[] { z.Feld.Name(), z.Grundlage is { } g ? Euro(g) : "", z.Steuer is { } s ? Euro(s) : "" }),
         ["Zahllast", "", Euro(u.Zahllast)],
     ]);
 

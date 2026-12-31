@@ -2,6 +2,7 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using OwnLedger.Application;
+using OwnLedger.Application.Auswertungen;
 using OwnLedger.Application.Tresor;
 using OwnLedger.Presentation.Grundlage;
 using OwnLedger.Presentation.Navigation;
@@ -29,7 +30,7 @@ public sealed partial class Modulschalter(IModul modul, Modulverwaltung verwaltu
 
 public sealed partial class EinstellungenSeite(
     Designwahl designwahl, Autosperre autosperre, ITresordienst tresor, IAenderungsprotokoll protokoll, IDatenbank datenbank,
-    IGeraet geraet, IFensterdienst fenster, Modulverwaltung module, Abgleichsteuerung abgleich, IDialoge dialoge) : Seite(dialoge)
+    IGeraet geraet, IFensterdienst fenster, Modulverwaltung module, Abgleichsteuerung abgleich, IVollexport vollexport, IDialoge dialoge) : Seite(dialoge)
 {
     public override string Titel => "Einstellungen";
     public override string Symbol => "M3 6h10v2H3z M17 6h4v2h-4z M14 4h2v6h-2z M3 16h4v2H3z M11 16h10v2H11z M8 14h2v6H8z";
@@ -154,6 +155,14 @@ public sealed partial class EinstellungenSeite(
     {
         if (await fenster.DateiSpeichern("Export speichern", $"OwnLedger-{DateTime.Now:yyyy-MM-dd}.olbackup", tresor.Exportieren))
             Dialoge.Melden("Export gespeichert. Er ist verschlüsselt und lässt sich mit deinem Passwort öffnen.");
+    });
+
+    [RelayCommand]
+    private Task Vollexport() => Ausfuehren(async () =>
+    {
+        if (!await Dialoge.Bestaetigen("Alle Daten offen exportieren?", "Du bekommst eine ZIP-Datei mit allen Buchungen, Rechnungen, Belegen und Auswertungen, die jedes andere Programm lesen kann. Sie ist nicht verschlüsselt. Bewahre sie entsprechend auf.", "Exportieren")) return;
+        if (await fenster.DateiSpeichern("Vollexport speichern", $"OwnLedger-Vollexport-{DateTime.Now:yyyy-MM-dd}.zip", ziel => Task.Run(() => vollexport.Schreiben(ziel))))
+            Dialoge.Melden("Vollexport gespeichert. Er ist nicht verschlüsselt.");
     });
 
     [RelayCommand]

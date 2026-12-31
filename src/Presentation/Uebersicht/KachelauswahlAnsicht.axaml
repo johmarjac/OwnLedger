@@ -1,0 +1,7 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:u="using:OwnLedger.Presentation.Uebersicht"
+             x:Class="OwnLedger.Presentation.Uebersicht.KachelauswahlAnsicht" x:DataType="u:Kachelauswahl">
+  <ScrollViewer><StackPanel Classes="inhalt"><Border Classes="karte" ><StackPanel Spacing="4">
+<ItemsControl ItemsSource="{Binding Schalter}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="u:Kachelschalter"><CheckBox Content="{Binding Name}" IsChecked="{Binding Sichtbar}" MinHeight="40" /></DataTemplate></ItemsControl.ItemTemplate></ItemsControl><Button Classes="accent breit" Content="Speichern" Command="{Binding SpeichernCommand}" IsEnabled="{Binding !Beschaeftigt}" Margin="0,10,0,0" />
+</StackPanel></Border></StackPanel></ScrollViewer>
+</UserControl>

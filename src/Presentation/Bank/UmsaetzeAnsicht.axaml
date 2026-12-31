@@ -1,0 +1,16 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:a="using:OwnLedger.Application.Buchen"
+             xmlns:ba="using:OwnLedger.Presentation.Bank"
+             x:Class="OwnLedger.Presentation.Bank.UmsaetzeAnsicht" x:DataType="ba:UmsaetzeZuordnen">
+  <ScrollViewer><StackPanel Classes="inhalt">
+      <TextBlock Classes="hinweis" Text="Alle Umsätze sind zugeordnet." IsVisible="{Binding Leer}" HorizontalAlignment="Center" Margin="0,30" />
+      <Button Classes="accent" Content="{Binding AlleText}" Command="{Binding AlleUebernehmenCommand}" IsVisible="{Binding AlleText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <ItemsControl ItemsSource="{Binding Zeilen}">
+        <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="12" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate><DataTemplate x:DataType="ba:Umsatzzeile">
+          <Border Classes="karte" ><StackPanel Spacing="4">
+<DockPanel><TextBlock DockPanel.Dock="Right" Text="{Binding Betrag}" FontWeight="SemiBold" Margin="12,0,0,0" /><TextBlock Text="{Binding Partner}" FontWeight="Medium" TextTrimming="CharacterEllipsis" /></DockPanel><TextBlock Classes="hinweis klein" Text="{Binding Zweck}" MaxLines="2" TextTrimming="CharacterEllipsis" IsVisible="{Binding Zweck, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" /><TextBlock Classes="hinweis klein" Text="{Binding Tag}" /><TextBlock Text="{Binding Vorschlag}" TextWrapping="Wrap" IsVisible="{Binding HatVorschlag}" Foreground="{DynamicResource Akzent}" Margin="0,4,0,0" /><WrapPanel ItemSpacing="8" LineSpacing="8" Margin="0,8,0,0"><Button Classes="accent" Content="Übernehmen" Command="{Binding $parent[ba:UmsaetzeAnsicht].((ba:UmsaetzeZuordnen)DataContext).UebernehmenCommand}" CommandParameter="{Binding}" IsVisible="{Binding HatVorschlag}" /><Button Content="Buchen …" Command="{Binding $parent[ba:UmsaetzeAnsicht].((ba:UmsaetzeZuordnen)DataContext).BuchungCommand}" CommandParameter="{Binding}" /><Button Classes="leise" Content="Ausblenden" Command="{Binding $parent[ba:UmsaetzeAnsicht].((ba:UmsaetzeZuordnen)DataContext).AusblendenCommand}" CommandParameter="{Binding}" /></WrapPanel>
+</StackPanel></Border>
+        </DataTemplate></ItemsControl.ItemTemplate>
+      </ItemsControl></StackPanel></ScrollViewer>
+</UserControl>

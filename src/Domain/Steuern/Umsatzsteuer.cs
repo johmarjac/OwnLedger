@@ -13,6 +13,32 @@ public enum UstFeld
     Vorsteuer, VorsteuerErwerb, VorsteuerEinfuhr, VorsteuerReverseCharge,
 }
 
+public static class UstFelder
+{
+    public static string Name(this UstFeld feld) => feld switch
+    {
+        UstFeld.Umsatz19 => "Steuerpflichtige Umsätze zu 19 %",
+        UstFeld.Umsatz7 => "Steuerpflichtige Umsätze zu 7 %",
+        UstFeld.Umsatz0 => "Steuerpflichtige Umsätze zu 0 %",
+        UstFeld.UmsatzAndere => "Umsätze zu anderen Steuersätzen",
+        UstFeld.LieferungEu => "Innergemeinschaftliche Lieferungen an Abnehmer mit USt-IdNr.",
+        UstFeld.Ausfuhr => "Weitere steuerfreie Umsätze mit Vorsteuerabzug (z. B. Ausfuhr)",
+        UstFeld.Steuerfrei => "Steuerfreie Umsätze ohne Vorsteuerabzug",
+        UstFeld.Erwerb19 => "Innergemeinschaftliche Erwerbe zu 19 %",
+        UstFeld.Erwerb7 => "Innergemeinschaftliche Erwerbe zu 7 %",
+        UstFeld.ErwerbAndere => "Innergemeinschaftliche Erwerbe zu anderen Steuersätzen",
+        UstFeld.LeistungEu => "Nicht steuerbare sonstige Leistungen an Unternehmen in der EU",
+        UstFeld.EmpfaengerSchuldet => "Umsätze, für die der Empfänger die Steuer schuldet (§ 13b UStG)",
+        UstFeld.LeistungAusland => "Übrige nicht steuerbare Umsätze",
+        UstFeld.ReverseChargeEu => "Bezogene Leistungen von Unternehmen aus der EU (§ 13b Abs. 1 UStG)",
+        UstFeld.ReverseChargeSonstige => "Andere bezogene Leistungen (§ 13b Abs. 2 UStG)",
+        UstFeld.Vorsteuer => "Vorsteuer aus Rechnungen",
+        UstFeld.VorsteuerErwerb => "Vorsteuer aus innergemeinschaftlichem Erwerb",
+        UstFeld.VorsteuerEinfuhr => "Entstandene Einfuhrumsatzsteuer",
+        _ => "Vorsteuer aus Leistungen nach § 13b UStG",
+    };
+}
+
 /// <param name="Grundlage">Bemessungsgrundlage in vollen Euro. Leer bei der Vorsteuer.</param>
 /// <param name="Steuer">Geschuldete Steuer oder abziehbare Vorsteuer. Leer, wenn der Umsatz keine auslöst.</param>
 public sealed record UstZeile(UstFeld Feld, Geldbetrag? Grundlage, Geldbetrag? Steuer);
@@ -28,6 +54,13 @@ public sealed record Rechnungsumsatz(Rechnung Rechnung, DateOnly? StorniertAm = 
 public sealed record Steuerzeitraum(int Jahr, Voranmeldung Art, int Nummer)
 {
     private int Monate => Art switch { Voranmeldung.Monatlich => 1, Voranmeldung.Vierteljaehrlich => 3, _ => 12 };
+
+    public string Name => Art switch
+    {
+        Voranmeldung.Monatlich => Von.ToString("MMMM yyyy", System.Globalization.CultureInfo.GetCultureInfo("de-DE")),
+        Voranmeldung.Vierteljaehrlich => $"{Nummer}. Quartal {Jahr}",
+        _ => $"Ganzes Jahr {Jahr}",
+    };
 
     public DateOnly Von => new(Jahr, Art == Voranmeldung.Keine ? 1 : (Nummer - 1) * Monate + 1, 1);
     public DateOnly Bis => Von.AddMonths(Monate).AddDays(-1);
