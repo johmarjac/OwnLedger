@@ -8,7 +8,7 @@ using OwnLedger.Infrastructure.Daten;
 namespace OwnLedger.Infrastructure.Auswertungen;
 
 /// <summary>Holt die Daten und überlässt das Rechnen der Domäne.</summary>
-public sealed class Auswertungsdienst(Datenbank datenbank, IBuchungen buchungen, IStammdaten stammdaten, IRechnungen rechnungen, TimeProvider uhr) : IAuswertungen
+public sealed class Auswertungsdienst(Datenbank datenbank, IBuchungen buchungen, IStammdaten stammdaten, IRechnungen rechnungen, IAnlagen anlagen, TimeProvider uhr) : IAuswertungen
 {
     private const string Schluessel = "auswertungen";
 
@@ -23,7 +23,7 @@ public sealed class Auswertungsdienst(Datenbank datenbank, IBuchungen buchungen,
     public IReadOnlyList<int> Jahre() =>
         [.. buchungen.Alle().SelectMany(b => new[] { b.Datum?.Year, b.EurJahr }).OfType<int>().Append(uhr.GetLocalNow().Year).Distinct().OrderDescending()];
 
-    public Eur Eur(int jahr) => Domain.Steuern.Eur.Berechnen(jahr, buchungen.Alle(), stammdaten.Kategorien(), stammdaten.Steuerstatus());
+    public Eur Eur(int jahr) => Domain.Steuern.Eur.Berechnen(jahr, buchungen.Alle(), stammdaten.Kategorien(), stammdaten.Steuerstatus(), anlagen.Alle());
 
     public Umsatzsteuer Umsatzsteuer(Steuerzeitraum zeitraum)
     {

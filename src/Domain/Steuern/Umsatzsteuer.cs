@@ -225,7 +225,7 @@ public sealed record Umsatzsteuer(Steuerzeitraum Zeitraum, IReadOnlyList<UstPost
     }
 
     /// <summary>Vorsteuer für den betrieblichen Teil, sofern Status und Kategorie den Abzug zulassen (§ 15, § 19 Abs. 1 UStG).</summary>
-    internal static Geldbetrag AbziehbareVorsteuer(Buchung b, Position p, Kategorie k, IReadOnlyList<Steuerstatus> status) =>
+    public static Geldbetrag AbziehbareVorsteuer(Buchung b, Position p, Kategorie k, IReadOnlyList<Steuerstatus> status) =>
         k.Vorsteuer && p.Steuer.Cent != 0 && Steuerstatus.Am(status, Entstehung(b, p)) is { Besteuerung: Besteuerung.Regelbesteuerung } ? Eur.Betrieblich(p.Steuer, p) : default;
 
     /// <summary>Tag, an dem Steuer oder Vorsteuer aus einer Ausgabe entsteht.</summary>

@@ -14,7 +14,7 @@ using OwnLedger.Infrastructure.Daten;
 namespace OwnLedger.Infrastructure.Auswertungen;
 
 /// <summary>Alles, was im Buch steht, in Formaten, die jedes andere Programm lesen kann. Neue Tabellen kommen von allein mit.</summary>
-public sealed class Vollexport(Datenbank datenbank, IBelege belege, IStammdaten stammdaten, IAuswertungen auswertungen, TimeProvider uhr) : IVollexport
+public sealed class Vollexport(Datenbank datenbank, IBelege belege, IStammdaten stammdaten, IAuswertungen auswertungen, IAnlagen anlagen, TimeProvider uhr) : IVollexport
 {
     private static readonly CultureInfo Deutsch = CultureInfo.GetCultureInfo("de-DE");
 
@@ -36,7 +36,7 @@ public sealed class Vollexport(Datenbank datenbank, IBelege belege, IStammdaten 
             daten/*.csv            Alle Tabellen. UTF-8, Trennzeichen Semikolon, Tage als JJJJ-MM-TT.
             daten/alles.json       Dieselben Tabellen in einer Datei.
             belege/                Alle Belege als unveränderte Originale. Der Dateiname beginnt mit der Kennung aus beleg.csv.
-            auswertungen/          EÜR und Umsatzsteuer je Jahr.
+            auswertungen/          EÜR, Umsatzsteuer und Anlagenverzeichnis je Jahr.
             pruefsummen.sha256     Prüfsummen aller Dateien, prüfbar mit „sha256sum -c“.
 
             Spalten, die auf _cent enden, sind Beträge in ganzen Cent. Spalten, die auf _id enden, verweisen auf die Spalte id der genannten Tabelle.
@@ -83,6 +83,7 @@ public sealed class Vollexport(Datenbank datenbank, IBelege belege, IStammdaten 
         foreach (var jahr in auswertungen.Jahre())
         {
             ablegen($"auswertungen/{jahr}-EUER.csv", EurCsv(auswertungen.Eur(jahr)));
+            ablegen($"auswertungen/{jahr}-Anlagen.csv", anlagen.AlsCsv(jahr));
             ablegen($"auswertungen/{jahr}-Umsatzsteuer.csv", UmsatzsteuerCsv(auswertungen.Umsatzsteuer(new(jahr, Voranmeldung.Keine, 0))));
         }
         foreach (var b in belege.Suchen()) ablegen($"belege/{b.Id:N} {Dateiname(b)}", belege.Inhalt(b), packen: false);
@@ -96,6 +97,12 @@ public sealed class Vollexport(Datenbank datenbank, IBelege belege, IStammdaten 
         ["Gruppe", "Zeile", "Betrag", "Davon nicht abziehbar", "Anlage EÜR"],
         .. e.Zeilen.Select(z => new object?[] { z.Feld.Gruppe switch { EurGruppe.Einnahmen => "Einnahmen", EurGruppe.Ausgaben => "Ausgaben", _ => "Beschränkt abziehbar" }, z.Feld.Name, Euro(z.Betrag), Euro(z.NichtAbziehbar), z.Feld.Stelle(e.Jahr) }),
         ["", "Summe Einnahmen", Euro(e.Einnahmen), "", ""], ["", "Summe Ausgaben", Euro(e.Ausgaben), "", ""], ["", "Gewinn", Euro(e.Gewinn), "", ""],
+    ]);
+
+    internal static byte[] AnlagenCsv(IReadOnlyList<Anlagenzeile> zeilen) => Csv(
+    [
+        ["Anlage", "Angeschafft", "Abgang", "Anschaffungskosten", "Methode", "Nutzungsdauer in Jahren", "Buchwert Anfang", "Zugang", "Abschreibung", "Restbuchwert Abgang", "Buchwert Ende"],
+        .. zeilen.Select(z => new object?[] { z.Anlage.Name, z.Anlage.AngeschafftAm.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), z.Anlage.AbgangAm?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), Euro(z.Anlage.Kosten), z.Anlage.Methode.ToString(), z.Anlage.Jahre, Euro(z.Anfang), Euro(z.Zugang), Euro(z.Abschreibung), Euro(z.Abgang), Euro(z.Ende) }),
     ]);
 
     internal static byte[] UmsatzsteuerCsv(Umsatzsteuer u) => Csv(

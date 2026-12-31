@@ -46,4 +46,7 @@ public enum EurPosten
     KfzSteuerVersicherung,
     KfzSonstige,
     KfzFahrtenPrivatwagen,
+
+    /// <summary>Anschaffung von Anlagevermögen. Kein Posten der EÜR, sie wirkt erst über die Abschreibung.</summary>
+    Anlagekauf,
 }

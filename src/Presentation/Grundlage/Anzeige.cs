@@ -105,6 +105,7 @@ public static class Anzeige
         EurPosten.KfzLeasing => "Kfz-Leasing",
         EurPosten.KfzSteuerVersicherung => "Kfz-Steuer, Versicherung, Maut",
         EurPosten.KfzSonstige => "Übrige Kfz-Kosten",
+        EurPosten.Anlagekauf => "Anschaffung von Anlagegütern (wird abgeschrieben)",
         EurPosten.KfzFahrtenPrivatwagen => "Fahrten mit dem Privatwagen",
         _ => p.ToString(),
     };
@@ -114,6 +115,16 @@ public static class Anzeige
     public static string Name(this Einheit e) => e switch
     {
         Einheit.Stueck => "Stück", Einheit.Kilometer => "Kilometer", Einheit.Quadratmeter => "Quadratmeter", _ => e.ToString(),
+    };
+
+    public static string Name(this Anlagenart a) => a switch { Anlagenart.Beweglich => "Beweglich (Geräte, Möbel, Fahrzeuge)", Anlagenart.Immateriell => "Immateriell (Software, Rechte)", _ => "Unbeweglich (Gebäude, Grundstücke)" };
+    public static string Name(this Abschreibungsart a) => a switch
+    {
+        Abschreibungsart.Linear => "Linear, gleiche Jahresbeträge",
+        Abschreibungsart.Degressiv => "Degressiv, fallende Jahresbeträge",
+        Abschreibungsart.Sammelposten => "Sammelposten, fünf Jahre",
+        Abschreibungsart.Sofort => "Sofort (Computer und Software)",
+        _ => "Keine (z. B. Grund und Boden)",
     };
 
     public static string Name(this Geldkontoart art) => art switch { Geldkontoart.Bank => "Bankkonto", Geldkontoart.Zahlungsdienst => "Zahlungsdienst (z. B. PayPal)", _ => art.ToString() };

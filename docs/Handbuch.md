@@ -22,10 +22,13 @@ Unter Steuern stehen EÜR und Umsatzsteuer. Ein Tippen auf eine Zeile zeigt, aus
 
 Von Hand nötig sind:
 
-- **Abschreibungen:** Berechnet OwnLedger noch nicht. Als Ausgabe ohne Geldkonto eintragen.
-- **Restbuchwerte** verkaufter Anlagegüter.
+- **Private Nutzung** von Anlagegütern: als Einnahme ohne Geldkonto.
 - **Umsatzsteuerzahlungen um den Jahreswechsel:** Die App weist darauf hin, das Steuerjahr stellst du in der Buchung ein.
 - **Umsatzsteuererklärung für das Jahr:** Die Summen stehen da, die Zeilen des Formulars nicht.
+
+### Anlagen und Abschreibung
+
+Was mehr als 800 € netto kostet und länger als ein Jahr genutzt wird, buchst du mit der Kategorie „Anschaffung von Anlagegütern“. Danach erscheint es unter Anlagen, wo du Nutzungsdauer und Methode wählst. Die Abschreibung steht dann von allein in der EÜR. Beim Verkauf den Abgang eintragen, dann kommt der Restbuchwert dazu, und den Erlös als Einnahme buchen.
 
 ## Mehrere Geräte
 

@@ -131,5 +131,15 @@ internal static class Migrationen
             UNIQUE(geldkonto_id, tag, betrag_cent, partner, iban, zweck, laufend)) STRICT;
         CREATE INDEX bankumsatz_buchung ON bankumsatz(buchung_id);
         """,
+        // 5: Anlagenverzeichnis
+        """
+        CREATE TABLE anlage(
+            id INTEGER PRIMARY KEY, name TEXT NOT NULL, art TEXT NOT NULL, methode TEXT NOT NULL, angeschafft_am TEXT NOT NULL, kosten_cent INTEGER NOT NULL,
+            jahre INTEGER NOT NULL, prozent TEXT NOT NULL, uebernommen_bis INTEGER, abgeschrieben_cent INTEGER NOT NULL, abgang_am TEXT,
+            buchung_id INTEGER REFERENCES buchung(id) ON DELETE SET NULL, notiz TEXT NOT NULL) STRICT;
+        CREATE INDEX anlage_buchung ON anlage(buchung_id);
+        INSERT INTO kategorie(name, richtung, posten, steuerfall, satz, abzug_prozent, vorsteuer, aktiv) VALUES
+            ('Anschaffung von Anlagegütern über 800 €','Ausgabe','Anlagekauf','Steuerpflichtig','19',100,1,1);
+        """,
     ];
 }

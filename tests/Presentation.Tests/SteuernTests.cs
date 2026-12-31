@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
 using Microsoft.Extensions.DependencyInjection;
+using OwnLedger.Application.Auswertungen;
 using OwnLedger.Application.Buchen;
 using OwnLedger.Application.Rechnungen;
 using OwnLedger.Application.Stammdaten;
@@ -11,6 +12,7 @@ using OwnLedger.Domain.Buchen;
 using OwnLedger.Domain.Rechnungen;
 using OwnLedger.Domain.Stammdaten;
 using OwnLedger.Domain.Steuern;
+using OwnLedger.Presentation.Anlagen;
 using OwnLedger.Presentation.Bank;
 using OwnLedger.Presentation.Buchen;
 using OwnLedger.Presentation.Einstellungen;
@@ -172,6 +174,16 @@ public partial class OberflaecheTests
         bild("ust");
         steuern.OeffnenCommand.Execute(steuern.Gruppen[0].Zeilen[0]);
         bild("herkunft");
+        d.Buchungen.Speichern(new Buchung(0, Buchungsart.Ausgabe, tag, "Kamera mit Objektiv", [new(kategorie("Anschaffung von Anlagegütern über 800 €"), null, new(428_400), Steuerfall.Steuerpflichtig, 19, new(68_400))], 1));
+        var kamera = dienste.GetRequiredService<IAnlagen>();
+        kamera.Speichern(new Anlage(0, "Laptop", Anlagenart.Beweglich, Abschreibungsart.Sofort, tag, new(150_000)));
+        kamera.Speichern(new Anlage(0, "Schreibtisch", Anlagenart.Beweglich, Abschreibungsart.Degressiv, tag, new(200_000), 13, 23));
+        var anlagen = Seite<AnlagenSeite>(dienste);
+        bild("anlagen");
+        anlagen.Gewaehlt = anlagen.Zeilen[1];
+        bild("anlage");
+        unten();
+        bild("anlage-unten");
         var bank = Seite<BankSeite>(dienste);
         await bank.EinlesenCommand.ExecuteAsync(null);
         bild("csv");
@@ -182,5 +194,38 @@ public partial class OberflaecheTests
         uebersicht.KachelnWaehlenCommand.Execute(null);
         bild("kacheln");
         fenster.Close();
+    }
+
+    [AvaloniaFact]
+    public async Task AnlageVomKaufBisZurEur()
+    {
+        using var dienste = await MitKunde(new TestFenster());
+        var d = dienste.GetRequiredService<Buchungsdienste>();
+        var jahr = d.Heute.Year;
+        var kauf = d.Stammdaten.Kategorien().Single(k => k.Posten == EurPosten.Anlagekauf).Id;
+        d.Buchungen.Speichern(new Buchung(0, Buchungsart.Ausgabe, new(jahr, 1, 1), "Kamera", [new(kauf, null, new(428_400), Steuerfall.Steuerpflichtig, 19, new(68_400))], 1));
+        Assert.Contains(Seite<UebersichtSeite>(dienste).Aufgaben, a => a.Titel == "Anschaffung abschreiben");
+        var steuern = Seite<SteuernSeite>(dienste);
+        // Der Kauf selbst ist keine Ausgabe, nur die gezahlte Vorsteuer.
+        Assert.Equal("\u2212684,00 €".Replace("\u2212", ""), steuern.Ergebnis.Replace("\u2212", ""));
+        Assert.Contains(steuern.Hinweise, h => h.Contains("noch nicht im Anlagenverzeichnis"));
+
+        var seite = Seite<AnlagenSeite>(dienste);
+        seite.ErfassenCommand.Execute(seite.Kaeufe.Single());
+        var form = Assert.IsType<AnlageBearbeiten>(seite.Unterseite);
+        Assert.Equal(("Kamera", "3600,00"), (form.Name, form.Kosten));
+        form.Jahre = "3";
+        Assert.Equal(["1.200,00 €", "1.200,00 €", "1.200,00 €"], form.Plan.Select(p => p.Abschreibung));
+        await form.SpeichernCommand.ExecuteAsync(null);
+        Assert.Empty(seite.Kaeufe);
+        Assert.Equal("2.400,00 €", seite.Zeilen.Single().Buchwert);
+
+        steuern.Laden();
+        Assert.Contains(steuern.Gruppen.SelectMany(g => g.Zeilen), z => z is { Name: "Abschreibung beweglicher Wirtschaftsgüter", Betrag: "1.200,00 €" });
+        Assert.DoesNotContain(steuern.Hinweise, h => h.Contains("Anlagenverzeichnis"));
+        steuern.OeffnenCommand.Execute(steuern.Gruppen.SelectMany(g => g.Zeilen).Single(z => z.Name.StartsWith("Abschreibung")));
+        var herkunft = (Herkunft)steuern.Unterseite!;
+        herkunft.Gewaehlt = herkunft.Zeilen.Single();
+        Assert.IsType<AnlageBearbeiten>(steuern.Unterseite);
     }
 }

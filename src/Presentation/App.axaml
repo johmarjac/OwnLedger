@@ -1,5 +1,5 @@
 <Application xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:n="using:OwnLedger.Presentation.Navigation" xmlns:s="using:OwnLedger.Presentation.Sperre" xmlns:r="using:OwnLedger.Presentation.Rechnungen" xmlns:ba="using:OwnLedger.Presentation.Bank" xmlns:b="using:OwnLedger.Presentation.Buchen" xmlns:ste="using:OwnLedger.Presentation.Steuern" xmlns:st="using:OwnLedger.Presentation.Stammdaten" xmlns:u="using:OwnLedger.Presentation.Uebersicht" xmlns:e="using:OwnLedger.Presentation.Einstellungen"
+             xmlns:n="using:OwnLedger.Presentation.Navigation" xmlns:s="using:OwnLedger.Presentation.Sperre" xmlns:r="using:OwnLedger.Presentation.Rechnungen" xmlns:ba="using:OwnLedger.Presentation.Bank" xmlns:an="using:OwnLedger.Presentation.Anlagen" xmlns:b="using:OwnLedger.Presentation.Buchen" xmlns:ste="using:OwnLedger.Presentation.Steuern" xmlns:st="using:OwnLedger.Presentation.Stammdaten" xmlns:u="using:OwnLedger.Presentation.Uebersicht" xmlns:e="using:OwnLedger.Presentation.Einstellungen"
              x:Class="OwnLedger.Presentation.App" RequestedThemeVariant="Default">
   <!-- Zuordnung von ViewModel zu Ansicht. -->
   <Application.DataTemplates>
@@ -33,6 +33,8 @@
     <DataTemplate DataType="ba:UmsaetzeZuordnen"><ba:UmsaetzeAnsicht /></DataTemplate>
     <DataTemplate DataType="ba:CsvEinlesen"><ba:CsvAnsicht /></DataTemplate>
     <DataTemplate DataType="u:Kachelauswahl"><u:KachelauswahlAnsicht /></DataTemplate>
+    <DataTemplate DataType="an:AnlagenSeite"><an:AnlagenAnsicht /></DataTemplate>
+    <DataTemplate DataType="an:AnlageBearbeiten"><an:AnlageAnsicht /></DataTemplate>
   </Application.DataTemplates>
   <Application.Styles>
     <StyleInclude Source="avares://OwnLedger.Presentation/Design.axaml" />

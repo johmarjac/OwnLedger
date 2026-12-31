@@ -222,7 +222,7 @@ public class SteuerTests
     public void JederPostenHatGenauEinFeldInDerEur()
     {
         Assert.Equal(Eur.Felder.Count, Eur.Felder.Select(f => f.Schluessel).Distinct().Count());
-        Assert.All(Enum.GetNames<EurPosten>().Where(n => n != nameof(EurPosten.Betriebseinnahmen)), n => Assert.Contains(Eur.Felder, f => f.Schluessel == n));
+        Assert.All(Enum.GetNames<EurPosten>().Where(n => n is not (nameof(EurPosten.Betriebseinnahmen) or nameof(EurPosten.Anlagekauf))), n => Assert.Contains(Eur.Felder, f => f.Schluessel == n));
     }
 
     [Fact]

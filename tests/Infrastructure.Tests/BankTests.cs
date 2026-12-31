@@ -133,13 +133,14 @@ public class BankTests
     {
         using var t = new Testbuch();
         Import(t, out var rechnungen);
-        var dienst = new Auswertungsdienst(t.Datenbank, t.Buchungen, t.Stammdaten, rechnungen, TimeProvider.System);
+        var anlagen = new Anlagenverwaltung(t.Datenbank, t.Buchungen, t.Stammdaten);
+        var dienst = new Auswertungsdienst(t.Datenbank, t.Buchungen, t.Stammdaten, rechnungen, anlagen, TimeProvider.System);
         var id = t.Buchungen.Speichern(t.Neu(Buchungsart.Ausgabe, "2026-03-08", "=GEFAHR();\"x\"", 1190, "Bürobedarf und Arbeitsmittel"));
         var original = "%PDF-1.4 Beleg"u8.ToArray();
         t.Belege.Zuordnen(t.Belege.Aufnehmen("a/b:c.pdf", original).Id, id);
 
         using var speicher = new MemoryStream();
-        new Vollexport(t.Datenbank, t.Belege, t.Stammdaten, dienst, TimeProvider.System).Schreiben(speicher);
+        new Vollexport(t.Datenbank, t.Belege, t.Stammdaten, dienst, anlagen, TimeProvider.System).Schreiben(speicher);
         using var zip = new ZipArchive(speicher, ZipArchiveMode.Read);
         byte[] lies(ZipArchiveEntry e) { using var s = e.Open(); using var m = new MemoryStream(); s.CopyTo(m); return m.ToArray(); }
 
@@ -153,6 +154,40 @@ public class BankTests
         var summen = Encoding.UTF8.GetString(lies(zip.GetEntry("pruefsummen.sha256")!)).Split('\n', StringSplitOptions.RemoveEmptyEntries);
         Assert.Equal(zip.Entries.Count - 1, summen.Length);
         Assert.All(summen, z => Assert.Equal(z[..64], Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(lies(zip.GetEntry(z[66..])!)))));
+    }
+
+    [Fact]
+    public void AnlagenAusEinerBuchung()
+    {
+        using var t = new Testbuch();
+        Import(t, out var rechnungen);
+        var anlagen = new Anlagenverwaltung(t.Datenbank, t.Buchungen, t.Stammdaten);
+        var auswertungen = new Auswertungsdienst(t.Datenbank, t.Buchungen, t.Stammdaten, rechnungen, anlagen, TimeProvider.System);
+        t.Stammdaten.Speichern(new Steuerstatus(new(2026, 1, 1), Besteuerung.Regelbesteuerung, Versteuerungsart.Ist, Voranmeldung.Monatlich));
+        t.Stammdaten.Speichern(new Steuerstatus(new(2027, 1, 1), Besteuerung.Kleinunternehmer, Versteuerungsart.Ist, Voranmeldung.Keine));
+        const string kauf = "Anschaffung von Anlagegütern über 800 €";
+        var id = t.Buchungen.Speichern(t.Neu(Buchungsart.Ausgabe, "2026-04-10", "Kamera", 428_400, kauf));
+        var spaeter = t.Buchungen.Speichern(t.Neu(Buchungsart.Ausgabe, "2027-04-10", "Stativ", 119_000, kauf));
+        // Mit Vorsteuerabzug zählt der Nettobetrag, für Kleinunternehmer der ganze.
+        Assert.Equal([360_000L, 119_000L], anlagen.OhneAnlage().Select(b => anlagen.Vorlage(b).Kosten.Cent));
+
+        var neu = anlagen.Vorlage(t.Buchungen.Lesen(id)) with { Jahre = 3 };
+        Assert.Throws<FachlicherFehler>(() => anlagen.Speichern(neu with { Jahre = 0 }));
+        var anlage = anlagen.Speichern(neu);
+        Assert.Equal(neu with { Id = anlage }, anlagen.Alle().Single());
+        Assert.Equal(spaeter, anlagen.OhneAnlage().Single().Id);
+        var e = auswertungen.Eur(2026);
+        Assert.Equal(["AfaBeweglich", "Vorsteuer"], e.Zeilen.Select(z => z.Feld.Schluessel));
+        Assert.Equal(-90_000 - 68_400, e.Gewinn.Cent);
+        var zeile = anlagen.Verzeichnis(2027).Single();
+        Assert.Equal((270_000L, 0L, 120_000L, 0L, 150_000L), (zeile.Anfang.Cent, zeile.Zugang.Cent, zeile.Abschreibung.Cent, zeile.Abgang.Cent, zeile.Ende.Cent));
+
+        anlagen.Speichern(neu with { Id = anlage, AbgangAm = new(2027, 6, 30) });
+        Assert.Equal((60_000L, 210_000L, 0L), (anlagen.Verzeichnis(2027).Single().Abschreibung.Cent, anlagen.Verzeichnis(2027).Single().Abgang.Cent, anlagen.Verzeichnis(2027).Single().Ende.Cent));
+        Assert.Empty(anlagen.Verzeichnis(2028));
+        Assert.Contains("Kamera;2026-04-10;2027-06-30;3600,00", Encoding.UTF8.GetString(anlagen.AlsCsv(2027)));
+        anlagen.Loeschen(anlage);
+        Assert.Equal(2, anlagen.OhneAnlage().Count);
     }
 
     private static Bankimport Import(Testbuch t, out Rechnungsverwaltung rechnungen)

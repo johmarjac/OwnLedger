@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using OwnLedger.Application.Auswertungen;
 using OwnLedger.Domain;
 using OwnLedger.Domain.Steuern;
+using OwnLedger.Presentation.Anlagen;
 using OwnLedger.Presentation.Buchen;
 using OwnLedger.Presentation.Grundlage;
 using OwnLedger.Presentation.Navigation;
@@ -17,7 +18,7 @@ public sealed record Steuerzeile(string Name, string Formular, string Betrag, st
 
 public sealed record Steuergruppenliste(string Titel, IReadOnlyList<Steuerzeile> Zeilen);
 
-public sealed partial class SteuernSeite(IAuswertungen auswertungen, Buchungsdienste buchen, Rechnungsdienste rechnungen) : Seite(buchen.Dialoge)
+public sealed partial class SteuernSeite(IAuswertungen auswertungen, IAnlagen anlagen, Buchungsdienste buchen, Rechnungsdienste rechnungen) : Seite(buchen.Dialoge)
 {
     private bool _laedt;
 
@@ -101,7 +102,7 @@ public sealed partial class SteuernSeite(IAuswertungen auswertungen, Buchungsdie
     {
         Gruppen = [.. e.Zeilen.GroupBy(z => z.Feld.Gruppe).Select(g => new Steuergruppenliste(g.Key switch { EurGruppe.Einnahmen => "Betriebseinnahmen", EurGruppe.Ausgaben => "Betriebsausgaben", _ => "Beschränkt abziehbare Ausgaben" },
             [.. g.Select(z => new Steuerzeile(z.Feld.Name, z.Feld.Stelle(e.Jahr), Anzeige.Euro(z.Betrag), z.NichtAbziehbar.Cent != 0 ? $"Nicht abziehbar: {Anzeige.Euro(z.NichtAbziehbar)}" : "",
-                () => new Herkunft(buchen, rechnungen, z.Feld.Name, [.. e.Posten.Where(p => p.Feld == z.Feld).OrderBy(p => p.Tag).Select(p => new Herkunftszeile(p.Text, Anzeige.Datum(p.Tag), Anzeige.Euro(p.Betrag), p.BuchungId, null))])))]))];
+                () => new Herkunft(buchen, rechnungen, anlagen, z.Feld.Name, [.. e.Posten.Where(p => p.Feld == z.Feld).OrderBy(p => p.Tag).Select(p => new Herkunftszeile(p.Text, Anzeige.Datum(p.Tag), Anzeige.Euro(p.Betrag), p.BuchungId, null, p.AnlageId))])))]))];
         (Ergebnisname, Ergebnis) = (e.Gewinn.Cent < 0 ? "Verlust" : "Gewinn", Anzeige.Euro(e.Gewinn));
         Ergebniszusatz = $"Einnahmen {Anzeige.Euro(e.Einnahmen)}, Ausgaben {Anzeige.Euro(e.Ausgaben)}";
         Hinweise = [.. e.Hinweise, Formulare.KenntEur(e.Jahr) ? $"Die Zeilen gelten für die Anlage EÜR {e.Jahr}." : $"Für {e.Jahr} sind keine Zeilen der Anlage EÜR hinterlegt."];
@@ -110,7 +111,7 @@ public sealed partial class SteuernSeite(IAuswertungen auswertungen, Buchungsdie
     private void UmsatzsteuerZeigen(Umsatzsteuer u)
     {
         Steuerzeile zeile(UstZeile z) => new(z.Feld.Name(), z.Feld.Stelle(u.Zeitraum), Anzeige.Euro(z.Steuer ?? z.Grundlage!.Value), z is { Steuer: not null, Grundlage: { } g } ? $"Auf {g.Euro.ToString("N0", Anzeige.Deutsch)} €" : "",
-            () => new Herkunft(buchen, rechnungen, z.Feld.Name(), [.. u.Posten.Where(p => p.Feld == z.Feld).Select(p => new Herkunftszeile(p.Text, Anzeige.Datum(p.Tag),
+            () => new Herkunft(buchen, rechnungen, anlagen, z.Feld.Name(), [.. u.Posten.Where(p => p.Feld == z.Feld).Select(p => new Herkunftszeile(p.Text, Anzeige.Datum(p.Tag),
                 Anzeige.Euro(z.Grundlage is null ? p.Steuer : p.Grundlage), p.BuchungId, p.RechnungId))]));
         Steuergruppenliste[] alle =
         [
@@ -145,10 +146,10 @@ public sealed partial class SteuernSeite(IAuswertungen auswertungen, Buchungsdie
     });
 }
 
-public sealed record Herkunftszeile(string Text, string Tag, string Betrag, long? BuchungId, long? RechnungId);
+public sealed record Herkunftszeile(string Text, string Tag, string Betrag, long? BuchungId, long? RechnungId, long? AnlageId = null);
 
 /// <summary>Aus welchen Buchungen und Rechnungen sich ein Betrag zusammensetzt.</summary>
-public sealed partial class Herkunft(Buchungsdienste buchen, Rechnungsdienste rechnungen, string titel, IReadOnlyList<Herkunftszeile> zeilen) : Unterseite(buchen.Dialoge)
+public sealed partial class Herkunft(Buchungsdienste buchen, Rechnungsdienste rechnungen, IAnlagen anlagen, string titel, IReadOnlyList<Herkunftszeile> zeilen) : Unterseite(buchen.Dialoge)
 {
     [ObservableProperty] private Herkunftszeile? _gewaehlt;
 
@@ -162,5 +163,6 @@ public sealed partial class Herkunft(Buchungsdienste buchen, Rechnungsdienste re
         Gewaehlt = null;
         if (value.BuchungId is { } b) Wechseln(buchen.Oeffnen(b, this));
         else if (value.RechnungId is { } r) Wechseln(new RechnungAnsehen(rechnungen, r) { Vorher = this });
+        else if (value.AnlageId is { } a) Wechseln(new AnlageBearbeiten(anlagen, buchen, anlagen.Alle().Single(x => x.Id == a)) { Vorher = this });
     }
 }

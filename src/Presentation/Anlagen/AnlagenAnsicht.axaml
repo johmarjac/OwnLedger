@@ -1,0 +1,26 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:an="using:OwnLedger.Presentation.Anlagen"
+             x:Class="OwnLedger.Presentation.Anlagen.AnlagenAnsicht" x:DataType="an:AnlagenSeite">
+  <DockPanel>
+    <StackPanel DockPanel.Dock="Top" Margin="12,2,12,8" Spacing="10">
+      <WrapPanel ItemSpacing="8" LineSpacing="8">
+        <Button Classes="accent" Content="+ Anlage" Command="{Binding NeuCommand}" />
+        <ComboBox ItemsSource="{Binding Jahre}" SelectedItem="{Binding Jahr}" MinWidth="100" AutomationProperties.Name="Jahr" />
+        <Button Classes="leise" Content="Als CSV speichern" Command="{Binding CsvSpeichernCommand}" />
+      </WrapPanel>
+      <ItemsControl ItemsSource="{Binding Kaeufe}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="an:Kaufzeile">
+        <Border Classes="karte hinweis" Margin="0,0,0,8"><StackPanel Spacing="4">
+          <DockPanel><TextBlock DockPanel.Dock="Right" Text="{Binding Betrag}" FontWeight="SemiBold" Margin="12,0,0,0" /><TextBlock Text="{Binding Text}" TextTrimming="CharacterEllipsis" /></DockPanel>
+          <TextBlock Classes="hinweis klein" Text="Gekauft, aber noch nicht im Verzeichnis. Ohne Eintrag wird nichts abgeschrieben." />
+          <Button Classes="accent" Content="Erfassen" Margin="0,4,0,0" Command="{Binding $parent[an:AnlagenAnsicht].((an:AnlagenSeite)DataContext).ErfassenCommand}" CommandParameter="{Binding}" />
+        </StackPanel></Border>
+      </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+      <TextBlock Classes="hinweis klein" Text="{Binding Summe}" IsVisible="{Binding Summe, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <TextBlock Classes="hinweis" Text="Noch keine Anlagen. Hierher gehört, was mehr als 800 € netto kostet und länger als ein Jahr genutzt wird. Buche den Kauf mit der Kategorie „Anschaffung von Anlagegütern“, dann erscheint er hier." IsVisible="{Binding Leer}" />
+    </StackPanel>
+    <ListBox Classes="liste" Margin="12,0,12,8" VerticalAlignment="Top" ItemsSource="{Binding Zeilen}" SelectedItem="{Binding Gewaehlt}" IsVisible="{Binding Zeilen.Count}"><ListBox.ItemTemplate><DataTemplate x:DataType="an:Anlagenanzeige">
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12"><StackPanel Spacing="2"><TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" /><TextBlock Classes="hinweis klein" Text="{Binding Zusatz}" /></StackPanel>
+      <StackPanel Grid.Column="1" Spacing="2"><TextBlock Text="{Binding Buchwert}" FontWeight="SemiBold" HorizontalAlignment="Right" /><TextBlock Classes="hinweis klein" Text="{Binding Abschreibung}" HorizontalAlignment="Right" /></StackPanel></Grid>
+    </DataTemplate></ListBox.ItemTemplate></ListBox>
+  </DockPanel>
+</UserControl>

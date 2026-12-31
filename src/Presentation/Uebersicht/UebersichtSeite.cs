@@ -8,6 +8,7 @@ using OwnLedger.Domain.Buchen;
 using OwnLedger.Domain.Rechnungen;
 using OwnLedger.Domain.Stammdaten;
 using OwnLedger.Domain.Steuern;
+using OwnLedger.Presentation.Anlagen;
 using OwnLedger.Presentation.Bank;
 using OwnLedger.Presentation.Buchen;
 using OwnLedger.Presentation.Grundlage;
@@ -26,7 +27,7 @@ public sealed record Kachelzeile(string Name, string Wert, bool Negativ = false,
 /// <summary>Feste Kachel, die sich ausblenden lässt.</summary>
 public sealed record Kachel(string Id, string Titel, IReadOnlyList<Kachelzeile> Zeilen, string Hinweis = "", bool Dringend = false);
 
-public sealed partial class UebersichtSeite(Buchungsdienste dienste, Rechnungsdienste rechnungen, IAuswertungen auswertungen, IBankimport bank) : Seite(dienste.Dialoge)
+public sealed partial class UebersichtSeite(Buchungsdienste dienste, Rechnungsdienste rechnungen, IAuswertungen auswertungen, IBankimport bank, IAnlagen anlagen) : Seite(dienste.Dialoge)
 {
     public override string Titel => "Übersicht";
     public override string Symbol => "M12 3 2.500 11H5v10h5.500v-6h3v6H19V11h2.500z";
@@ -54,6 +55,8 @@ public sealed partial class UebersichtSeite(Buchungsdienste dienste, Rechnungsdi
             ueberfaellig.Count == 1 ? "Ansehen" : "Älteste ansehen", () => new RechnungAnsehen(rechnungen, ueberfaellig.MinBy(r => r.Rechnung.Faellig)!.Rechnung.Id)));
         var umsaetze = bank.Offene().Count;
         if (umsaetze > 0) aufgaben.Add(new("Kontoumsätze zuordnen", umsaetze == 1 ? "1 Umsatz ist noch nicht gebucht." : $"{umsaetze} Umsätze sind noch nicht gebucht.", "Zuordnen", () => new UmsaetzeZuordnen(bank, rechnungen)));
+        foreach (var kauf in anlagen.OhneAnlage().Take(3))
+            aufgaben.Add(new("Anschaffung abschreiben", $"„{kauf.Text}“ steht noch nicht im Anlagenverzeichnis.", "Erfassen", () => new AnlageBearbeiten(anlagen, dienste, anlagen.Vorlage(kauf))));
         Aufgaben = aufgaben;
 
         var weg = auswertungen.Einstellungen().Ausgeblendet ?? [];
@@ -70,7 +73,7 @@ public sealed partial class UebersichtSeite(Buchungsdienste dienste, Rechnungsdi
                 return new(id, titel, [.. staende.Select(k => zeile(k.Konto.Name, k.Saldo)), zeile("Gesamt", new(staende.Sum(k => k.Saldo.Cent)), true)]);
             case Kachelauswahl.Jahr:
                 var eur = auswertungen.Eur(heute.Year);
-                return new(id, $"Gewinn {heute.Year}", [zeile("Einnahmen", eur.Einnahmen), zeile("Ausgaben", eur.Ausgaben), zeile("Vorläufiger Gewinn", eur.Gewinn, true)], "Nach EÜR, ohne Abschreibungen, die du nicht erfasst hast.");
+                return new(id, $"Gewinn {heute.Year}", [zeile("Einnahmen", eur.Einnahmen), zeile("Ausgaben", eur.Ausgaben), zeile("Vorläufiger Gewinn", eur.Gewinn, true)], "Nach EÜR, mit den Abschreibungen für das ganze Jahr.");
             case Kachelauswahl.Rechnungen:
                 var offen = rechnungen.Rechnungen.Alle().Where(r => r.Offen.Cent > 0).ToList();
                 var spaet = new Geldbetrag(offen.Where(r => r.Status(heute) == Rechnungsstatus.Ueberfaellig).Sum(r => r.Offen.Cent));

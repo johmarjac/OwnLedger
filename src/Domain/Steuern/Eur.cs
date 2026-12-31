@@ -10,8 +10,8 @@ public sealed record EurFeld(string Schluessel, string Name, EurGruppe Gruppe);
 
 public sealed record EurZeile(EurFeld Feld, Geldbetrag Betrag, Geldbetrag NichtAbziehbar);
 
-/// <summary>Beitrag einer Buchung zu einer Zeile.</summary>
-public sealed record EurPostenherkunft(EurFeld Feld, long BuchungId, DateOnly Tag, string Text, Geldbetrag Betrag, Geldbetrag NichtAbziehbar);
+/// <summary>Beitrag einer Buchung oder einer Anlage zu einer Zeile.</summary>
+public sealed record EurPostenherkunft(EurFeld Feld, long? BuchungId, DateOnly Tag, string Text, Geldbetrag Betrag, Geldbetrag NichtAbziehbar, long? AnlageId = null);
 
 public sealed record Eur(int Jahr, IReadOnlyList<EurPostenherkunft> Posten, IReadOnlyList<string> Hinweise)
 {
@@ -76,12 +76,15 @@ public sealed record Eur(int Jahr, IReadOnlyList<EurPostenherkunft> Posten, IRea
     public Geldbetrag Gewinn => Einnahmen - Ausgaben;
 
     /// <summary>Gewinnermittlung nach § 4 Abs. 3 EStG: Es zählt der Tag der Zahlung (§ 11 EStG), mit der Ausnahme für wiederkehrende Zahlungen.</summary>
-    public static Eur Berechnen(int jahr, IEnumerable<Buchung> buchungen, IEnumerable<Kategorie> kategorien, IReadOnlyList<Steuerstatus> status)
+    public static Eur Berechnen(int jahr, IEnumerable<Buchung> buchungen, IEnumerable<Kategorie> kategorien, IReadOnlyList<Steuerstatus> status, IReadOnlyList<Anlage>? anlagenverzeichnis = null)
     {
         var kategorie = kategorien.ToDictionary(k => k.Id);
         var posten = new List<EurPostenherkunft>();
         var hinweise = new List<string>();
-        bool gwg = false, jahreswechsel = false, anlagen = false, ohneStatus = false;
+        var verzeichnis = anlagenverzeichnis ?? [];
+        var erfasst = verzeichnis.Select(a => a.BuchungId).OfType<long>().ToHashSet();
+        int ohneAnlage = 0;
+        bool gwg = false, gwgUeber250 = false, jahreswechsel = false, verkauf = false, vonHand = false, ohneStatus = false;
 
         foreach (var b in buchungen.Where(b => b.IstBetrieblich && b.Datum is { } d && (b.EurJahr ?? d.Year) == jahr))
         {
@@ -110,12 +113,19 @@ public sealed record Eur(int Jahr, IReadOnlyList<EurPostenherkunft> Posten, IRea
                     // Bei § 13b UStG und beim innergemeinschaftlichen Erwerb wurde keine Steuer gezahlt, also gibt es hier auch keine Vorsteuer.
                     var vorsteuer = p.Steuerfall.SteuerZusaetzlich() ? default : Steuern.Umsatzsteuer.AbziehbareVorsteuer(b, p, k, status);
                     dazu(Vorsteuer, vorsteuer);
+                    if (k.Posten == EurPosten.Anlagekauf)
+                    {
+                        if (b is { StornoVon: null, StorniertDurch: null } && !erfasst.Contains(b.Id)) ohneAnlage++;
+                        continue;
+                    }
                     var kosten = betrag - vorsteuer;
                     var abziehbar = Geldbetrag.AusEuro(kosten.Euro * k.AbzugProzent / 100m);
                     dazu(k.Posten.ToString(), abziehbar, kosten - abziehbar);
                     gwg |= k.Posten == EurPosten.Gwg && p.Netto.Euro > 800;
+                    gwgUeber250 |= k.Posten == EurPosten.Gwg && p.Netto.Euro > 250;
+                    vonHand |= k.Posten is EurPosten.AfaBeweglich or EurPosten.AfaImmateriell or EurPosten.AfaUnbeweglich or EurPosten.Sammelposten;
                 }
-                anlagen |= k.Posten == EurPosten.AnlagenVerkauf;
+                verkauf |= k.Posten == EurPosten.AnlagenVerkauf;
                 jahreswechsel |= b.EurJahr is null && k.Posten is EurPosten.UmsatzsteuerZahlung or EurPosten.UmsatzsteuerErstattung && b.Datum is { Month: 1, Day: <= 10 } or { Month: 12, Day: >= 22 };
             }
         }
@@ -123,8 +133,19 @@ public sealed record Eur(int Jahr, IReadOnlyList<EurPostenherkunft> Posten, IRea
         if (ohneStatus) hinweise.Add("Für einen Teil des Jahres ist kein Steuerstatus eingetragen. Vorsteuer wird dort als Betriebsausgabe mitgerechnet.");
         if (jahreswechsel) hinweise.Add("Eine Umsatzsteuerzahlung liegt höchstens zehn Tage neben dem Jahreswechsel. War sie auch in diesen zehn Tagen fällig, gehört sie zu dem Jahr, für das sie gezahlt wurde (§ 11 EStG). Du kannst das Steuerjahr in der Buchung ändern.");
         if (gwg) hinweise.Add("Eine Buchung unter „Geringwertige Wirtschaftsgüter“ liegt über 800 € netto. Darüber muss abgeschrieben werden (§ 6 Abs. 2 EStG).");
-        if (anlagen) hinweise.Add("Beim Verkauf von Anlagegütern gehört auch der Restbuchwert in die EÜR. Er fehlt hier noch.");
-        hinweise.Add("Abschreibungen berechnet OwnLedger noch nicht. Trage sie als Ausgabe ohne Geldkonto ein, sonst ist der Gewinn zu hoch.");
+
+        foreach (var a in verzeichnis)
+        {
+            if (a.Plan(jahr).FirstOrDefault(p => p.Jahr == jahr) is not { } p) continue;
+            var ende = new DateOnly(jahr, 12, 31);
+            if (p.Abschreibung.Cent != 0) posten.Add(new(Nach[a.Posten.ToString()], null, ende, a.Name, p.Abschreibung, default, a.Id));
+            if (p.Restbuchwert.Cent != 0) posten.Add(new(Nach[nameof(EurPosten.Restbuchwert)], null, a.AbgangAm!.Value, a.Name, p.Restbuchwert, default, a.Id));
+        }
+
+        if (ohneAnlage > 0) hinweise.Add(ohneAnlage == 1 ? "Eine Anschaffung ist noch nicht im Anlagenverzeichnis. Ohne diesen Schritt wird sie nicht abgeschrieben." : $"{ohneAnlage} Anschaffungen sind noch nicht im Anlagenverzeichnis. Ohne diesen Schritt werden sie nicht abgeschrieben.");
+        if (verkauf && !verzeichnis.Any(a => a.AbgangAm?.Year == jahr)) hinweise.Add("Es gibt einen Verkauf von Anlagegütern, aber keinen Abgang im Anlagenverzeichnis. Ohne ihn fehlt der Restbuchwert als Ausgabe.");
+        if (vonHand && verzeichnis.Count > 0) hinweise.Add("Abschreibungen stehen im Anlagenverzeichnis und zusätzlich als Buchung. Prüfe, dass nichts doppelt zählt.");
+        if (gwgUeber250 && verzeichnis.Any(a => a.Methode == Abschreibungsart.Sammelposten && a.AngeschafftAm.Year == jahr)) hinweise.Add("In einem Jahr mit Sammelposten gehören alle Güter über 250 € bis 1.000 € in den Sammelposten (§ 6 Abs. 2a Satz 5 EStG). Es gibt aber auch sofort abgezogene über 250 €.");
         return new(jahr, posten, hinweise);
     }
 

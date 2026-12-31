@@ -40,7 +40,7 @@ Eine kostenlose, quelloffene Buchhaltung für Selbstständige, Freiberufler und 
 
 ### Version 1.x
 
-- Anlagen und AfA (linear, degressiv, GWG, Sammelposten). Bis dahin weist die EÜR darauf hin, dass AfA-Werte von Hand einzutragen sind.
+- Anlagen und AfA (linear, degressiv, GWG, Sammelposten), umgesetzt
 - Angebote und Umwandlung in Rechnungen
 - Kontenrahmen SKR03/SKR04 und DATEV-Export
 - Zusammenfassende Meldung, Mahnungen, CAMT.053
@@ -128,7 +128,7 @@ Aus Sekundärquellen zusammengetragen. Vor der Umsetzung am Gesetzestext prüfen
 | E-Rechnung ausstellen | Ab 01.01.2027 bei Vorjahresumsatz über 800.000 €, ab 01.01.2028 für alle übrigen. Kleinunternehmer sind ausgenommen. |
 | Aufbewahrung | Rechnungen und Buchungsbelege 8 Jahre, Bücher und Aufzeichnungen 10 Jahre |
 | GWG | 800 € netto, auch 2027. Sammelposten über 250 € bis 1.000 €. |
-| Degressive AfA | Anschaffung vom 01.07.2025 bis 31.12.2027. Höchstsatz am Gesetz klären: Quellen nennen 25 % und 30 %. |
+| Degressive AfA | Anschaffung vom 01.07.2025 bis 31.12.2027. Höchstens das Dreifache des linearen Satzes und höchstens 30 % (§ 7 Abs. 2 EStG, am Gesetzestext geprüft). |
 | Jahressteuergesetz 2026 | Bundesrat hat am 18.12.2026 zugestimmt. Verkündung und Auswirkungen vor der Umsetzung prüfen. |
 
 ## 6. Verbindliche Regeln
