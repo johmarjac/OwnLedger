@@ -53,7 +53,7 @@ public sealed partial class HauptModell : Modell
     public void Zeigen<T>() where T : ISeite
     {
         if (Seiten.OfType<T>().FirstOrDefault() is not { } seite) return;
-        if (seite == Aktuell) seite.Laden();
+        if (ReferenceEquals(seite, Aktuell)) seite.Laden();
         else Aktuell = seite;
     }
 
@@ -94,7 +94,7 @@ public sealed partial class HauptModell : Modell
     {
         if (e.PropertyName != nameof(ISeite.Unterseite) || s is not ISeite seite) return;
         if (seite.Unterseite is { } unterseite) (unterseite.BeimSchliessen, unterseite.BeimWechseln) = (() => seite.Unterseite = unterseite.Vorher, ziel => seite.Unterseite = ziel);
-        else if (seite == Aktuell) seite.Laden();
+        else if (ReferenceEquals(seite, Aktuell)) seite.Laden();
         Anzeigen();
     }
 
