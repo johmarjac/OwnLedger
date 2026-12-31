@@ -141,5 +141,21 @@ internal static class Migrationen
         INSERT INTO kategorie(name, richtung, posten, steuerfall, satz, abzug_prozent, vorsteuer, aktiv) VALUES
             ('Anschaffung von Anlagegütern über 800 €','Ausgabe','Anlagekauf','Steuerpflichtig','19',100,1,1);
         """,
+        // 6: Angebote und Mahnungen
+        """
+        CREATE TABLE angebot(
+            id INTEGER PRIMARY KEY, nummer TEXT UNIQUE, datum TEXT NOT NULL, kontakt_id INTEGER REFERENCES kontakt(id), inhalt TEXT NOT NULL,
+            fest INTEGER NOT NULL DEFAULT 0, beleg_id TEXT REFERENCES beleg(id), antwort TEXT, rechnung_id INTEGER REFERENCES rechnung(id) ON DELETE SET NULL,
+            CHECK(fest=0 OR (nummer IS NOT NULL AND beleg_id IS NOT NULL))) STRICT;
+        CREATE TRIGGER angebot_fest_1 BEFORE UPDATE OF id, nummer, datum, kontakt_id, inhalt, fest, beleg_id ON angebot WHEN OLD.fest=1 BEGIN SELECT RAISE(ABORT, 'Dieses Angebot ist ausgestellt und lässt sich nicht mehr ändern.'); END;
+        CREATE TRIGGER angebot_fest_2 BEFORE DELETE ON angebot WHEN OLD.fest=1 BEGIN SELECT RAISE(ABORT, 'Dieses Angebot ist ausgestellt und bleibt erhalten.'); END;
+        CREATE TABLE mahnung(
+            id INTEGER PRIMARY KEY, rechnung_id INTEGER NOT NULL REFERENCES rechnung(id), stufe INTEGER NOT NULL, datum TEXT NOT NULL, frist TEXT NOT NULL,
+            offen_cent INTEGER NOT NULL, gebuehr_cent INTEGER NOT NULL, zinsen_cent INTEGER NOT NULL, text TEXT NOT NULL, beleg_id TEXT NOT NULL REFERENCES beleg(id)) STRICT;
+        CREATE INDEX mahnung_rechnung ON mahnung(rechnung_id);
+        CREATE TRIGGER mahnung_fest_1 BEFORE UPDATE ON mahnung BEGIN SELECT RAISE(ABORT, 'Eine Mahnung lässt sich nicht mehr ändern.'); END;
+        CREATE TRIGGER mahnung_fest_2 BEFORE DELETE ON mahnung BEGIN SELECT RAISE(ABORT, 'Eine Mahnung bleibt erhalten.'); END;
+        CREATE VIEW eigenes_dokument AS SELECT beleg_id FROM rechnung WHERE beleg_id IS NOT NULL UNION ALL SELECT beleg_id FROM angebot WHERE beleg_id IS NOT NULL UNION ALL SELECT beleg_id FROM mahnung;
+        """,
     ];
 }

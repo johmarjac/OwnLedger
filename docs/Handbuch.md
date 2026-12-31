@@ -13,8 +13,10 @@ Die Übersicht führt durch diese Schritte.
 
 - **Ausgaben und Einnahmen:** In der Übersicht „+ Ausgabe“ oder „+ Einnahme“. Beleg als Datei oder Foto anhängen. Der gebuchte Tag ist der Tag der Zahlung.
 - **Rechnungen:** Entwurf schreiben, festschreiben, als PDF mit ZUGFeRD oder als XRechnung speichern. Festgeschriebene Rechnungen lassen sich nicht ändern, nur stornieren.
+- **Angebote:** Unter Rechnungen, „Angebote“. „Rechnung daraus machen“ legt einen Rechnungsentwurf mit denselben Posten an.
+- **Mahnen:** In der überfälligen Rechnung „Mahnen“. Erst eine Zahlungserinnerung ohne Kosten, dann Mahnungen mit Kosten und Zinsen, falls du welche verlangst. Das Verschicken bleibt bei dir.
 - **E-Rechnungen von Lieferanten:** Unter Belege aufnehmen, öffnen, „Als Ausgabe übernehmen“.
-- **Kontoumsätze:** Im Onlinebanking als CSV herunterladen, unter Bank einlesen, Spalten prüfen. Schon bekannte Umsätze werden übersprungen. Vorschläge einzeln oder alle auf einmal übernehmen.
+- **Kontoumsätze:** Im Onlinebanking als CAMT.053 (XML oder ZIP) oder CSV herunterladen, unter Bank einlesen, Spalten prüfen. CAMT ist genauer, weil dort nichts geraten werden muss. Schon bekannte Umsätze werden übersprungen. Vorschläge einzeln oder alle auf einmal übernehmen.
 
 ## Steuern
 

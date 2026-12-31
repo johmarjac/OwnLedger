@@ -26,6 +26,8 @@ public static class Dienste
         dienste.AddSingleton<IBuchungen, Buchungsverwaltung>();
         dienste.AddSingleton<IBelege, Belegverwaltung>();
         dienste.AddSingleton<IRechnungen, Rechnungsverwaltung>();
+        dienste.AddSingleton<IAngebote, Angebotsverwaltung>();
+        dienste.AddSingleton<IMahnungen, Mahnwesen>();
         dienste.AddSingleton<IERechnungsleser, ERechnungsleser>();
         dienste.AddSingleton<IBankimport, Bankimport>();
         dienste.AddSingleton<IAnlagen, Anlagenverwaltung>();

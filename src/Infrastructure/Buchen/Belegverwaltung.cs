@@ -8,7 +8,7 @@ namespace OwnLedger.Infrastructure.Buchen;
 
 public sealed class Belegverwaltung(Datenbank datenbank, IBelegspeicher speicher) : IBelege
 {
-    private const string Abfrage = "SELECT id, name, typ, groesse, pruefsumme, hinzugefuegt, datum, notiz, EXISTS(SELECT 1 FROM rechnung WHERE beleg_id=beleg.id) FROM beleg";
+    private const string Abfrage = "SELECT id, name, typ, groesse, pruefsumme, hinzugefuegt, datum, notiz, EXISTS(SELECT 1 FROM eigenes_dokument e WHERE e.beleg_id=beleg.id) FROM beleg";
 
     public IReadOnlyList<Beleg> Suchen(string suche = "", bool nurOhneBuchung = false) =>
         [.. datenbank.Lesen(a => Lesen(a, Abfrage + " ORDER BY coalesce(datum, hinzugefuegt) DESC, id"))
@@ -68,7 +68,7 @@ public sealed class Belegverwaltung(Datenbank datenbank, IBelegspeicher speicher
     public void Loeschen(Guid id) => datenbank.Schreiben(a =>
     {
         if (a.Wert<long>("SELECT count(*) FROM beleg_buchung WHERE beleg_id=$id", ("$id", id)) > 0) throw new FachlicherFehler("Der Beleg gehört noch zu einer Buchung.");
-        if (a.Wert<long>("SELECT count(*) FROM rechnung WHERE beleg_id=$id", ("$id", id)) > 0) throw new FachlicherFehler("Das ist das Original einer eigenen Rechnung. Es bleibt erhalten.");
+        if (a.Wert<long>("SELECT count(*) FROM eigenes_dokument WHERE beleg_id=$id", ("$id", id)) > 0) throw new FachlicherFehler("Das ist das Original eines eigenen Schreibens, zum Beispiel einer Rechnung. Es bleibt erhalten.");
         a.Ausfuehren("DELETE FROM beleg WHERE id=$id", ("$id", id));
         a.Protokollieren("gelöscht", "beleg", id.ToString("N"), "");
     });

@@ -12,6 +12,10 @@ using OwnLedger.Presentation.Navigation;
 namespace OwnLedger.Presentation.Rechnungen;
 
 public sealed record Zahlungszeile(string Text, string Betrag);
+public sealed record Mahnungszeile(Mahnung Mahnung)
+{
+    public string Text => $"{Mahnung.Titel} vom {Anzeige.Datum(Mahnung.Datum)}, {Anzeige.Euro(Mahnung.Summe)}, Frist {Anzeige.Datum(Mahnung.Frist)}";
+}
 
 /// <summary>Ausgestellte Rechnung mit Zahlungen und Dokumenten.</summary>
 public sealed partial class RechnungAnsehen : Unterseite
@@ -26,6 +30,8 @@ public sealed partial class RechnungAnsehen : Unterseite
     [ObservableProperty] private bool _kannZahlen;
     [ObservableProperty] private bool _kannZurueckzahlen;
     [ObservableProperty] private bool _kannStornieren;
+    [ObservableProperty] private bool _kannMahnen;
+    [ObservableProperty] private IReadOnlyList<Mahnungszeile> _mahnungen = [];
     [ObservableProperty] private IReadOnlyList<Bitmap> _bilder = [];
 
     public RechnungAnsehen(Rechnungsdienste dienste, long id) : base(dienste.Buchen.Dialoge)
@@ -53,19 +59,22 @@ public sealed partial class RechnungAnsehen : Unterseite
         Zahlungen = [.. _d.Rechnungen.Zahlungen(_id).Select(b => new Zahlungszeile($"{Anzeige.Datum(b.Datum!.Value)}{(b.StornoVon is not null ? " Storno" : "")}", Anzeige.Euro(b.Betrag)))];
         KannZahlen = offen > 0 && _stand.StorniertDurch is null;
         KannZurueckzahlen = offen < 0;
+        KannMahnen = KannZahlen && R.Faellig < _d.Buchen.Heute;
+        Mahnungen = [.. _d.Mahnungen.Zu(_id).Select(m => new Mahnungszeile(m))];
         KannStornieren = !R.IstStorno && _stand.StorniertDurch is null;
     }
 
-    private async Task BilderLaden()
-    {
-        try
-        {
-            if (await _d.Buchen.Geraet.PdfAnzeigen(await Task.Run(() => _d.Rechnungen.Dokument(_id)), 20) is { } seiten) Bilder = await BelegAnsehen.Seitenbilder(seiten);
-        }
-        catch (Exception) { Dialoge.Melden("Die Vorschau ist fehlgeschlagen. Das PDF lässt sich trotzdem speichern.", fehler: true); }
-    }
+    private async Task BilderLaden() => Bilder = await _d.Seitenbilder(() => _d.Rechnungen.Dokument(_id));
 
     [RelayCommand] private void Zahlung() => Wechseln(new ZahlungErfassen(_d, _id, _stand.Offen) { Vorher = this });
+
+    [RelayCommand] private void Mahnen() => Wechseln(new MahnungSchreiben(_d, _d.Mahnungen.Vorlage(_id, _d.Buchen.Heute)) { Vorher = this });
+
+    [RelayCommand]
+    private Task MahnungSpeichern(Mahnungszeile zeile) => Ausfuehren(async () =>
+    {
+        await _d.Buchen.Fenster.DateiSpeichern("Mahnung speichern", $"{zeile.Mahnung.Titel} {R.Nummer}.pdf", async ziel => await ziel.WriteAsync(_d.Mahnungen.Dokument(zeile.Mahnung.Id)));
+    });
 
     [RelayCommand]
     private Task ZahlungKorrigieren() => Ausfuehren(async () =>

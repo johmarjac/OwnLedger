@@ -91,6 +91,58 @@ public partial class OberflaecheTests
     }
 
     [AvaloniaFact]
+    public async Task AngebotWirdRechnungUndDieWirdGemahnt()
+    {
+        var auswahl = new TestFenster();
+        using var dienste = await MitKunde(auswahl);
+        var d = dienste.GetRequiredService<Rechnungsdienste>();
+        var dialog = dienste.GetRequiredService<Dialogmodell>();
+        var seite = Seite<RechnungenSeite>(dienste);
+        seite.AngeboteCommand.Execute(null);
+        var liste = Assert.IsType<Angebotsliste>(seite.Unterseite);
+        liste.NeuCommand.Execute(null);
+        var form = Assert.IsType<RechnungBearbeiten>(seite.Unterseite);
+        Assert.Equal("Neues Angebot", form.Titel);
+        form.Kunde = form.Kunden.Single();
+        (form.Posten[0].Text, form.Posten[0].Preis) = ("Beratung", "100");
+        await MitAntwort(dienste, form.FestschreibenCommand.ExecuteAsync(null));
+        var angebot = Assert.IsType<AngebotAnsehen>(seite.Unterseite);
+        await angebot.PdfSpeichernCommand.ExecuteAsync(null);
+        Assert.Equal(d.Angebote.Dokument(1), auswahl.Gespeichert!.ToArray());
+        await angebot.AblehnenCommand.ExecuteAsync(null);
+        Assert.Equal(("Abgelehnt", true), (angebot.Status, angebot.IstAbgelehnt));
+        await dienste.GetRequiredService<HauptModell>().Zurueck();
+        Assert.Same(liste, seite.Unterseite);
+        Assert.Equal("Abgelehnt", liste.Zeilen.Single().Status);
+        await angebot.InRechnungCommand.ExecuteAsync(null);
+        var rechnung = Assert.IsType<RechnungBearbeiten>(seite.Unterseite);
+        Assert.Equal("Rechnungsentwurf", rechnung.Titel);
+
+        // Fällig war sie vor zwei Wochen.
+        rechnung.Datum = rechnung.LeistungVon = Anzeige.AlsZeit(d.Buchen.Heute.AddDays(-28));
+        await MitAntwort(dienste, rechnung.FestschreibenCommand.ExecuteAsync(null));
+        var ansehen = Assert.IsType<RechnungAnsehen>(seite.Unterseite);
+        Assert.True(ansehen.KannMahnen);
+        ansehen.MahnenCommand.Execute(null);
+        var mahnung = Assert.IsType<MahnungSchreiben>(seite.Unterseite);
+        Assert.Equal(("Zahlungserinnerung", false), (mahnung.Stufe.Name, mahnung.MitKosten));
+        mahnung.Stufe = mahnung.Stufen[1];
+        Assert.StartsWith("auf meine", mahnung.Text);
+        (mahnung.Text, mahnung.Gebuehr) = ("Bitte zahlen.", "x");
+        await mahnung.ErstellenCommand.ExecuteAsync(null);
+        Assert.Contains("5,00", dialog.Meldung);
+        mahnung.Gebuehr = "5";
+        Assert.Equal("Zu zahlen 124,00 €", mahnung.Summe);
+        mahnung.Stufe = mahnung.Stufen[2];
+        Assert.Equal("Bitte zahlen.", mahnung.Text);
+        await mahnung.ErstellenCommand.ExecuteAsync(null);
+        Assert.Same(ansehen, seite.Unterseite);
+        Assert.StartsWith("Letzte Mahnung", ansehen.Mahnungen.Single().Text);
+        await ansehen.MahnungSpeichernCommand.ExecuteAsync(ansehen.Mahnungen[0]);
+        Assert.Equal(d.Mahnungen.Dokument(1), auswahl.Gespeichert!.ToArray());
+    }
+
+    [AvaloniaFact]
     public async Task EmpfangeneERechnungWirdAlsAusgabeUebernommen()
     {
         var auswahl = new TestFenster();
@@ -136,6 +188,9 @@ public partial class OberflaecheTests
         var alt = r.Speichern(neu(40, 1200));
         r.Festschreiben(alt);
         r.Zahlung(alt, heute, new(50000), 1);
+        d.Mahnungen.Erstellen(d.Mahnungen.Vorlage(alt, heute));
+        d.Angebote.Ausstellen(d.Angebote.Speichern(neu(3, 2400) with { GueltigBis = heute.AddDays(27) }));
+        d.Angebote.Speichern(neu(0, 80) with { GueltigBis = heute.AddDays(30) });
         r.Festschreiben(r.Speichern(neu(3, 99.9m)));
         r.Speichern(neu(0, 450));
 
@@ -155,6 +210,17 @@ public partial class OberflaecheTests
         bild("rechnung");
         ((RechnungAnsehen)seite.Unterseite!).ZahlungCommand.Execute(null);
         bild("zahlung");
+        seite.Unterseite = new MahnungSchreiben(d, d.Mahnungen.Vorlage(alt, heute));
+        bild("mahnung");
+        var liste = new Angebotsliste(d);
+        seite.Unterseite = liste;
+        bild("angebote");
+        seite.Unterseite = new RechnungBearbeiten(d, liste.Zeilen[0].Stand.Angebot);
+        bild("angebotsentwurf");
+        var angebot = new AngebotAnsehen(d, liste.Zeilen[1].Stand.Angebot.Id);
+        seite.Unterseite = angebot;
+        await angebot.Dokument;
+        bild("angebot");
         seite.Unterseite = new RechnungBearbeiten(d, seite.Zeilen.Single(z => !z.Stand.Rechnung.Fest).Stand.Rechnung);
         bild("entwurf");
         ansicht.GetVisualDescendants().OfType<ScrollViewer>().First(s => s.Extent.Height > s.Viewport.Height).ScrollToEnd();

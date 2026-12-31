@@ -13,6 +13,7 @@ internal static class Kontoauszug
 
     public static CsvTabelle Lesen(byte[] datei)
     {
+        if (Camt.Lesen(datei) is { } camt) return camt.Zeilen.Count > 0 ? camt : throw new FachlicherFehler("Dieser Kontoauszug enthält keine gebuchten Umsätze.");
         var text = Entschluesseln(datei);
         CsvTabelle? beste = null;
         foreach (var trenner in ";,\t")
@@ -26,7 +27,7 @@ internal static class Kontoauszug
             var tabelle = new CsvTabelle(spalten, [.. zeilen.Skip(kopf + 1).Where(z => z.Count >= Math.Min(3, spalten.Count) && z.Any(f => f.Length > 0))]);
             if (beste is null || (Raten(spalten).Vollstaendig, spalten.Count).CompareTo((Raten(beste.Spalten).Vollstaendig, beste.Spalten.Count)) > 0) beste = tabelle;
         }
-        if (beste is null || beste.Zeilen.Count == 0) throw new FachlicherFehler("In dieser Datei sind keine Umsätze zu erkennen. Exportiere sie bei deiner Bank bitte als CSV.");
+        if (beste is null || beste.Zeilen.Count == 0) throw new FachlicherFehler("In dieser Datei sind keine Umsätze zu erkennen. Exportiere sie bei deiner Bank bitte als CSV oder CAMT.053.");
         return beste;
     }
 

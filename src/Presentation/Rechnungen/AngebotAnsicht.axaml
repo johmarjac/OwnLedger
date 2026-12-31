@@ -1,0 +1,20 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:r="using:OwnLedger.Presentation.Rechnungen"
+             x:Class="OwnLedger.Presentation.Rechnungen.AngebotAnsicht" x:DataType="r:AngebotAnsehen">
+  <ScrollViewer><StackPanel Classes="inhalt"><Border Classes="karte"><StackPanel Spacing="4">
+        <DockPanel><TextBlock DockPanel.Dock="Right" Text="{Binding Status}" FontWeight="SemiBold" /><TextBlock Classes="titel" Text="{Binding Kunde}" TextWrapping="Wrap" /></DockPanel>
+        <TextBlock Classes="hinweis" Text="{Binding Angaben}" TextWrapping="Wrap" />
+        <TextBlock Text="{Binding Gesamt}" Margin="0,4" />
+        <WrapPanel ItemSpacing="8" LineSpacing="8" Margin="0,8,0,0">
+          <Button Classes="accent" Content="Rechnung daraus machen" Command="{Binding InRechnungCommand}" IsVisible="{Binding KannInRechnung}" />
+          <Button Content="Rechnung öffnen" Command="{Binding RechnungOeffnenCommand}" IsVisible="{Binding HatRechnung}" />
+          <Button Content="Abgelehnt" Command="{Binding AblehnenCommand}" IsVisible="{Binding KannAblehnen}" />
+          <Button Content="Doch noch offen" Command="{Binding WiederOffenCommand}" IsVisible="{Binding IstAbgelehnt}" />
+        </WrapPanel>
+      </StackPanel></Border>
+      <WrapPanel ItemSpacing="8" LineSpacing="8"><Button Content="PDF speichern" Command="{Binding PdfSpeichernCommand}" /><Button Content="Als Vorlage nutzen" Command="{Binding KopierenCommand}" /></WrapPanel>
+      <ItemsControl ItemsSource="{Binding Bilder}">
+        <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="10" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate><DataTemplate><Border BorderBrush="{DynamicResource Rand}" BorderThickness="1"><Image Source="{Binding}" Stretch="Uniform" /></Border></DataTemplate></ItemsControl.ItemTemplate>
+      </ItemsControl></StackPanel></ScrollViewer>
+</UserControl>

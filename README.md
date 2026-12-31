@@ -9,7 +9,9 @@ Freie Buchhaltung für Selbstständige und Kleinunternehmen in Deutschland. Läu
 - Einnahmen, Ausgaben, Privatvorgänge und Umbuchungen, mit Belegen und Wiederholungen
 - Kleinunternehmer und Regelbesteuerung, Ist- und Soll-Versteuerung, EU-Umsätze und § 13b UStG
 - Rechnungen als PDF/A-3 mit ZUGFeRD oder als XRechnung, Storno und Gutschrift, empfangene E-Rechnungen lesen
-- Kontoumsätze aus CSV mit Vorschlägen zur Zuordnung
+- Angebote, aus denen eine Rechnung wird, und Mahnungen
+- Kontoumsätze aus CSV und CAMT.053 mit Vorschlägen zur Zuordnung
+- Anlagenverzeichnis mit Abschreibung
 - EÜR und Umsatzsteuer mit Zeilen und Kennzahlen, jeder Betrag bis zur Buchung nachvollziehbar. Übermittelt wird nichts, die Werte trägst du in ELSTER ein.
 - Alles verschlüsselt auf dem Gerät. Abgleich über einen eigenen Ordner, verschlüsselte Sicherung, Vollexport in offenen Formaten
 

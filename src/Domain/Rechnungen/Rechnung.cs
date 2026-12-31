@@ -20,13 +20,15 @@ public sealed record Steuergruppe(decimal Satz, Geldbetrag Netto, Geldbetrag Ste
 public sealed record Rechnungsanteil(long? KategorieId, decimal Satz, Geldbetrag Brutto, Geldbetrag Steuer);
 
 /// <param name="Aussteller">Stand beim Festschreiben. Spätere Änderungen der Stammdaten wirken nicht auf alte Rechnungen.</param>
+/// <param name="GueltigBis">Nur bei Angeboten. Sie haben denselben Aufbau wie Rechnungen, aber eine Bindefrist statt einer Leistungszeit.</param>
 /// <param name="Steuerhinweis">Eigener Hinweis bei steuerfreien Umsätzen, zum Beispiel die genaue Vorschrift.</param>
 public sealed record Rechnung(
     long Id, DateOnly Datum, DateOnly LeistungVon, DateOnly? LeistungBis, int Zahlungsziel, Steuerfall Steuerfall, IReadOnlyList<Rechnungsposten> Posten,
     long? KundeId = null, string Einleitung = "", string Schlusstext = "", string Kaeuferreferenz = "", string Steuerhinweis = "", long? BereichId = null,
     string? Nummer = null, bool Fest = false, Unternehmen? Aussteller = null, Kontakt? Empfaenger = null,
-    long? StornoVon = null, string? StornoNummer = null, DateOnly? StornoDatum = null)
+    long? StornoVon = null, string? StornoNummer = null, DateOnly? StornoDatum = null, DateOnly? GueltigBis = null)
 {
+    public bool IstAngebot => GueltigBis is not null;
     public bool IstStorno => StornoVon is not null;
     public DateOnly Faellig => Datum.AddDays(Zahlungsziel);
     public DateOnly LeistungEnde => LeistungBis ?? LeistungVon;
@@ -113,7 +115,7 @@ public sealed record Rechnung(
         void wenn(bool falsch, string text) { if (falsch) fehler.Add(text); }
         static bool leer(string t) => string.IsNullOrWhiteSpace(t);
         wenn(leer(aussteller.Name) || leer(aussteller.Strasse) || leer(aussteller.Plz) || leer(aussteller.Ort), "In den Stammdaten fehlen Name oder Anschrift deines Unternehmens.");
-        wenn(leer(aussteller.Steuernummer) && leer(aussteller.UstId), "In den Stammdaten fehlt deine Steuernummer oder USt-IdNr.");
+        wenn(!IstAngebot && leer(aussteller.Steuernummer) && leer(aussteller.UstId), "In den Stammdaten fehlt deine Steuernummer oder USt-IdNr.");
         wenn(empfaenger is null, "Bitte wähle einen Kunden.");
         if (empfaenger is { } k)
         {
@@ -122,9 +124,9 @@ public sealed record Rechnung(
             wenn(Steuerfall is Steuerfall.LieferungEu or Steuerfall.LeistungEu && k.Land == "DE", "Der Kunde sitzt in Deutschland, der Steuerfall gilt nur für andere EU-Länder.");
         }
         wenn(Steuerfall is Steuerfall.LieferungEu or Steuerfall.LeistungEu && leer(aussteller.UstId), "Für Umsätze in andere EU-Länder brauchst du eine eigene USt-IdNr. in den Stammdaten.");
-        wenn(!Steuerfall.ErlaubtBeiEinnahme(), "Der Steuerfall passt nicht zu einer Rechnung.");
+        wenn(!Steuerfall.ErlaubtBeiEinnahme(), "Der Steuerfall passt nicht zu einer Einnahme.");
         wenn(Steuerfall == Steuerfall.Steuerfrei && leer(Steuerhinweis), "Bitte gib an, nach welcher Vorschrift der Umsatz steuerfrei ist, zum Beispiel „Steuerfrei nach § 4 Nr. 21 UStG“.");
-        wenn(Posten.Count == 0, "Die Rechnung hat keine Posten.");
+        wenn(Posten.Count == 0, "Es gibt noch keine Posten.");
         wenn(Posten.Any(p => leer(p.Text)), "Jeder Posten braucht eine Beschreibung.");
         wenn(Posten.Any(p => p.Menge == 0), "Jeder Posten braucht eine Menge.");
         wenn(Posten.Any(p => p.Einzelpreis < 0), "Ein Einzelpreis darf nicht negativ sein. Für einen Abzug gib eine negative Menge ein.");
@@ -132,11 +134,14 @@ public sealed record Rechnung(
         wenn(Posten.Any(p => p.RabattProzent is < 0 or > 100), "Der Rabatt liegt zwischen 0 und 100 Prozent.");
         wenn(Posten.Any(p => p.Satz is < 0 or > 100), "Der Steuersatz ist ungültig.");
         wenn(Posten.Any(p => p.KategorieId is null), "Jeder Posten braucht eine Kategorie.");
-        wenn(!IstStorno && Posten.Count > 0 && Brutto.Cent <= 0, "Der Rechnungsbetrag muss größer als null sein.");
+        wenn(!IstStorno && Posten.Count > 0 && Brutto.Cent <= 0, "Der Gesamtbetrag muss größer als null sein.");
         wenn(LeistungBis < LeistungVon, "Das Ende der Leistung liegt vor dem Beginn.");
+        wenn(GueltigBis < Datum, "Das Angebot wäre schon vor seinem Datum abgelaufen.");
         wenn(Zahlungsziel is < 0 or > 365, "Das Zahlungsziel liegt zwischen 0 und 365 Tagen.");
         return fehler;
     }
 }
+
+public enum Angebotsstatus { Entwurf, Offen, Abgelaufen, Angenommen, Abgelehnt }
 
 public enum Rechnungsstatus { Entwurf, Offen, Ueberfaellig, Teilbezahlt, Bezahlt, Storniert, Ausgebucht }

@@ -43,7 +43,7 @@ public sealed partial class BankSeite(IBankimport bank, Buchungsdienste buchen, 
     {
         var konten = buchen.Stammdaten.Geldkonten().Where(k => k.Aktiv).ToList();
         if (konten.Count == 0) throw new FachlicherFehler("Lege zuerst in den Stammdaten ein Geldkonto an.");
-        if ((await buchen.Fenster.DateienOeffnen("Kontoumsätze als CSV", false, "csv", "txt")).FirstOrDefault() is not { } datei) return;
+        if ((await buchen.Fenster.DateienOeffnen("Kontoumsätze öffnen", false, "csv", "txt", "xml", "zip")).FirstOrDefault() is not { } datei) return;
         Unterseite = new CsvEinlesen(bank, konten, bank.Lesen(datei.Inhalt), Dialoge);
     });
 

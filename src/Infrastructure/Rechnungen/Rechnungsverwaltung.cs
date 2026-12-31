@@ -66,7 +66,7 @@ public sealed class Rechnungsverwaltung(Datenbank datenbank, IStammdaten stammda
     public long Speichern(Rechnung entwurf) => datenbank.Schreiben(a =>
     {
         if (entwurf.Id != 0 && Lesen(a, entwurf.Id).Rechnung.Fest) throw new FachlicherFehler("Diese Rechnung ist festgeschrieben. Sie lässt sich nur noch stornieren.");
-        return Ablegen(a, entwurf with { Fest = false, Nummer = null, Aussteller = null, Empfaenger = null, StornoVon = null, StornoNummer = null, StornoDatum = null });
+        return Ablegen(a, entwurf with { Fest = false, Nummer = null, Aussteller = null, Empfaenger = null, StornoVon = null, StornoNummer = null, StornoDatum = null, GueltigBis = null });
     });
 
     public void Loeschen(long id) => datenbank.Schreiben(a =>
@@ -126,11 +126,7 @@ public sealed class Rechnungsverwaltung(Datenbank datenbank, IStammdaten stammda
         a.Protokollieren("ausgebucht", "rechnung", id, Werte.AlsJson(new { betrag = betrag.Cent, tag }));
     });
 
-    public byte[] Dokument(long id)
-    {
-        var (beleg, summe) = datenbank.Lesen(a => a.Liste("SELECT b.id, b.pruefsumme FROM beleg b JOIN rechnung r ON r.beleg_id=b.id WHERE r.id=$id", r => (Guid.Parse(r.GetString(0)), r.GetString(1)), ("$id", id))).Single();
-        return speicher.Lesen(beleg, summe);
-    }
+    public byte[] Dokument(long id) => Dokumentablage.Lesen(datenbank, speicher, "rechnung", id);
 
     public byte[] XRechnung(long id)
     {
@@ -151,48 +147,34 @@ public sealed class Rechnungsverwaltung(Datenbank datenbank, IStammdaten stammda
     /// <summary>Nummer, Dokument und Eintrag entstehen in einer Transaktion. Scheitert etwas, ist auch die Nummer nicht vergeben.</summary>
     private long Fertigstellen(Func<Arbeit, Rechnung> holen)
     {
-        Guid? datei = null;
         (string Schluessel, int Nummer) merken = ("", 0);
-        long id;
-        try
+        var jetzt = uhr.GetLocalNow();
+        var id = Dokumentablage.Ablegen(datenbank, speicher, jetzt, a =>
         {
-            id = datenbank.Schreiben(a =>
-            {
-                var r = holen(a);
-                // Ein Storno übernimmt die Angaben der ursprünglichen Rechnung.
-                if (!r.IstStorno) r = MitAnschriften(r);
-                var fehler = r.IstStorno ? [] : r.Pruefen(r.Aussteller!, r.Empfaenger).ToList();
-                if (!r.IstStorno && Steuerstatus.Am(stammdaten.Steuerstatus(), r.LeistungEnde) is { } status && status.Besteuerung == Besteuerung.Kleinunternehmer != (r.Steuerfall == Steuerfall.Kleinunternehmer))
-                    fehler.Add(status.Besteuerung == Besteuerung.Kleinunternehmer ? "Als Kleinunternehmer darfst du hier keine andere Umsatzsteuer-Behandlung wählen." : "Zum Leistungsdatum bist du kein Kleinunternehmer.");
-                if (fehler.Count > 0) throw new FachlicherFehler(string.Join("\n", fehler));
+            var r = holen(a);
+            // Ein Storno übernimmt die Angaben der ursprünglichen Rechnung.
+            if (!r.IstStorno) r = MitAnschriften(r);
+            var fehler = r.IstStorno ? [] : r.Pruefen(r.Aussteller!, r.Empfaenger).ToList();
+            if (!r.IstStorno && Steuerstatus.Am(stammdaten.Steuerstatus(), r.LeistungEnde) is { } status && status.Besteuerung == Besteuerung.Kleinunternehmer != (r.Steuerfall == Steuerfall.Kleinunternehmer))
+                fehler.Add(status.Besteuerung == Besteuerung.Kleinunternehmer ? "Als Kleinunternehmer darfst du hier keine andere Umsatzsteuer-Behandlung wählen." : "Zum Leistungsdatum bist du kein Kleinunternehmer.");
+            if (fehler.Count > 0) throw new FachlicherFehler(string.Join("\n", fehler));
 
-                var kuerzel = Anmelden(a);
-                var laufend = LetzteNummer(a, kuerzel, r.Datum.Year) + 1;
-                var praefix = a.Einstellung(Einstellungsschluessel) is { } json ? Werte.AusJson<Rechnungseinstellungen>(json).Praefix : "";
-                r = r with { Fest = true, Nummer = $"{praefix}{r.Datum.Year}-{(kuerzel.Length > 0 ? kuerzel + "-" : "")}{laufend:0000}" };
-                if (a.Wert<long>("SELECT count(*) FROM rechnung WHERE nummer=$n", ("$n", r.Nummer)) > 0) throw new FachlicherFehler($"Die Nummer {r.Nummer} gibt es schon. Bitte erhöhe den Zähler in den Rechnungseinstellungen.");
+            var kuerzel = Anmelden(a);
+            var laufend = LetzteNummer(a, kuerzel, r.Datum.Year) + 1;
+            var praefix = a.Einstellung(Einstellungsschluessel) is { } json ? Werte.AusJson<Rechnungseinstellungen>(json).Praefix : "";
+            r = r with { Fest = true, Nummer = $"{praefix}{r.Datum.Year}-{(kuerzel.Length > 0 ? kuerzel + "-" : "")}{laufend:0000}" };
+            if (a.Wert<long>("SELECT count(*) FROM rechnung WHERE nummer=$n", ("$n", r.Nummer)) > 0) throw new FachlicherFehler($"Die Nummer {r.Nummer} gibt es schon. Bitte erhöhe den Zähler in den Rechnungseinstellungen.");
 
-                var jetzt = uhr.GetLocalNow();
-                var pdf = Rechnungsdruck.Erzeugen(r, ERechnungSchreiber.Schreiben(r, ERechnungSchreiber.En16931), jetzt);
-                var ablage = speicher.Ablegen(pdf);
-                datei = ablage.Id;
-                Belegverwaltung.Eintragen(a, new Beleg(ablage.Id, $"{(r.IstStorno ? "Stornorechnung" : "Rechnung")} {r.Nummer}.pdf", "application/pdf", ablage.Groesse, ablage.Pruefsumme, jetzt, r.Datum, r.Empfaenger!.Name, []));
-                merken = (Merken(a, kuerzel, r.Datum.Year, laufend), laufend);
-                return Ablegen(a, r, ablage.Id);
-            });
-        }
-        catch
-        {
-            if (datei is { } waise) speicher.Loeschen(waise);
-            throw;
-        }
+            merken = (Merken(a, kuerzel, r.Datum.Year, laufend), laufend);
+            return (Rechnungsdruck.Erzeugen(r, ERechnungSchreiber.Schreiben(r, ERechnungSchreiber.En16931), jetzt), $"{(r.IstStorno ? "Stornorechnung" : "Rechnung")} {r.Nummer}", r.Datum, r.Empfaenger!.Name, beleg => Ablegen(a, r, beleg));
+        });
         geraet.Schreiben(merken.Schluessel, merken.Nummer.ToString(CultureInfo.InvariantCulture));
         return id;
     }
 
     private Rechnung MitAnschriften(Rechnung r) => r with { Aussteller = stammdaten.Unternehmen(), Empfaenger = stammdaten.Kontakte().FirstOrDefault(k => k.Id == r.KundeId) };
 
-    private static long Ablegen(Arbeit a, Rechnung r, Guid? beleg = null)
+    internal static long Ablegen(Arbeit a, Rechnung r, Guid? beleg = null)
     {
         (string, object?)[] werte = [("$n", r.Nummer), ("$d", r.Datum), ("$k", r.KundeId), ("$i", Werte.AlsJson(r)), ("$f", r.Fest), ("$s", r.StornoVon), ("$b", beleg)];
         var id = r.Id;
@@ -202,7 +184,7 @@ public sealed class Rechnungsverwaltung(Datenbank datenbank, IStammdaten stammda
         return id;
     }
 
-    private static Rechnungsstand Lesen(Arbeit a, long id) => a.Liste(Abfrage + " WHERE r.id=$id", Stand, ("$id", id)).FirstOrDefault() ?? throw new FachlicherFehler("Diese Rechnung gibt es nicht mehr.");
+    internal static Rechnungsstand Lesen(Arbeit a, long id) => a.Liste(Abfrage + " WHERE r.id=$id", Stand, ("$id", id)).FirstOrDefault() ?? throw new FachlicherFehler("Diese Rechnung gibt es nicht mehr.");
 
     private static Rechnungsstand Stand(Microsoft.Data.Sqlite.SqliteDataReader r)
     {
@@ -212,7 +194,9 @@ public sealed class Rechnungsverwaltung(Datenbank datenbank, IStammdaten stammda
 
     // Nummernkreise: Das erste Gerät eines Buchs zählt ohne Kürzel, jedes weitere bekommt eines.
     // So vergeben zwei Geräte auch ohne Verbindung nie dieselbe Nummer.
-    private string Anmelden(Arbeit a)
+    private string Anmelden(Arbeit a) => Anmelden(a, geraet);
+
+    internal static string Anmelden(Arbeit a, IGeraeteEinstellungen geraet)
     {
         var id = geraet.Lesen(Geraeteschluessel);
         if (id is null) geraet.Schreiben(Geraeteschluessel, id = Guid.NewGuid().ToString("N"));

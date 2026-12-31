@@ -24,10 +24,10 @@ public sealed record Bankvorschlag(Vorschlagsart Art, string Text, long? Buchung
 
 public sealed record Bankumsatz(long Id, long GeldkontoId, Kontoumsatz Umsatz, Bankvorschlag? Vorschlag);
 
-/// <summary>Übernimmt Kontoumsätze aus CSV-Dateien und gleicht sie mit Rechnungen und Buchungen ab.</summary>
+/// <summary>Übernimmt Kontoumsätze aus CSV- und CAMT-Dateien und gleicht sie mit Rechnungen und Buchungen ab.</summary>
 public interface IBankimport
 {
-    /// <summary>Findet Zeichensatz, Trennzeichen und Kopfzeile. Wirft einen fachlichen Fehler, wenn das nicht gelingt.</summary>
+    /// <summary>Erkennt CAMT, sonst Zeichensatz, Trennzeichen und Kopfzeile einer CSV-Datei. Wirft einen fachlichen Fehler, wenn das nicht gelingt.</summary>
     CsvTabelle Lesen(byte[] datei);
 
     /// <summary>Zuordnung vom letzten Einlesen mit denselben Spalten, sonst nach den Spaltennamen geraten.</summary>

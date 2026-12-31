@@ -61,6 +61,39 @@ public class BankTests
         Assert.Equal("Text", import.Offene().Single().Umsatz.Zweck);
     }
 
+    private static string Ntry(string betrag, string richtung, string details, string mehr = "") =>
+        $"<Ntry><Amt Ccy=\"EUR\">{betrag}</Amt><CdtDbtInd>{richtung}</CdtDbtInd>{(mehr.Contains("<Sts>") ? "" : "<Sts><Cd>BOOK</Cd></Sts>")}{mehr}<BookgDt><Dt>2026-03-15</Dt></BookgDt>{details}<AddtlNtryInf>SEPA</AddtlNtryInf></Ntry>";
+
+    private static byte[] CamtDatei(params string[] umsaetze) =>
+        Utf8($"<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Document xmlns=\"urn:iso:std:iso:20022:tech:xsd:camt.053.001.08\"><BkToCstmrStmt><Stmt>{string.Concat(umsaetze)}</Stmt></BkToCstmrStmt></Document>");
+
+    [Fact]
+    public void KontoauszuegeImFormatCamt()
+    {
+        using var t = new Testbuch();
+        var import = Import(t, out _);
+        IReadOnlyList<Kontoumsatz> lies(byte[] datei) { var x = import.Lesen(datei); return import.Umwandeln(x, import.Zuordnung(x)); }
+        var datei = CamtDatei(
+            Ntry("1190.00", "CRDT", "<NtryDtls><TxDtls><RltdPties><Dbtr><Pty><Nm>Müller &amp; Co</Nm></Pty></Dbtr><DbtrAcct><Id><IBAN>DE89370400440532013000</IBAN></Id></DbtrAcct><Cdtr><Pty><Nm>Ich</Nm></Pty></Cdtr></RltdPties><RmtInf><Ustrd>RE 2026-</Ustrd><Ustrd>0001</Ustrd></RmtInf></TxDtls></NtryDtls>"),
+            // Sammelüberweisung mit Einzelbeträgen
+            Ntry("30", "DBIT", "<NtryDtls><TxDtls><AmtDtls><TxAmt><Amt Ccy=\"EUR\">10.5</Amt></TxAmt></AmtDtls><RltdPties><Cdtr><Nm>A</Nm></Cdtr></RltdPties></TxDtls><TxDtls><Amt Ccy=\"EUR\">19.50</Amt><RltdPties><Cdtr><Nm>B</Nm></Cdtr></RltdPties></TxDtls></NtryDtls>"),
+            // Zurückgegebene Lastschrift: Das Geld kommt vom ursprünglichen Empfänger zurück.
+            Ntry("5.00", "CRDT", "<NtryDtls><TxDtls><RltdPties><Dbtr><Nm>Ich</Nm></Dbtr><Cdtr><Nm>Verein</Nm></Cdtr></RltdPties></TxDtls></NtryDtls>", "<RvslInd>true</RvslInd>"),
+            Ntry("99.00", "DBIT", "", "<Sts>PDNG</Sts>"));
+        var umsaetze = lies(datei);
+        Assert.Equal([("Müller & Co", 119000L, "RE 2026-0001"), ("A", -1050L, "SEPA"), ("B", -1950L, "SEPA"), ("Verein", 500L, "SEPA")], umsaetze.Select(u => (u.Partner, u.Betrag.Cent, u.Zweck)));
+        Assert.Equal((new DateOnly(2026, 3, 15), "DE89370400440532013000"), (umsaetze[0].Tag, umsaetze[0].Iban));
+
+        using var speicher = new MemoryStream();
+        using (var zip = new ZipArchive(speicher, ZipArchiveMode.Create, true))
+            foreach (var name in new[] { "a.xml", "b.xml" }) using (var s = zip.CreateEntry(name).Open()) s.Write(datei);
+        Assert.Equal(8, lies(speicher.ToArray()).Count);
+        Assert.Throws<FachlicherFehler>(() => import.Lesen(CamtDatei()));
+        Assert.Throws<FachlicherFehler>(() => import.Lesen("<html/>"u8.ToArray()));
+        Assert.Throws<FachlicherFehler>(() => import.Lesen(CamtDatei(Ntry("5.00", "CRDT", "").Replace("EUR", "USD"))));
+        Assert.Throws<FachlicherFehler>(() => import.Lesen(Utf8("<!DOCTYPE a [<!ENTITY x SYSTEM \"file:///etc/passwd\">]><a>&x;</a>")));
+    }
+
     [Fact]
     public void UeberschneidendeDateienLegenNichtsDoppeltAn()
     {

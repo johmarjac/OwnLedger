@@ -4,6 +4,7 @@
   <DockPanel Margin="12,0,12,8">
     <WrapPanel DockPanel.Dock="Top" ItemSpacing="8" LineSpacing="8" Margin="0,2,0,8">
       <Button Classes="accent" Content="+ Rechnung" Command="{Binding NeuCommand}" />
+      <Button Content="Angebote" Command="{Binding AngeboteCommand}" />
       <CheckBox Content="Nur offene" IsChecked="{Binding NurOffene}" />
     </WrapPanel>
     <TextBox DockPanel.Dock="Top" Text="{Binding Suche}" PlaceholderText="Rechnungen suchen" Margin="0,0,0,8" />

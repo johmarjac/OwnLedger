@@ -1,3 +1,4 @@
+using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using OwnLedger.Application;
@@ -10,8 +11,16 @@ using OwnLedger.Presentation.Navigation;
 
 namespace OwnLedger.Presentation.Rechnungen;
 
-public sealed record Rechnungsdienste(IRechnungen Rechnungen, Buchungsdienste Buchen)
+public sealed record Rechnungsdienste(IRechnungen Rechnungen, IAngebote Angebote, IMahnungen Mahnungen, Buchungsdienste Buchen)
 {
+    /// <summary>Seiten eines PDFs als Bilder, leer, wenn das Gerät keine zeigen kann.</summary>
+    public async Task<IReadOnlyList<Bitmap>> Seitenbilder(Func<byte[]> pdf)
+    {
+        try { return await Buchen.Geraet.PdfAnzeigen(await Task.Run(pdf), 20) is { } seiten ? await BelegAnsehen.Seitenbilder(seiten) : []; }
+        catch (Exception) { Buchen.Dialoge.Melden("Die Vorschau ist fehlgeschlagen. Das PDF lässt sich trotzdem speichern.", fehler: true); return []; }
+    }
+
+
     public Rechnung Leer()
     {
         var e = Rechnungen.Einstellungen();
@@ -66,6 +75,7 @@ public sealed partial class RechnungenSeite(Rechnungsdienste dienste) : Seite(di
     }
 
     [RelayCommand] private void Neu() => Unterseite = new RechnungBearbeiten(dienste, dienste.Leer());
+    [RelayCommand] private void Angebote() => Unterseite = new Angebotsliste(dienste);
 }
 
 public sealed partial class RechnungseinstellungenBearbeiten : Unterseite

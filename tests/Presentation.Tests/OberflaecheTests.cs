@@ -342,6 +342,7 @@ public partial class OberflaecheTests
     private static void Bild(Window fenster, string name)
     {
         Zeichnen(fenster);
+        Assert.DoesNotContain(fenster.GetVisualDescendants().OfType<UserControl>(), a => a.Content is null);
         if (Environment.GetEnvironmentVariable("BILDER") is { } ziel)
             fenster.CaptureRenderedFrame()!.Save(Path.Combine(ziel, name + ".png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
     }

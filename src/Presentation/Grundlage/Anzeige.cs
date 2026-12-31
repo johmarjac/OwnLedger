@@ -112,6 +112,8 @@ public static class Anzeige
 
     public static string Name(this Rechnungsstatus s) => s switch { Rechnungsstatus.Ueberfaellig => "Überfällig", Rechnungsstatus.Teilbezahlt => "Teilbezahlt", _ => s.ToString() };
 
+    public static string Name(this Angebotsstatus s) => s.ToString();
+
     public static string Name(this Einheit e) => e switch
     {
         Einheit.Stueck => "Stück", Einheit.Kilometer => "Kilometer", Einheit.Quadratmeter => "Quadratmeter", _ => e.ToString(),

@@ -1,0 +1,16 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:r="using:OwnLedger.Presentation.Rechnungen"
+             x:Class="OwnLedger.Presentation.Rechnungen.MahnungAnsicht" x:DataType="r:MahnungSchreiben">
+  <ScrollViewer><StackPanel Classes="inhalt"><Border Classes="karte"><StackPanel Spacing="4">
+        <TextBlock Classes="feld" Text="Art" /><ComboBox ItemsSource="{Binding Stufen}" SelectedItem="{Binding Stufe}" HorizontalAlignment="Stretch" AutomationProperties.Name="Art" />
+        <Grid ColumnDefinitions="*,*" ColumnSpacing="12"><StackPanel Spacing="4"><TextBlock Classes="feld" Text="Datum" /><CalendarDatePicker SelectedDate="{Binding Datum}" CustomDateFormatString="dd.MM.yyyy" SelectedDateFormat="Custom" PlaceholderText="TT.MM.JJJJ" HorizontalAlignment="Stretch" AutomationProperties.Name="Datum" /></StackPanel><StackPanel Grid.Column="1" Spacing="4"><TextBlock Classes="feld" Text="Zu zahlen bis" /><CalendarDatePicker SelectedDate="{Binding Frist}" CustomDateFormatString="dd.MM.yyyy" SelectedDateFormat="Custom" PlaceholderText="TT.MM.JJJJ" HorizontalAlignment="Stretch" AutomationProperties.Name="Zu zahlen bis" /></StackPanel></Grid>
+        <TextBlock Classes="feld" Text="Text" /><TextBox Text="{Binding Text}" AcceptsReturn="True" TextWrapping="Wrap" AutomationProperties.Name="Text" />
+        <StackPanel Spacing="4" IsVisible="{Binding MitKosten}">
+          <Grid ColumnDefinitions="*,*" ColumnSpacing="12"><StackPanel Spacing="4"><TextBlock Classes="feld" Text="Mahnkosten in Euro" /><TextBox Classes="betrag" Text="{Binding Gebuehr}" PlaceholderText="0,00" AutomationProperties.Name="Mahnkosten in Euro" /></StackPanel><StackPanel Grid.Column="1" Spacing="4"><TextBlock Classes="feld" Text="Zinsen in Euro" /><TextBox Classes="betrag" Text="{Binding Zinsen}" PlaceholderText="0,00" AutomationProperties.Name="Zinsen in Euro" /></StackPanel></Grid>
+          <TextBlock Classes="hinweis klein" TextWrapping="Wrap" Text="Kosten und Zinsen darfst du erst verlangen, wenn der Kunde in Verzug ist (§ 286, § 288 BGB). Sie gelten als Schadenersatz ohne Umsatzsteuer. Gehen sie ein, buchst du sie als eigene Einnahme." />
+        </StackPanel>
+        <TextBlock Text="{Binding Summe}" FontWeight="SemiBold" Margin="0,6,0,0" />
+        <Button Classes="accent breit" Content="Erstellen" Command="{Binding ErstellenCommand}" IsEnabled="{Binding !Beschaeftigt}" Margin="0,8,0,0" />
+        <Button Content="Vorschau" Command="{Binding VorschauCommand}" HorizontalAlignment="Center" />
+      </StackPanel></Border></StackPanel></ScrollViewer>
+</UserControl>

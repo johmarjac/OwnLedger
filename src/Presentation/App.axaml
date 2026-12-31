@@ -25,6 +25,9 @@
     <DataTemplate DataType="r:RechnungBearbeiten"><r:RechnungBearbeitenAnsicht /></DataTemplate>
     <DataTemplate DataType="r:Dokumentvorschau"><r:DokumentvorschauAnsicht /></DataTemplate>
     <DataTemplate DataType="r:RechnungAnsehen"><r:RechnungAnsicht /></DataTemplate>
+    <DataTemplate DataType="r:Angebotsliste"><r:AngeboteAnsicht /></DataTemplate>
+    <DataTemplate DataType="r:AngebotAnsehen"><r:AngebotAnsicht /></DataTemplate>
+    <DataTemplate DataType="r:MahnungSchreiben"><r:MahnungAnsicht /></DataTemplate>
     <DataTemplate DataType="r:ZahlungErfassen"><r:ZahlungAnsicht /></DataTemplate>
     <DataTemplate DataType="r:RechnungseinstellungenBearbeiten"><r:RechnungseinstellungenAnsicht /></DataTemplate>
     <DataTemplate DataType="ste:SteuernSeite"><ste:SteuernAnsicht /></DataTemplate>

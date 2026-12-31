@@ -4,7 +4,7 @@
              x:Class="OwnLedger.Presentation.Bank.BankAnsicht" x:DataType="ba:BankSeite">
   <DockPanel>
     <WrapPanel DockPanel.Dock="Top" ItemSpacing="8" LineSpacing="8" Margin="12,2,12,6">
-      <Button Classes="accent" Content="CSV einlesen" Command="{Binding EinlesenCommand}" />
+      <Button Classes="accent" Content="Umsätze einlesen" Command="{Binding EinlesenCommand}" />
       <Button Classes="leise" Content="Ausgeblendete zurückholen" Command="{Binding ZurueckholenCommand}" />
     </WrapPanel>
     <ContentControl Content="{Binding Umsaetze}" />

@@ -86,7 +86,7 @@ public class RechnungTests
         var beleg = Assert.Single(t.Belege.Suchen());
         Assert.Empty(t.Belege.Suchen(nurOhneBuchung: true));
         Assert.Equal(t.Belege.Inhalt(beleg), v.Dokument(id));
-        Assert.Contains("eigenen Rechnung", Assert.Throws<FachlicherFehler>(() => t.Belege.Loeschen(beleg.Id)).Message);
+        Assert.Contains("eigenen Schreibens", Assert.Throws<FachlicherFehler>(() => t.Belege.Loeschen(beleg.Id)).Message);
 
         // Spätere Änderungen am Kunden wirken nicht auf die Rechnung, und der Trigger schützt auch vor direktem Schreiben.
         t.Stammdaten.Speichern(t.Stammdaten.Kontakte().Single() with { Name = "Umbenannt" });
@@ -254,5 +254,72 @@ public class RechnungTests
     private static void Ablegen(string name, byte[] inhalt)
     {
         if (Environment.GetEnvironmentVariable("RECHNUNGEN_ZIEL") is { Length: > 0 } ziel) File.WriteAllBytes(Path.Combine(Directory.CreateDirectory(ziel).FullName, name), inhalt);
+    }
+
+    [Fact]
+    public void VomAngebotZurRechnung()
+    {
+        using var t = new Testbuch();
+        var geraet = new Geraet();
+        var v = Neu(t, geraet);
+        var angebote = new Angebotsverwaltung(t.Datenbank, t.Stammdaten, t.Speicher, geraet, TimeProvider.System);
+        var kunde = Einrichten(t);
+        Assert.Throws<FachlicherFehler>(() => angebote.Speichern(Entwurf(t, kunde)));
+        var id = angebote.Speichern(Entwurf(t, kunde) with { GueltigBis = Tag.AddDays(30) });
+        Assert.Throws<FachlicherFehler>(() => angebote.InRechnung(id, Tag));
+        angebote.Ausstellen(id);
+        var stand = angebote.Lesen(id);
+        Assert.Equal(("AN-2026-0001", Angebotsstatus.Offen, Angebotsstatus.Abgelaufen), (stand.Angebot.Nummer, stand.Status(Tag), stand.Status(Tag.AddDays(31))));
+        Assert.StartsWith("%PDF", Encoding.ASCII.GetString(angebote.Dokument(id)[..4]));
+        if (Environment.GetEnvironmentVariable("OWNLEDGER_PDFS") is { } ordner) File.WriteAllBytes(Path.Combine(ordner, "angebot.pdf"), angebote.Dokument(id));
+        Assert.Throws<FachlicherFehler>(() => angebote.Loeschen(id));
+        Assert.Throws<FachlicherFehler>(() => angebote.Speichern(stand.Angebot));
+        Assert.Throws<FachlicherFehler>(() => t.Belege.Loeschen(t.Belege.Suchen().Single().Id));
+        // Ein Angebot ist kein offener Betrag und verbraucht keine Rechnungsnummer.
+        Assert.Empty(v.Alle());
+
+        angebote.Beantworten(id, Angebotsstatus.Abgelehnt);
+        angebote.Beantworten(id, null);
+        var rechnung = angebote.InRechnung(id, Tag.AddDays(5));
+        Assert.Equal((Angebotsstatus.Angenommen, rechnung), (angebote.Lesen(id).Status(Tag.AddDays(99)), angebote.Lesen(id).RechnungId!.Value));
+        Assert.Throws<FachlicherFehler>(() => angebote.InRechnung(id, Tag));
+        v.Festschreiben(rechnung);
+        var r = v.Lesen(rechnung).Rechnung;
+        Assert.Equal(("2026-0001", stand.Angebot.Brutto, Tag.AddDays(5), false), (r.Nummer, r.Brutto, r.Datum, r.IstAngebot));
+        Assert.Contains("AN-2026-0001", r.Einleitung);
+
+        angebote.Ausstellen(angebote.Speichern(stand.Angebot with { Id = 0 }));
+        Assert.Equal("AN-2026-0002", angebote.Alle()[0].Angebot.Nummer);
+        // Wird der Rechnungsentwurf wieder gelöscht, lässt sich das Angebot erneut übernehmen.
+        var zweite = angebote.InRechnung(angebote.Alle()[0].Angebot.Id, Tag);
+        v.Loeschen(zweite);
+        angebote.InRechnung(angebote.Alle()[0].Angebot.Id, Tag);
+    }
+
+    [Fact]
+    public void MahnenInStufen()
+    {
+        using var t = new Testbuch();
+        var v = Neu(t);
+        var mahnungen = new Mahnwesen(t.Datenbank, t.Stammdaten, t.Speicher, TimeProvider.System);
+        var id = v.Speichern(Entwurf(t, Einrichten(t)));
+        v.Festschreiben(id);
+        Assert.Contains("überfällig", Assert.Throws<FachlicherFehler>(() => mahnungen.Erstellen(mahnungen.Vorlage(id, Tag.AddDays(14)))).Message);
+        var erste = mahnungen.Vorlage(id, Tag.AddDays(20));
+        Assert.Throws<FachlicherFehler>(() => mahnungen.Erstellen(erste with { Gebuehr = new(500) }));
+        Assert.Empty(mahnungen.Zu(id));
+        Assert.Single(t.Belege.Suchen());
+        mahnungen.Erstellen(erste);
+        v.Zahlung(id, Tag.AddDays(25), new(563), t.Bank);
+        Assert.Contains("geändert", Assert.Throws<FachlicherFehler>(() => mahnungen.Erstellen(erste)).Message);
+        var zweite = mahnungen.Vorlage(id, Tag.AddDays(30)) with { Gebuehr = new(500), Zinsen = new(123) };
+        Assert.Equal((2, 90000L, 90623L), (zweite.Stufe, zweite.Offen.Cent, zweite.Summe.Cent));
+        var nr = mahnungen.Erstellen(zweite);
+        Assert.Equal(zweite with { Id = nr }, mahnungen.Zu(id)[1]);
+        Assert.StartsWith("%PDF", Encoding.ASCII.GetString(mahnungen.Dokument(nr)[..4]));
+        if (Environment.GetEnvironmentVariable("OWNLEDGER_PDFS") is { } ordner) File.WriteAllBytes(Path.Combine(ordner, "mahnung.pdf"), mahnungen.Dokument(nr));
+        Assert.Equal((3, 3), (mahnungen.Vorlage(id, Tag.AddDays(40)).Stufe, t.Belege.Suchen().Count));
+        v.Stornieren(id, Tag.AddDays(50));
+        Assert.Throws<FachlicherFehler>(() => mahnungen.Erstellen(zweite));
     }
 }
