@@ -41,10 +41,10 @@ Eine kostenlose, quelloffene Buchhaltung für Selbstständige, Freiberufler und 
 ### Version 1.x
 
 - Anlagen und AfA (linear, degressiv, GWG, Sammelposten), umgesetzt
-- Angebote und Umwandlung in Rechnungen
-- Kontenrahmen SKR03/SKR04 und DATEV-Export
-- Zusammenfassende Meldung, Mahnungen, CAMT.053
-- Prüferexport und Vorlage für die Verfahrensdokumentation
+- Angebote und Umwandlung in Rechnungen, umgesetzt
+- Kontenrahmen SKR03/SKR04 und DATEV-Export, umgesetzt, Import bei einer Kanzlei noch ungeprüft
+- Zusammenfassende Meldung, Mahnungen, CAMT.053, umgesetzt
+- Prüferexport und Vorlage für die Verfahrensdokumentation, umgesetzt
 - OCR und Volltextsuche in Belegen, lokal auf dem Gerät
 
 ### Später

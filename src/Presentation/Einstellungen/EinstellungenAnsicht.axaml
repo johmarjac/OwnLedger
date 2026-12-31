@@ -44,7 +44,6 @@
           <WrapPanel ItemSpacing="8" LineSpacing="8">
             <Button Classes="accent" Content="Als Datei exportieren" Command="{Binding ExportierenCommand}" />
             <Button Content="Jetzt sichern" Command="{Binding SichernCommand}" />
-            <Button Content="Vollexport (offene Formate)" Command="{Binding VollexportCommand}" />
             <Button Content="Daten prüfen" Command="{Binding PruefenCommand}" />
           </WrapPanel>
           <Expander Header="Vorhandene Sicherungen" HorizontalAlignment="Stretch">
@@ -62,6 +61,17 @@
               </ItemsControl.ItemTemplate>
             </ItemsControl>
           </Expander>
+        </StackPanel>
+      </Border>
+
+      <Border Classes="karte">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="titel" Text="Für Prüfung und Umzug" />
+          <TextBlock Classes="hinweis" Text="Der Vollexport enthält alle Daten und Belege in offenen Formaten, auch für Prüfprogramme der Finanzverwaltung. Er ist nicht verschlüsselt." />
+          <WrapPanel ItemSpacing="8" LineSpacing="8">
+            <Button Content="Vollexport" Command="{Binding VollexportCommand}" />
+            <Button Content="Vorlage Verfahrensdokumentation" Command="{Binding VerfahrensdokumentationCommand}" />
+          </WrapPanel>
         </StackPanel>
       </Border>
 

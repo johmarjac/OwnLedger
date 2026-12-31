@@ -11,14 +11,14 @@ using OwnLedger.Presentation.Rechnungen;
 
 namespace OwnLedger.Presentation.Steuern;
 
-public enum Steueransicht { Eur, Umsatzsteuer }
+public enum Steueransicht { Eur, Umsatzsteuer, Zusammenfassend }
 
 /// <param name="Formular">Zeile oder Kennzahl im amtlichen Formular, leer wenn für das Jahr nicht hinterlegt.</param>
 public sealed record Steuerzeile(string Name, string Formular, string Betrag, string Zusatz, Func<Herkunft> Herkunft);
 
 public sealed record Steuergruppenliste(string Titel, IReadOnlyList<Steuerzeile> Zeilen);
 
-public sealed partial class SteuernSeite(IAuswertungen auswertungen, IAnlagen anlagen, Buchungsdienste buchen, Rechnungsdienste rechnungen) : Seite(buchen.Dialoge)
+public sealed partial class SteuernSeite(IAuswertungen auswertungen, IDatev datev, IAnlagen anlagen, Buchungsdienste buchen, Rechnungsdienste rechnungen) : Seite(buchen.Dialoge)
 {
     private bool _laedt;
 
@@ -26,7 +26,7 @@ public sealed partial class SteuernSeite(IAuswertungen auswertungen, IAnlagen an
     public override string Symbol => "M12 2 3 7v2h18V7z M5 11h2.500v7H5z M10.750 11h2.500v7h-2.500z M16.500 11H19v7h-2.500z M3 20h18v2H3z";
     public override int Reihenfolge => 50;
 
-    public Auswahl<Steueransicht>[] Ansichten { get; } = [new(Steueransicht.Eur, "Einnahmenüberschussrechnung"), new(Steueransicht.Umsatzsteuer, "Umsatzsteuer")];
+    public Auswahl<Steueransicht>[] Ansichten { get; } = [new(Steueransicht.Eur, "Einnahmenüberschussrechnung"), new(Steueransicht.Umsatzsteuer, "Umsatzsteuer"), new(Steueransicht.Zusammenfassend, "Zusammenfassende Meldung (EU)")];
 
     [ObservableProperty] private Auswahl<Steueransicht>? _ansicht;
     [ObservableProperty] private IReadOnlyList<int> _jahre = [];
@@ -35,6 +35,7 @@ public sealed partial class SteuernSeite(IAuswertungen auswertungen, IAnlagen an
     [ObservableProperty] private Auswahl<Steuerzeitraum>? _zeitraum;
     [ObservableProperty] private bool _dauerfrist;
     [ObservableProperty] private bool _istUmsatzsteuer;
+    [ObservableProperty] private bool _mitZeitraum;
     [ObservableProperty] private IReadOnlyList<Steuergruppenliste> _gruppen = [];
     [ObservableProperty] private string _ergebnisname = "";
     [ObservableProperty] private string _ergebnis = "";
@@ -55,7 +56,15 @@ public sealed partial class SteuernSeite(IAuswertungen auswertungen, IAnlagen an
         Rechnen();
     }
 
-    partial void OnAnsichtChanged(Auswahl<Steueransicht>? value) => Rechnen();
+    partial void OnAnsichtChanged(Auswahl<Steueransicht>? value)
+    {
+        if (_laedt) return;
+        _laedt = true;
+        ZeitraeumeBilden();
+        _laedt = false;
+        Rechnen();
+    }
+
     partial void OnZeitraumChanged(Auswahl<Steuerzeitraum>? value) => Rechnen();
 
     partial void OnJahrChanged(int value)
@@ -76,9 +85,12 @@ public sealed partial class SteuernSeite(IAuswertungen auswertungen, IAnlagen an
 
     private void ZeitraeumeBilden()
     {
-        var art = Steuerstatus.Am(buchen.Stammdaten.Steuerstatus(), new(Jahr, 12, 31))?.Voranmeldung ?? Voranmeldung.Keine;
+        var meldung = Ansicht?.Wert == Steueransicht.Zusammenfassend;
+        // Lieferungen meldet man je nach Höhe monatlich oder vierteljährlich, deshalb steht hier beides zur Wahl.
+        var art = meldung ? Voranmeldung.Vierteljaehrlich : Steuerstatus.Am(buchen.Stammdaten.Steuerstatus(), new(Jahr, 12, 31))?.Voranmeldung ?? Voranmeldung.Keine;
         var anzahl = art switch { Voranmeldung.Monatlich => 12, Voranmeldung.Vierteljaehrlich => 4, _ => 0 };
-        Steuerzeitraum[] alle = [.. Enumerable.Range(1, anzahl).Select(n => new Steuerzeitraum(Jahr, art, n)), new(Jahr, Voranmeldung.Keine, 0)];
+        Steuerzeitraum[] monate = meldung ? [.. Enumerable.Range(1, 12).Select(n => new Steuerzeitraum(Jahr, Voranmeldung.Monatlich, n))] : [];
+        Steuerzeitraum[] alle = [.. Enumerable.Range(1, anzahl).Select(n => new Steuerzeitraum(Jahr, art, n)), .. monate, new(Jahr, Voranmeldung.Keine, 0)];
         Zeitraeume = [.. alle.Select(z => new Auswahl<Steuerzeitraum>(z, z.Name))];
         var bisher = Zeitraum?.Wert;
         // Meistens geht es um den zuletzt abgelaufenen Zeitraum.
@@ -90,7 +102,9 @@ public sealed partial class SteuernSeite(IAuswertungen auswertungen, IAnlagen an
     {
         if (_laedt || Ansicht is null || Zeitraum is null) return;
         IstUmsatzsteuer = Ansicht.Wert == Steueransicht.Umsatzsteuer;
+        MitZeitraum = Ansicht.Wert != Steueransicht.Eur;
         if (IstUmsatzsteuer) UmsatzsteuerZeigen(auswertungen.Umsatzsteuer(Zeitraum.Wert));
+        else if (Ansicht.Wert == Steueransicht.Zusammenfassend) MeldungZeigen(auswertungen.Zusammenfassend(Zeitraum.Wert));
         else EurZeigen(auswertungen.Eur(Jahr));
         var klein = buchen.IstKleinunternehmer(Jahr == buchen.Heute.Year ? buchen.Heute : new(Jahr, 12, 31));
         var grenze = klein ? auswertungen.Kleinunternehmergrenze(Jahr) : null;
@@ -127,6 +141,16 @@ public sealed partial class SteuernSeite(IAuswertungen auswertungen, IAnlagen an
         Hinweise = [.. u.Hinweise, u.Zeitraum.Art == Voranmeldung.Keine ? "Die Umsatzsteuererklärung für das Jahr ist ein eigenes Formular. Ihre Zeilen sind nicht hinterlegt." : stelle.Length > 0 ? $"Kennzahlen und Zeilen gelten für die Voranmeldung {u.Zeitraum.Jahr}." : $"Für {u.Zeitraum.Jahr} sind keine Kennzahlen hinterlegt."];
     }
 
+    private void MeldungZeigen(ZusammenfassendeMeldung m)
+    {
+        Gruppen = [.. m.Zeilen.GroupBy(z => z.Leistung).Select(g => new Steuergruppenliste(g.Key ? "Sonstige Leistungen (Kennzeichen S)" : "Lieferungen (Kennzeichen L)",
+            [.. g.Select(z => new Steuerzeile(z.UstId.Length > 0 ? z.UstId : "USt-IdNr. fehlt", z.Name, $"{z.Betrag.Euro.ToString("N0", Anzeige.Deutsch)} €", "",
+                () => new Herkunft(buchen, rechnungen, anlagen, z.Name, [.. z.Posten.Select(p => new Herkunftszeile(p.Text, Anzeige.Datum(p.Tag), Anzeige.Euro(p.Grundlage), p.BuchungId, p.RechnungId))])))]))];
+        (Ergebnisname, Ergebnis) = ("Zu melden", $"{new Geldbetrag(m.Zeilen.Sum(z => z.Betrag.Cent)).Euro.ToString("N0", Anzeige.Deutsch)} €");
+        Ergebniszusatz = m.Zeilen.Count == 0 ? "In diesem Zeitraum gibt es nichts zu melden." : $"An das Bundeszentralamt für Steuern bis {Anzeige.Datum(ZusammenfassendeMeldung.Faellig(m.Zeitraum))}. Feiertage sind nicht berücksichtigt.";
+        Hinweise = m.Hinweise;
+    }
+
     internal static string Grenztext(Kleinunternehmergrenze g) => g switch
     {
         { SofortUeberschritten: true } => "Die Grenze von 100.000 € ist überschritten. Ab dem Umsatz, der sie überschritten hat, gilt die Regelbesteuerung (§ 19 Abs. 1 UStG). Trage den neuen Steuerstatus in den Stammdaten ein.",
@@ -138,10 +162,12 @@ public sealed partial class SteuernSeite(IAuswertungen auswertungen, IAnlagen an
 
     [RelayCommand] private void Oeffnen(Steuerzeile zeile) => Unterseite = zeile.Herkunft();
 
+    [RelayCommand] private void Datev() => Unterseite = new DatevExportieren(datev, buchen, Jahr);
+
     [RelayCommand]
     private Task CsvSpeichern() => Ausfuehren(async () =>
     {
-        var (name, inhalt) = IstUmsatzsteuer ? ($"Umsatzsteuer {Zeitraum!.Name}", auswertungen.AlsCsv(auswertungen.Umsatzsteuer(Zeitraum.Wert))) : ($"EÜR {Jahr}", auswertungen.AlsCsv(auswertungen.Eur(Jahr)));
+        var (name, inhalt) = Ansicht!.Wert == Steueransicht.Zusammenfassend ? ($"Zusammenfassende Meldung {Zeitraum!.Name}", auswertungen.AlsCsv(auswertungen.Zusammenfassend(Zeitraum.Wert))) : IstUmsatzsteuer ? ($"Umsatzsteuer {Zeitraum!.Name}", auswertungen.AlsCsv(auswertungen.Umsatzsteuer(Zeitraum.Wert))) : ($"EÜR {Jahr}", auswertungen.AlsCsv(auswertungen.Eur(Jahr)));
         await buchen.Fenster.DateiSpeichern("Als CSV speichern", name + ".csv", async ziel => await ziel.WriteAsync(inhalt));
     });
 }

@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Verfahrensdokumentation {{Name}}</title>
+<style>
+body { font-family: Calibri, Arial, sans-serif; line-height: 1.5; max-width: 46rem; margin: 2rem auto; padding: 0 1rem; }
+h1 { font-size: 1.7rem; } h2 { font-size: 1.25rem; margin-top: 2rem; } h3 { font-size: 1.05rem; }
+table { border-collapse: collapse; width: 100%; } td, th { border: 1px solid #999; padding: .4rem .6rem; text-align: left; vertical-align: top; }
+</style>
+</head>
+<body>
+<h1>Verfahrensdokumentation zur Buchführung</h1>
+<table>
+<tr><th>Unternehmen</th><td>{{Name}}</td></tr>
+<tr><th>Inhaber</th><td>{{Inhaber}}</td></tr>
+<tr><th>Anschrift</th><td>{{Anschrift}}</td></tr>
+<tr><th>Steuernummer oder USt-IdNr.</th><td>{{Steuernummer}}</td></tr>
+<tr><th>Besteuerung</th><td>{{Besteuerung}}</td></tr>
+<tr><th>Gewinnermittlung</th><td>Einnahmenüberschussrechnung nach § 4 Abs. 3 EStG</td></tr>
+<tr><th>Gültig ab</th><td>{{Stand}}</td></tr>
+</table>
+<p><em>Diese Vorlage beschreibt, wie OwnLedger arbeitet. Wie du arbeitest, musst du selbst ergänzen: überall, wo eckige Klammern stehen, und wo dein Ablauf vom Text abweicht. Lösche danach diesen Absatz. Die Vorlage ist nicht rechtlich geprüft.</em></p>
+
+<h2>1. Allgemeine Beschreibung</h2>
+<h3>1.1 Tätigkeit</h3>
+<p>[Kurz beschreiben: Was macht das Unternehmen, seit wann, mit wem? Wie viele Rechnungen und Belege fallen ungefähr im Monat an?]</p>
+<h3>1.2 Zuständigkeit</h3>
+<p>Die Buchführung erledigt {{Inhaber}}. [Weitere Beteiligte und ihre Aufgaben, zum Beispiel eine Steuerkanzlei, ergänzen.]</p>
+<h3>1.3 Eingesetzte Programme und Konten</h3>
+<table>
+<tr><th>Zweck</th><th>Programm oder Anbieter</th></tr>
+<tr><td>Buchführung, Rechnungen, Belegarchiv</td><td>OwnLedger</td></tr>
+<tr><td>Geldkonten</td><td>{{Geldkonten}}</td></tr>
+<tr><td>Steuererklärungen und Voranmeldungen</td><td>ELSTER, Eingabe von Hand anhand der Auswertungen aus OwnLedger [oder: Steuerkanzlei]</td></tr>
+<tr><td>E-Mail</td><td>[Anbieter]</td></tr>
+<tr><td>Weitere, zum Beispiel Shop oder Kassensystem</td><td>[ergänzen oder Zeile löschen]</td></tr>
+</table>
+
+<h2>2. Ablauf im Alltag</h2>
+<h3>2.1 Eingangsrechnungen und andere Ausgabenbelege</h3>
+<ol>
+<li>Elektronische Belege kommen per [E-Mail, Kundenportal, …] und werden in OwnLedger aufgenommen, in der Regel [am selben Tag, wöchentlich].</li>
+<li>Papierbelege werden fotografiert oder eingescannt und in OwnLedger aufgenommen. Dabei wird geprüft, ob das Bild vollständig und lesbar ist. Die Papierbelege werden danach [aufbewahrt in …, vernichtet nach …].</li>
+<li>Jeder Beleg wird sachlich und rechnerisch geprüft: Leistung erhalten, Betrag und Steuer richtig, Pflichtangaben vorhanden.</li>
+<li>Der Beleg wird der Buchung zugeordnet. Gebucht wird die Zahlung mit Tag, Betrag, Kategorie und Steuer.</li>
+</ol>
+<p>Elektronische Rechnungen (XRechnung, ZUGFeRD) bleiben im empfangenen Format gespeichert. OwnLedger bewahrt jede Belegdatei unverändert auf.</p>
+<h3>2.2 Ausgangsrechnungen</h3>
+<ol>
+<li>Rechnungen werden in OwnLedger als Entwurf geschrieben und danach festgeschrieben. Erst dabei entsteht die Rechnungsnummer.</li>
+<li>Jedes Gerät hat einen eigenen Nummernkreis. Innerhalb eines Kreises sind die Nummern fortlaufend, jede wird nur einmal vergeben.</li>
+<li>Festgeschriebene Rechnungen lassen sich nicht ändern. Fehler werden durch Storno und neue Rechnung berichtigt.</li>
+<li>Der Versand geschieht per [E-Mail, Post, …].</li>
+</ol>
+<h3>2.3 Zahlungen</h3>
+<p>Kontoumsätze werden [wöchentlich, monatlich] aus dem Onlinebanking heruntergeladen, in OwnLedger eingelesen und mit Rechnungen und Buchungen abgeglichen. Der Saldo jedes Geldkontos wird [monatlich] mit dem Kontoauszug verglichen.</p>
+<h3>2.4 Barzahlungen</h3>
+<p>[Gibt es Bareinnahmen? Dann beschreiben, wie sie täglich und einzeln aufgezeichnet werden. OwnLedger ist kein Kassensystem. Sonst: „Es gibt keine Bareinnahmen.“]</p>
+<h3>2.5 Zeitgerechtes Erfassen</h3>
+<p>Unbare Vorgänge werden innerhalb von zehn Tagen erfasst oder der Beleg bis dahin geordnet abgelegt. Bareinnahmen und Barausgaben werden täglich festgehalten.</p>
+<h3>2.6 Steuern</h3>
+<p>Voranmeldungen und Erklärungen entstehen aus den Auswertungen in OwnLedger. Die Werte werden vor der Abgabe geprüft: [Was wird geprüft?]. Nach der Abgabe werden Protokoll und Bescheid [Ablageort] aufbewahrt.</p>
+
+<h2>3. Technik</h2>
+<h3>3.1 Datenhaltung</h3>
+<p>OwnLedger speichert alle Daten verschlüsselt auf dem Gerät. Belege liegen einzeln verschlüsselt daneben. Eine Verbindung zum Internet ist nicht nötig, die Entwickler von OwnLedger erhalten keine Daten.</p>
+<p>Verwendete Geräte: [Windows-PC, Smartphone, …]. Abgleich zwischen Geräten: [über Ordner in …, keiner].</p>
+<h3>3.2 Unveränderbarkeit</h3>
+<ul>
+<li>Festgeschriebene Buchungen und Rechnungen lassen sich im Programm weder ändern noch löschen, nur stornieren. Das setzt die Datenbank selbst durch.</li>
+<li>Jede Änderung steht mit Zeit und Gerät im Änderungsprotokoll. Jeder Eintrag enthält eine Prüfsumme, die den vorigen Eintrag einschließt. So fällt eine nachträgliche Änderung bei der Funktion „Daten prüfen“ auf.</li>
+<li>Zu jedem Beleg ist eine Prüfsumme gespeichert.</li>
+<li>Buchungen werden festgeschrieben: [spätestens mit der Voranmeldung, monatlich, …].</li>
+</ul>
+<p>Grenze des Verfahrens: Wer Gerät und Passwort besitzt, kann eine ältere Sicherung einspielen. Das Änderungsprotokoll endet dann beim Stand dieser Sicherung. Wird eine Sicherung eingespielt, wird das hier festgehalten: [Ort der Notiz].</p>
+<h3>3.3 Zugriffsschutz</h3>
+<p>Der Zugang ist durch ein Passwort geschützt, das nur {{Inhaber}} kennt. Der Wiederherstellungsschlüssel liegt getrennt vom Gerät: [Ort, ohne den Schlüssel selbst zu nennen]. Das Gerät selbst ist durch [PIN, Kennwort, Biometrie] geschützt.</p>
+
+<h2>4. Betrieb und Sicherung</h2>
+<ul>
+<li>OwnLedger legt täglich eine Sicherung auf dem Gerät an.</li>
+<li>Zusätzlich wird [wöchentlich, monatlich] eine verschlüsselte Exportdatei an einem anderen Ort gespeichert: [Ort].</li>
+<li>Ob sich eine Sicherung öffnen lässt, wird [jährlich] geprüft.</li>
+<li>Neue Programmversionen werden installiert, sobald sie verfügbar sind. Vorher wird eine Exportdatei gespeichert.</li>
+<li>Bei Ausfall des Geräts wird OwnLedger auf einem neuen Gerät installiert und die letzte Sicherung eingelesen.</li>
+</ul>
+
+<h2>5. Aufbewahrung und Prüfung</h2>
+<p>Bücher, Aufzeichnungen und Belege werden für die gesetzliche Frist nach § 147 AO aufbewahrt. Die Frist beginnt mit dem Ende des Kalenderjahres. Daten in OwnLedger werden bis dahin nicht gelöscht.</p>
+<p>Für eine Prüfung liefert der Vollexport alle Tabellen als CSV, die Beschreibungsdatei <code>index.xml</code> für Prüfprogramme, alle Belege im Original und das Änderungsprotokoll. Auf Wunsch kann die Prüferin oder der Prüfer die Daten auch direkt im Programm ansehen.</p>
+
+<h2>6. Kontrollen</h2>
+<table>
+<tr><th>Kontrolle</th><th>Wie oft</th><th>Wer</th></tr>
+<tr><td>Kontostände mit Kontoauszügen vergleichen</td><td>[monatlich]</td><td>[Name]</td></tr>
+<tr><td>Buchungen ohne Beleg und Belege ohne Buchung durchsehen</td><td>[monatlich]</td><td>[Name]</td></tr>
+<tr><td>Offene Rechnungen prüfen</td><td>[monatlich]</td><td>[Name]</td></tr>
+<tr><td>Funktion „Daten prüfen“ ausführen</td><td>[jährlich]</td><td>[Name]</td></tr>
+</table>
+
+<h2>7. Änderungen an diesem Dokument</h2>
+<p>Ältere Fassungen werden so lange aufbewahrt wie die Unterlagen, für die sie galten.</p>
+<table>
+<tr><th>Ab</th><th>Änderung</th><th>Unterschrift</th></tr>
+<tr><td>{{Stand}}</td><td>Erste Fassung</td><td></td></tr>
+</table>
+</body>
+</html>

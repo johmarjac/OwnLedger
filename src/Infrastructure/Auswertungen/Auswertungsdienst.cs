@@ -2,6 +2,7 @@ using OwnLedger.Application.Auswertungen;
 using OwnLedger.Application.Buchen;
 using OwnLedger.Application.Rechnungen;
 using OwnLedger.Application.Stammdaten;
+using OwnLedger.Domain.Stammdaten;
 using OwnLedger.Domain.Steuern;
 using OwnLedger.Infrastructure.Daten;
 
@@ -34,8 +35,22 @@ public sealed class Auswertungsdienst(Datenbank datenbank, IBuchungen buchungen,
             stammdaten.Kategorien(), stammdaten.Steuerstatus());
     }
 
+    public ZusammenfassendeMeldung Zusammenfassend(Steuerzeitraum zeitraum)
+    {
+        var kontakte = stammdaten.Kontakte().ToDictionary(k => k.Id);
+        var ausRechnung = rechnungen.Alle().Where(r => r.Rechnung.Fest).ToDictionary(r => r.Rechnung.Id, r => r.Rechnung.Empfaenger!);
+        var ausBuchung = buchungen.Alle().Where(b => b.KontaktId is not null).ToDictionary(b => b.Id, b => kontakte[b.KontaktId!.Value]);
+        (string, string) kunde(UstPosten p) =>
+            (p.RechnungId is { } r ? ausRechnung.GetValueOrDefault(r) : p.BuchungId is { } b ? ausBuchung.GetValueOrDefault(b) : null) is { } k ? (k.Name, k.UstId) : (p.Text, "");
+        var quartal = Steuerzeitraum.Fuer(zeitraum.Bis, Voranmeldung.Vierteljaehrlich);
+        var lieferungen = new List<Domain.Geldbetrag>();
+        for (var i = 0; i < 5; i++, quartal = quartal.Davor) lieferungen.Add(new(Umsatzsteuer(quartal).Posten.Where(p => p.Feld == UstFeld.LieferungEu).Sum(p => p.Grundlage.Cent)));
+        return ZusammenfassendeMeldung.Berechnen(Umsatzsteuer(zeitraum), kunde, lieferungen, stammdaten.Steuerstatus());
+    }
+
     public byte[] AlsCsv(Eur eur) => Vollexport.EurCsv(eur);
     public byte[] AlsCsv(Umsatzsteuer umsatzsteuer) => Vollexport.UmsatzsteuerCsv(umsatzsteuer);
+    public byte[] AlsCsv(ZusammenfassendeMeldung meldung) => Vollexport.MeldungCsv(meldung);
 
     public Kleinunternehmergrenze Kleinunternehmergrenze(int jahr) => Domain.Steuern.Kleinunternehmergrenze.Berechnen(jahr, buchungen.Alle(), stammdaten.Kategorien());
 }

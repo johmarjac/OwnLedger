@@ -28,6 +28,14 @@ Von Hand nötig sind:
 - **Umsatzsteuerzahlungen um den Jahreswechsel:** Die App weist darauf hin, das Steuerjahr stellst du in der Buchung ein.
 - **Umsatzsteuererklärung für das Jahr:** Die Summen stehen da, die Zeilen des Formulars nicht.
 
+### Zusammenfassende Meldung
+
+Wer an Unternehmen in anderen EU-Ländern liefert oder leistet, findet unter Steuern die Ansicht „Zusammenfassende Meldung (EU)“, je Kunde summiert. Dafür braucht der Kontakt eine USt-IdNr. Die Meldung gibst du selbst beim Bundeszentralamt für Steuern oder über ELSTER ab. Dreiecksgeschäfte und Konsignationslager kennt OwnLedger nicht.
+
+### Übergabe an eine Steuerkanzlei (DATEV)
+
+Unter Steuern „DATEV-Export für die Kanzlei“. Kontenrahmen, Berater- und Mandantennummer nennt dir die Kanzlei. Jede Kategorie hat ein vorgegebenes Konto, das du ändern kannst. Fehlt eines, sagt die App welches. Der Stapel enthält die Zahlungen des Zeitraums, ohne Belege und ohne Abschreibungen aus dem Anlagenverzeichnis. Hinweise über dem Knopf nennen, was die Kanzlei ergänzen muss. Probiert den ersten Import gemeinsam aus.
+
 ### Anlagen und Abschreibung
 
 Was mehr als 800 € netto kostet und länger als ein Jahr genutzt wird, buchst du mit der Kategorie „Anschaffung von Anlagegütern“. Danach erscheint es unter Anlagen, wo du Nutzungsdauer und Methode wählst. Die Abschreibung steht dann von allein in der EÜR. Beim Verkauf den Abgang eintragen, dann kommt der Restbuchwert dazu, und den Erlös als Einnahme buchen.
@@ -39,3 +47,7 @@ In den Einstellungen einen Ordner wählen, den Syncthing, eine Cloud oder ein Ne
 ## Sicherung
 
 Die App legt täglich eine Sicherung auf dem Gerät an. Gegen Verlust des Geräts hilft nur „Als Datei exportieren“ an einen anderen Ort. Der Vollexport ist für andere Programme gedacht und **nicht verschlüsselt**.
+
+## Betriebsprüfung
+
+Der Vollexport in den Einstellungen enthält alle Tabellen als CSV, die Belege im Original und eine `index.xml`, mit der Prüfprogramme der Finanzverwaltung die Tabellen einlesen. „Vorlage Verfahrensdokumentation“ speichert ein Dokument, das sich in jeder Textverarbeitung öffnen lässt. Was OwnLedger tut, steht schon darin. Deine eigenen Abläufe ergänzt du an den Stellen in eckigen Klammern.

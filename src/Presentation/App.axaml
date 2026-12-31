@@ -31,6 +31,7 @@
     <DataTemplate DataType="r:ZahlungErfassen"><r:ZahlungAnsicht /></DataTemplate>
     <DataTemplate DataType="r:RechnungseinstellungenBearbeiten"><r:RechnungseinstellungenAnsicht /></DataTemplate>
     <DataTemplate DataType="ste:SteuernSeite"><ste:SteuernAnsicht /></DataTemplate>
+    <DataTemplate DataType="ste:DatevExportieren"><ste:DatevAnsicht /></DataTemplate>
     <DataTemplate DataType="ste:Herkunft"><ste:HerkunftAnsicht /></DataTemplate>
     <DataTemplate DataType="ba:BankSeite"><ba:BankAnsicht /></DataTemplate>
     <DataTemplate DataType="ba:UmsaetzeZuordnen"><ba:UmsaetzeAnsicht /></DataTemplate>

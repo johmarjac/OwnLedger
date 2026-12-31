@@ -134,6 +134,11 @@ public partial class OberflaecheTests
         using var zip = new ZipArchive(new MemoryStream(auswahl.Gespeichert!.ToArray()));
         Assert.NotNull(zip.GetEntry("daten/alles.json"));
 
+        await Seite<EinstellungenSeite>(dienste).VerfahrensdokumentationCommand.ExecuteAsync(null);
+        var vorlage = Encoding.UTF8.GetString(auswahl.Gespeichert!.ToArray());
+        Assert.Contains("Testfirma", vorlage);
+        Assert.DoesNotContain("{{", vorlage);
+
         await Seite<EinstellungenSeite>(dienste).LizenzenCommand.ExecuteAsync(null);
         var lizenzen = Encoding.UTF8.GetString(auswahl.Gespeichert!.ToArray());
         Assert.All(["NSec.Cryptography", "Apache License", "SIL OPEN FONT LICENSE", "GNU GENERAL PUBLIC LICENSE"], t => Assert.Contains(t, lizenzen));
@@ -172,6 +177,8 @@ public partial class OberflaecheTests
         steuern.Ansicht = steuern.Ansichten[1];
         steuern.Zeitraum = steuern.Zeitraeume[^1];
         bild("ust");
+        steuern.DatevCommand.Execute(null);
+        bild("datev");
         steuern.OeffnenCommand.Execute(steuern.Gruppen[0].Zeilen[0]);
         bild("herkunft");
         d.Buchungen.Speichern(new Buchung(0, Buchungsart.Ausgabe, tag, "Kamera mit Objektiv", [new(kategorie("Anschaffung von Anlagegütern über 800 €"), null, new(428_400), Steuerfall.Steuerpflichtig, 19, new(68_400))], 1));
@@ -194,6 +201,90 @@ public partial class OberflaecheTests
         uebersicht.KachelnWaehlenCommand.Execute(null);
         bild("kacheln");
         fenster.Close();
+    }
+
+    [AvaloniaFact]
+    public async Task DatevStapelBuchtAufDieKontenDesRahmens()
+    {
+        var auswahl = new TestFenster();
+        using var dienste = await MitKunde(auswahl);
+        var d = dienste.GetRequiredService<Buchungsdienste>();
+        var tag = new DateOnly(d.Heute.Year, 1, 1);
+        long kategorie(string name) => d.Stammdaten.Kategorien().Single(k => k.Name == name).Id;
+        d.Buchungen.Speichern(new Buchung(0, Buchungsart.Einnahme, tag, "Website; „fertig“", [new(kategorie("Dienstleistungen"), null, new(119_000), Steuerfall.Steuerpflichtig, 19, new(19_000))], 1, KontaktId: 1, Belegnummer: "2026_0001/a"));
+        d.Buchungen.Speichern(new Buchung(0, Buchungsart.Ausgabe, tag, "Essen", [new(kategorie("Bewirtung von Geschäftspartnern"), null, new(11_900), Steuerfall.Steuerpflichtig, 19, new(1_900))], 1));
+        d.Buchungen.Speichern(new Buchung(0, Buchungsart.Ausgabe, tag, "Bußgeld", [new(kategorie("Bußgelder und nicht Abziehbares"), null, new(2_000), Steuerfall.Ohne, 0, default)], 1));
+
+        var seite = Seite<SteuernSeite>(dienste);
+        seite.DatevCommand.Execute(null);
+        var export = Assert.IsType<DatevExportieren>(seite.Unterseite);
+        Assert.False(export.Ungespeichert);
+        // Für ein Konto ohne Vorgabe entsteht keine unvollständige Datei.
+        await export.ExportierenCommand.ExecuteAsync(null);
+        Assert.Null(auswahl.Gespeichert);
+        Assert.Contains("Bußgelder", export.Hinweise[0]);
+
+        export.Rahmen = export.AlleRahmen[1];
+        (export.Berater, export.Mandant) = ("29098", "55003");
+        export.Kategorien.Single(k => k.Name.StartsWith("Bußgelder")).Konto = "6645";
+        Assert.True(export.Ungespeichert);
+        await export.ExportierenCommand.ExecuteAsync(null);
+        Assert.False(export.Ungespeichert);
+        Assert.StartsWith("EXTF_", auswahl.Name);
+
+        var zeilen = CodePagesEncodingProvider.Instance.GetEncoding(1252)!.GetString(auswahl.Gespeichert!.ToArray()).Split("\r\n");
+        var kopf = zeilen[0].Split(';');
+        Assert.Equal(31, kopf.Length);
+        Assert.Equal(["\"EXTF\"", "700", "21", "\"Buchungsstapel\"", "13"], kopf[..5]);
+        Assert.Equal(["29098", "55003", $"{d.Heute.Year}0101", "4", $"{d.Heute.Year}0101", $"{d.Heute.Year}1231"], kopf[10..16]);
+        Assert.Equal("\"04\"", kopf[26]);
+        Assert.Equal((125, "Festschreibung"), (zeilen[1].Split(';').Length, zeilen[1].Split(';')[113]));
+        Assert.StartsWith("1190,00;\"S\";\"EUR\";;;;1800;4400;;0101;\"20260001/a\";", zeilen[2]);
+        Assert.Contains("Website; „fertig“\"", zeilen[2]);
+        Assert.StartsWith("35,70;\"H\";\"EUR\";;;;1800;6644;\"9\";0101;", zeilen[3]);
+        Assert.StartsWith("83,30;\"H\";\"EUR\";;;;1800;6640;\"9\";0101;", zeilen[4]);
+        Assert.StartsWith("20,00;\"H\";\"EUR\";;;;1800;6645;;0101;", zeilen[5]);
+        Assert.Equal(["", 125], new object[] { zeilen[6], zeilen[4].Split(';').Length });
+    }
+
+    [AvaloniaFact]
+    public async Task ZusammenfassendeMeldungFasstJeKundeZusammen()
+    {
+        var auswahl = new TestFenster();
+        using var dienste = await MitKunde(auswahl);
+        var d = dienste.GetRequiredService<Buchungsdienste>();
+        var s = d.Stammdaten;
+        s.Speichern(s.Unternehmen() with { UstId = "DE123456788" });
+        var jahr = d.Heute.Year;
+        var paris = s.Speichern(new Kontakt(0, "Paris SARL", true, false, "", "Rue 1", "75001", "Paris", "FR", "FR 12 345678901"));
+        var (r, rd) = (dienste.GetRequiredService<IRechnungen>(), dienste.GetRequiredService<Rechnungsdienste>());
+        long rechnung(int monat, decimal preis, Steuerfall fall)
+        {
+            var leer = rd.Leer();
+            var id = r.Speichern(leer with { Datum = new(jahr, monat, 5), LeistungVon = new(jahr, monat, 5), Steuerfall = fall, KundeId = paris, Posten = [leer.Posten[0] with { Text = "x", Einzelpreis = preis }] });
+            r.Festschreiben(id);
+            return id;
+        }
+        rechnung(1, 100.40m, Steuerfall.LeistungEu);
+        rechnung(2, 100.40m, Steuerfall.LeistungEu);
+        rechnung(3, 60_000, Steuerfall.LieferungEu);
+        // Storno im nächsten Vierteljahr wirkt erst dort. Eine Einnahme ohne Rechnung zählt auch.
+        r.Stornieren(rechnung(3, 50, Steuerfall.LeistungEu), new(jahr, 4, 2));
+        var ohne = s.Kategorien().First(k => k.Richtung == Buchungsrichtung.Einnahme).Id;
+        d.Buchungen.Speichern(new Buchung(0, Buchungsart.Einnahme, new(jahr, 2, 1), "Ohne Kontakt", [new(ohne, null, new(1_000), Steuerfall.LeistungEu, 0, default)], 1));
+
+        var seite = Seite<SteuernSeite>(dienste);
+        seite.Ansicht = seite.Ansichten[2];
+        seite.Zeitraum = seite.Zeitraeume.Single(z => z.Name == $"1. Quartal {jahr}");
+        Assert.True(seite.MitZeitraum && !seite.IstUmsatzsteuer);
+        Assert.Equal([("USt-IdNr. fehlt", "10 €"), ("FR12345678901", "251 €"), ("FR12345678901", "60.000 €")], seite.Gruppen.SelectMany(g => g.Zeilen).Select(z => (z.Name, z.Betrag)));
+        Assert.Contains(seite.Hinweise, h => h.Contains("USt-IdNr."));
+        Assert.Contains(seite.Hinweise, h => h.Contains("50.000"));
+        await seite.CsvSpeichernCommand.ExecuteAsync(null);
+        Assert.Contains("FR;12345678901;251;S;Paris SARL", Encoding.UTF8.GetString(auswahl.Gespeichert!.ToArray()));
+        seite.Zeitraum = seite.Zeitraeume.Single(z => z.Wert == new Steuerzeitraum(jahr, Voranmeldung.Monatlich, 4));
+        Assert.Equal(("-50 €", new DateOnly(2026, 5, 25)), (seite.Ergebnis.Replace("\u2212", "-"), ZusammenfassendeMeldung.Faellig(new(2026, Voranmeldung.Monatlich, 4))));
+        Assert.Equal(new DateOnly(2026, 7, 27), ZusammenfassendeMeldung.Faellig(new(2026, Voranmeldung.Vierteljaehrlich, 2)));
     }
 
     [AvaloniaFact]

@@ -69,11 +69,9 @@ public sealed record Steuerzeitraum(int Jahr, Voranmeldung Art, int Nummer)
     /// Fällig am zehnten Tag nach Ablauf (§ 18 Abs. 1 UStG), mit Dauerfristverlängerung einen Monat später (§ 46 UStDV).
     /// Fällt das auf ein Wochenende, gilt der nächste Werktag (§ 108 Abs. 3 AO). Feiertage sind nicht berücksichtigt.
     /// </summary>
-    public DateOnly Faellig(bool dauerfrist)
-    {
-        var tag = new DateOnly(Bis.Year, Bis.Month, 1).AddMonths(dauerfrist ? 2 : 1).AddDays(9);
-        return tag.DayOfWeek switch { DayOfWeek.Saturday => tag.AddDays(2), DayOfWeek.Sunday => tag.AddDays(1), _ => tag };
-    }
+    public DateOnly Faellig(bool dauerfrist) => Werktag(new DateOnly(Bis.Year, Bis.Month, 1).AddMonths(dauerfrist ? 2 : 1).AddDays(9));
+
+    internal static DateOnly Werktag(DateOnly tag) => tag.DayOfWeek switch { DayOfWeek.Saturday => tag.AddDays(2), DayOfWeek.Sunday => tag.AddDays(1), _ => tag };
 
     public Steuerzeitraum Davor => Art == Voranmeldung.Keine ? this with { Jahr = Jahr - 1 } : Fuer(Von.AddDays(-1), Art);
 

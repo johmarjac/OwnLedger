@@ -6,7 +6,7 @@
         <ComboBox ItemsSource="{Binding Ansichten}" SelectedItem="{Binding Ansicht}" HorizontalAlignment="Stretch" AutomationProperties.Name="Auswertung" />
         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
           <ComboBox ItemsSource="{Binding Jahre}" SelectedItem="{Binding Jahr}" MinWidth="110" AutomationProperties.Name="Jahr" />
-          <ComboBox Grid.Column="1" ItemsSource="{Binding Zeitraeume}" SelectedItem="{Binding Zeitraum}" IsVisible="{Binding IstUmsatzsteuer}" HorizontalAlignment="Stretch" AutomationProperties.Name="Zeitraum" />
+          <ComboBox Grid.Column="1" ItemsSource="{Binding Zeitraeume}" SelectedItem="{Binding Zeitraum}" IsVisible="{Binding MitZeitraum}" HorizontalAlignment="Stretch" AutomationProperties.Name="Zeitraum" />
         </Grid>
       </StackPanel>
       <Border Classes="karte" ><StackPanel Spacing="4">
@@ -29,6 +29,6 @@
         </DataTemplate></ItemsControl.ItemTemplate>
       </ItemsControl>
       <ItemsControl ItemsSource="{Binding Hinweise}"><ItemsControl.ItemTemplate><DataTemplate><TextBlock Classes="hinweis klein" Text="{Binding}" Margin="4,0,4,8" /></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
-      <Button Content="Als CSV speichern" Command="{Binding CsvSpeichernCommand}" />
-      <TextBlock Classes="hinweis klein" Text="OwnLedger übermittelt nichts an das Finanzamt. Die Werte trägst du selbst in ELSTER ein. Die Steuerlogik ist noch nicht fachkundig geprüft." Margin="4,0" /></StackPanel></ScrollViewer>
+      <WrapPanel ItemSpacing="8" LineSpacing="8"><Button Content="Als CSV speichern" Command="{Binding CsvSpeichernCommand}" /><Button Content="DATEV-Export für die Kanzlei" Command="{Binding DatevCommand}" /></WrapPanel>
+      <TextBlock Classes="hinweis klein" Text="OwnLedger übermittelt nichts. Die Werte trägst du selbst in ELSTER ein. Die Steuerlogik ist noch nicht fachkundig geprüft." Margin="4,0" /></StackPanel></ScrollViewer>
 </UserControl>

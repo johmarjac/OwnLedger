@@ -1,0 +1,33 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:st="using:OwnLedger.Presentation.Steuern"
+             x:Class="OwnLedger.Presentation.Steuern.DatevAnsicht" x:DataType="st:DatevExportieren">
+  <ScrollViewer><StackPanel Classes="inhalt">
+    <Border Classes="karte"><StackPanel Spacing="4">
+      <TextBlock Classes="hinweis" Text="Ein Buchungsstapel für deine Steuerkanzlei. Sie liest ihn in ihr DATEV-Programm ein." />
+      <TextBlock Classes="feld" Text="Zeitraum" /><ComboBox ItemsSource="{Binding Zeitraeume}" SelectedItem="{Binding Zeitraum}" HorizontalAlignment="Stretch" AutomationProperties.Name="Zeitraum" />
+      <TextBlock Classes="feld" Text="Kontenrahmen" /><ComboBox ItemsSource="{Binding AlleRahmen}" SelectedItem="{Binding Rahmen}" HorizontalAlignment="Stretch" AutomationProperties.Name="Kontenrahmen" />
+      <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+        <StackPanel Spacing="4"><TextBlock Classes="feld" Text="Beraternummer" /><TextBox Text="{Binding Berater}" AutomationProperties.Name="Beraternummer" /></StackPanel>
+        <StackPanel Grid.Column="1" Spacing="4"><TextBlock Classes="feld" Text="Mandantennummer" /><TextBox Text="{Binding Mandant}" AutomationProperties.Name="Mandantennummer" /></StackPanel>
+      </Grid>
+      <TextBlock Classes="hinweis klein" Text="Kontenrahmen und Nummern nennt dir die Kanzlei. Ohne Nummern stehen 1001 und 1 in der Datei." />
+      <TextBlock Text="{Binding Umfang}" Margin="0,8,0,0" />
+      <ItemsControl ItemsSource="{Binding Hinweise}"><ItemsControl.ItemTemplate><DataTemplate><TextBlock Classes="hinweis klein" Text="{Binding}" Margin="0,2" /></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+      <Button Classes="accent breit" Content="Buchungsstapel speichern" Command="{Binding ExportierenCommand}" IsEnabled="{Binding !Beschaeftigt}" Margin="0,10,0,0" />
+    </StackPanel></Border>
+    <Border Classes="karte"><StackPanel Spacing="4">
+      <TextBlock Classes="titel" Text="Geldkonten" />
+      <ItemsControl ItemsSource="{Binding Geldkonten}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="st:Kontozeile">
+        <Grid ColumnDefinitions="*,96" ColumnSpacing="12" Margin="0,4"><TextBlock Text="{Binding Name}" TextWrapping="Wrap" VerticalAlignment="Center" /><TextBox Grid.Column="1" Classes="betrag" Text="{Binding Konto}" PlaceholderText="Konto" MaxLength="4" AutomationProperties.Name="{Binding Name}" /></Grid>
+      </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+    </StackPanel></Border>
+    <Border Classes="karte"><StackPanel Spacing="4">
+      <TextBlock Classes="titel" Text="Kategorien" /><TextBlock Classes="hinweis klein" Text="Die Vorgaben passen für die meisten Fälle. Bei Einnahmen richtet sich das Konto nach dem Steuerfall der Buchung, solange du hier nichts änderst." />
+      <ItemsControl ItemsSource="{Binding Kategorien}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="st:Kontozeile">
+        <Grid ColumnDefinitions="*,96" ColumnSpacing="12" Margin="0,4"><TextBlock Text="{Binding Name}" TextWrapping="Wrap" VerticalAlignment="Center" /><TextBox Grid.Column="1" Classes="betrag" Text="{Binding Konto}" PlaceholderText="Konto" MaxLength="4" AutomationProperties.Name="{Binding Name}" /></Grid>
+      </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+    </StackPanel></Border>
+    <Button Content="Konten speichern" Command="{Binding SpeichernCommand}" />
+    <TextBlock Classes="hinweis klein" Text="Die Datei ist nicht verschlüsselt. Belege und Anlagenverzeichnis sind nicht enthalten. Sprich den ersten Import mit der Kanzlei ab, denn OwnLedger ist nicht von DATEV geprüft." Margin="4,0" />
+  </StackPanel></ScrollViewer>
+</UserControl>

@@ -25,9 +25,10 @@ public partial class OberflaecheTests
     {
         public List<GewaehlteDatei> Dateien { get; } = [];
         public MemoryStream? Gespeichert { get; private set; }
+        public string? Name { get; private set; }
         public Task<IReadOnlyList<GewaehlteDatei>> DateienOeffnen(string titel, bool mehrere, params string[] endungen) => Task.FromResult<IReadOnlyList<GewaehlteDatei>>([.. Dateien]);
         public Task<Stream?> DateiOeffnen(string titel, params string[] endungen) => Task.FromResult<Stream?>(null);
-        public async Task<bool> DateiSpeichern(string titel, string vorschlag, Func<Stream, Task> schreiben) { await schreiben(Gespeichert = new()); return true; }
+        public async Task<bool> DateiSpeichern(string titel, string vorschlag, Func<Stream, Task> schreiben) { Name = vorschlag; await schreiben(Gespeichert = new()); return true; }
         public Task<string?> OrdnerWaehlen(string titel) => Task.FromResult<string?>(null);
         public Task Kopieren(string text) => Task.CompletedTask;
     }

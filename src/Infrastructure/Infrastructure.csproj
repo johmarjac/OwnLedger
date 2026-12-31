@@ -9,7 +9,7 @@
     <ProjectReference Include="../Application/Application.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <EmbeddedResource Include="Schriften/*.ttf;Schriften/*.icc" LogicalName="%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Schriften/*.ttf;Schriften/*.icc;Vorlagen/*" LogicalName="%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup><InternalsVisibleTo Include="OwnLedger.Infrastructure.Tests" /><InternalsVisibleTo Include="OwnLedger.Storage.Tests" /><InternalsVisibleTo Include="OwnLedger.Presentation.Tests" /></ItemGroup>
 </Project>

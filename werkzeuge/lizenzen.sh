@@ -28,6 +28,7 @@ for name, pfad in sorted(pakete.items(), key=lambda x: x[0].lower()):
 P
   echo "Schrift Inter 4.1: SIL Open Font License 1.1"
   echo "Farbprofil sRGB2014: International Color Consortium"
+  echo "gdpdu-01-09-2004.dtd: Beschreibungsstandard für die Datenträgerüberlassung, vom Bundesfinanzministerium empfohlen, unverändert beigelegt"
   text() { printf '\n\n%s\n%s\n\n' "======== $1" "========"; tr -d '\r' < "$2" | sed 's/^\xef\xbb\xbf//'; }
   neu() { ls -d "$cache/$1"/*/ | sort -V | tail -1; }
   text "MIT-Lizenz (NSec und alle oben mit MIT genannten Pakete, mit dem dort genannten Rechteinhaber)" "$(neu nsec.cryptography)LICENSE"

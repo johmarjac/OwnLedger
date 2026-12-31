@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using System.Text;
 using System.Text.Json;
+using System.Xml;
 using OwnLedger.Application;
 using OwnLedger.Application.Bank;
 using OwnLedger.Domain;
@@ -161,6 +162,11 @@ public class BankTests
     [InlineData("irgendwas", "12", false)]
     public void RechnungsnummernWerdenGanzVerglichen(string zweck, string nummer, bool erwartet) => Assert.Equal(erwartet, Bankimport.EnthaeltNummer(zweck, nummer));
 
+    private sealed class AusZip(ZipArchive zip) : XmlResolver
+    {
+        public override object GetEntity(Uri uri, string? rolle, Type? typ) => zip.GetEntry(Path.GetFileName(uri.LocalPath))!.Open();
+    }
+
     [Fact]
     public void VollexportEnthaeltAllesLesbarUndPruefbar()
     {
@@ -184,6 +190,17 @@ public class BankTests
         Assert.Contains("Gewinn;-11,90", Encoding.UTF8.GetString(lies(zip.GetEntry("auswertungen/2026-EUER.csv")!)));
         foreach (var tabelle in t.Datenbank.Lesen(a => a.Liste("SELECT name FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%'", r => r.GetString(0))))
             Assert.NotNull(zip.GetEntry($"daten/{tabelle}.csv"));
+        // Der Index muss der mitgelieferten DTD genügen und jede Tabelle mit ihren Spalten nennen.
+        var regeln = new XmlReaderSettings { DtdProcessing = DtdProcessing.Parse, ValidationType = ValidationType.DTD, XmlResolver = new AusZip(zip) };
+        var index = new XmlDocument { XmlResolver = null };
+        using (var leser = XmlReader.Create(new MemoryStream(lies(zip.GetEntry("index.xml")!)), regeln, "zip:///index.xml")) index.Load(leser);
+        foreach (XmlElement tabelle in index.GetElementsByTagName("Table"))
+        {
+            var kopf = Encoding.UTF8.GetString(lies(zip.GetEntry(tabelle["URL"]!.InnerText)!)).TrimStart('\uFEFF').Split("\r\n")[0].Split(';');
+            Assert.Equal(kopf, tabelle["VariableLength"]!.ChildNodes.OfType<XmlElement>().Where(e => e.Name is "VariablePrimaryKey" or "VariableColumn").Select(e => e["Name"]!.InnerText));
+        }
+        Assert.Equal(zip.Entries.Count(e => e.FullName.StartsWith("daten/", StringComparison.Ordinal)) - 1, index.GetElementsByTagName("Table").Count);
+
         var summen = Encoding.UTF8.GetString(lies(zip.GetEntry("pruefsummen.sha256")!)).Split('\n', StringSplitOptions.RemoveEmptyEntries);
         Assert.Equal(zip.Entries.Count - 1, summen.Length);
         Assert.All(summen, z => Assert.Equal(z[..64], Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(lies(zip.GetEntry(z[66..])!)))));

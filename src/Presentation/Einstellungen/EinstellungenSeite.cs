@@ -166,6 +166,14 @@ public sealed partial class EinstellungenSeite(
     });
 
     [RelayCommand]
+    private Task Verfahrensdokumentation() => Ausfuehren(async () =>
+    {
+        var inhalt = vollexport.Verfahrensdokumentation();
+        if (await fenster.DateiSpeichern("Vorlage speichern", "Verfahrensdokumentation.html", async ziel => await ziel.WriteAsync(inhalt)))
+            Dialoge.Melden("Vorlage gespeichert. Ergänze die Stellen in eckigen Klammern.");
+    });
+
+    [RelayCommand]
     private Task Lizenzen() => Ausfuehren(async () =>
         await fenster.DateiSpeichern("Lizenzen speichern", "OwnLedger-Lizenzen.txt", async ziel =>
         {

@@ -127,7 +127,7 @@
   <Style Selector=":is(UserControl):not(.schmal) Button.nurSchmal"><Setter Property="IsVisible" Value="False" /></Style>
   <Style Selector=":is(UserControl).schmal ListBox.nav"><Setter Property="Padding" Value="2,0" /></Style>
   <Style Selector=":is(UserControl).schmal ListBox.nav ListBoxItem">
-    <Setter Property="FontSize" Value="12" /><Setter Property="Padding" Value="0,6" /><Setter Property="Margin" Value="2,4" /><Setter Property="MinHeight" Value="54" /><Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="FontSize" Value="11.5" /><Setter Property="Padding" Value="0,6" /><Setter Property="Margin" Value="1,4" /><Setter Property="MinHeight" Value="54" /><Setter Property="HorizontalContentAlignment" Value="Center" />
   </Style>
   <Style Selector=":is(UserControl).schmal ListBox.nav StackPanel.nav"><Setter Property="Orientation" Value="Vertical" /><Setter Property="Spacing" Value="3" /></Style>
   <!-- Bei offener Bildschirmtastatur zählt der Platz für das Formular. -->

@@ -33,6 +33,7 @@ public static class Dienste
         dienste.AddSingleton<IAnlagen, Anlagenverwaltung>();
         dienste.AddSingleton<IAuswertungen, Auswertungsdienst>();
         dienste.AddSingleton<IVollexport, Vollexport>();
+        dienste.AddSingleton<IDatev, Datev>();
         return dienste;
     }
 }
