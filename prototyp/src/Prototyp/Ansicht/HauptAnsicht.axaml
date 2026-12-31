@@ -1,0 +1,147 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:a="using:Prototyp.Ansicht" xmlns:d="using:Prototyp.Dienste"
+             x:Class="Prototyp.Ansicht.HauptAnsicht" x:DataType="a:HauptModell" Background="{DynamicResource Grund}">
+  <DockPanel>
+    <Border DockPanel.Dock="Top" Padding="16,8" IsVisible="{Binding Meldung, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+      <TextBlock Text="{Binding Meldung}" TextWrapping="Wrap" FontWeight="SemiBold" />
+    </Border>
+    <TabControl Name="Reiter">
+      <TabItem>
+        <TabItem.Header><StackPanel Classes="nav"><PathIcon Data="M12 17a2 2 0 0 0 0-4 2 2 0 0 0 0 4z M18 8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2h1V6a5 5 0 0 1 10 0v2z M12 3a3 3 0 0 0-3 3v2h6V6a3 3 0 0 0-3-3z" /><TextBlock Text="Tresor" /></StackPanel></TabItem.Header>
+        <ScrollViewer>
+          <StackPanel Spacing="14" Margin="8,12" MaxWidth="620">
+            <TextBlock Classes="seite" Text="Tresor" />
+            <Border Classes="karte"><StackPanel Spacing="12">
+            <TextBlock Classes="titel" Text="Verschlüsselte Datenbank" />
+            <TextBlock Classes="hinweis" Text="Nur Testdaten verwenden. „Neu anlegen“ ersetzt den vorhandenen Testtresor durch 5.000 erfundene Buchungen." />
+            <TextBox Text="{Binding Passwort}" PasswordChar="•" PlaceholderText="Testpasswort" TextInputOptions.ContentType="Password" />
+            <WrapPanel ItemSpacing="8" LineSpacing="8">
+              <Button Content="Neu anlegen" Classes="accent" Command="{Binding TresorAnlegenCommand}" />
+              <Button Content="Öffnen" Command="{Binding TresorOeffnenCommand}" />
+              <Button Content="Sperren" Command="{Binding SperrenCommand}" IsEnabled="{Binding Offen}" />
+            </WrapPanel>
+            </StackPanel></Border>
+            <Border Classes="karte"><StackPanel Spacing="12">
+            <TextBlock Classes="titel" Text="Biometrie" />
+            <TextBlock Classes="hinweis" Text="Erst einrichten, dann sperren und biometrisch öffnen." />
+            <WrapPanel ItemSpacing="8" LineSpacing="8">
+              <Button Content="Einrichten" Command="{Binding BiometrieEinrichtenCommand}" />
+              <Button Content="Biometrisch öffnen" Command="{Binding BiometrieOeffnenCommand}" />
+            </WrapPanel>
+            </StackPanel></Border>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+      <TabItem>
+        <TabItem.Header><StackPanel Classes="nav"><PathIcon Data="M3 5h18v2H3z M3 11h18v2H3z M3 17h18v2H3z" /><TextBlock Text="Buchungen" /></StackPanel></TabItem.Header>
+        <DockPanel Margin="8,12">
+          <TextBlock DockPanel.Dock="Top" Classes="seite" Text="Buchungen" />
+          <TextBox DockPanel.Dock="Top" Text="{Binding Suche}" PlaceholderText="Suchen" />
+          <DockPanel DockPanel.Dock="Top" Margin="0,8">
+            <Button DockPanel.Dock="Right" Content="Scrollen messen" Click="ScrollenMessen" />
+            <CheckBox DockPanel.Dock="Right" Name="AlsTabelle" Content="Tabelle" Margin="8,0" IsCheckedChanged="DarstellungGewechselt" />
+            <TextBlock Text="{Binding Anzahl}" VerticalAlignment="Center" TextWrapping="Wrap" />
+          </DockPanel>
+          <Border Classes="karte" Padding="4" ClipToBounds="True"><Panel>
+            <DataGrid Name="Tabelle" ItemsSource="{Binding Buchungen}" IsReadOnly="True" CanUserResizeColumns="True" CanUserSortColumns="True" GridLinesVisibility="Horizontal">
+              <DataGrid.Columns>
+                <DataGridTextColumn Header="Datum" Binding="{Binding DatumText}" SortMemberPath="Datum" x:DataType="d:Buchung" Width="120" />
+                <DataGridTextColumn Header="Beschreibung" Binding="{Binding Beschreibung}" x:DataType="d:Buchung" Width="*" />
+                <DataGridTextColumn Header="Kategorie" Binding="{Binding Kategorie}" x:DataType="d:Buchung" Width="160" />
+                <DataGridTemplateColumn Header="Betrag" SortMemberPath="Cent" Width="140">
+                  <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate x:DataType="d:Buchung">
+                      <TextBlock Classes="betrag" Classes.minus="{Binding IstAusgabe}" Text="{Binding Betrag}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0" />
+                    </DataTemplate>
+                  </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+              </DataGrid.Columns>
+            </DataGrid>
+            <ListBox Name="Liste" ItemsSource="{Binding Buchungen}">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="d:Buchung">
+                  <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+                    <TextBlock Text="{Binding Beschreibung}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Column="1" Classes="betrag" Classes.minus="{Binding IstAusgabe}" Text="{Binding Betrag}" HorizontalAlignment="Right" />
+                    <TextBlock Grid.Row="1" Text="{Binding Kategorie}" Classes="hinweis" />
+                    <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding DatumText}" Classes="hinweis" HorizontalAlignment="Right" />
+                  </Grid>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </Panel></Border>
+        </DockPanel>
+      </TabItem>
+      <TabItem>
+        <TabItem.Header><StackPanel Classes="nav"><PathIcon Data="M11 4h2v7h7v2h-7v7h-2v-7H4v-2h7z" /><TextBlock Text="Erfassen" /></StackPanel></TabItem.Header>
+        <ScrollViewer>
+          <StackPanel Spacing="14" Margin="8,12" MaxWidth="620">
+            <TextBlock Classes="seite" Text="Neue Buchung" />
+            <Border Classes="karte"><StackPanel Spacing="6">
+            <TextBlock Classes="feld" Text="Datum" />
+            <CalendarDatePicker SelectedDate="{Binding Datum}" HorizontalAlignment="Stretch" />
+            <TextBlock Classes="feld" Text="Betrag in Euro" />
+            <TextBox Name="BetragFeld" Text="{Binding Betrag}" PlaceholderText="0,00" TextInputOptions.ContentType="Number" />
+            <TextBlock Classes="feld" Text="Beschreibung" />
+            <TextBox Text="{Binding Beschreibung}" />
+            <TextBlock Classes="feld" Text="Kategorie" />
+            <ComboBox ItemsSource="{Binding Kategorien}" SelectedItem="{Binding Kategorie}" HorizontalAlignment="Stretch" />
+            <TextBlock Classes="feld" Text="Notizen (nur Eingabetest, wird nicht gespeichert)" TextWrapping="Wrap" />
+            <TextBox Text="{Binding Notizen}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="120" />
+            <Button Content="Speichern" Classes="accent" Command="{Binding SpeichernCommand}" Margin="0,8,0,0" />
+            <TextBlock Classes="hinweis" Text="Speichern geht nur bei offenem Tresor." IsVisible="{Binding !Offen}" />
+            </StackPanel></Border>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+      <TabItem>
+        <TabItem.Header><StackPanel Classes="nav"><PathIcon Data="M7 1h10a2 2 0 0 1 2 2v18a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2z M7 4v14h10V4z" /><TextBlock Text="Gerät" /></StackPanel></TabItem.Header>
+        <ScrollViewer>
+          <StackPanel Spacing="14" Margin="8,12" MaxWidth="620">
+            <TextBlock Classes="seite" Text="Gerät und Darstellung" />
+            <Border Classes="karte"><StackPanel Spacing="12">
+            <TextBlock Classes="titel" Text="Design" />
+            <ComboBox ItemsSource="{Binding Designs}" SelectedItem="{Binding Design}" HorizontalAlignment="Stretch" />
+            </StackPanel></Border>
+            <Border Classes="karte"><StackPanel Spacing="12">
+            <TextBlock Classes="titel" Text="Beleg" />
+            <WrapPanel ItemSpacing="8" LineSpacing="8">
+              <Button Content="Foto aufnehmen" Command="{Binding FotoAufnehmenCommand}" IsVisible="{Binding HatKamera}" />
+              <Button Content="Bild wählen" Click="BildWaehlen" />
+            </WrapPanel>
+            <Image Source="{Binding Foto}" MaxHeight="260" HorizontalAlignment="Left" />
+            </StackPanel></Border>
+            <Border Classes="karte"><StackPanel Spacing="12">
+            <TextBlock Classes="titel" Text="Ordnerzugriff" />
+            <TextBlock Classes="hinweis" Text="Legt im gewählten Ordner kurz eine Testdatei an und löscht sie wieder. Danach die App neu starten und den Zugriff erneut prüfen." />
+            <WrapPanel ItemSpacing="8" LineSpacing="8">
+              <Button Content="Ordner wählen" Click="OrdnerWaehlen" />
+              <Button Content="Gemerkten Ordner prüfen" Click="OrdnerErneut" />
+            </WrapPanel>
+            </StackPanel></Border>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+      <TabItem>
+        <TabItem.Header><StackPanel Classes="nav"><PathIcon Data="M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z" /><TextBlock Text="Protokoll" /></StackPanel></TabItem.Header>
+        <DockPanel Margin="8,12">
+          <StackPanel DockPanel.Dock="Top" Spacing="8">
+            <TextBlock Classes="seite" Text="Protokoll" />
+            <TextBlock Text="{Binding GeraeteName}" Classes="hinweis" />
+            <Button Content="Protokoll kopieren" Click="ProtokollKopieren" />
+          </StackPanel>
+          <Border Classes="karte" Padding="4" Margin="0,12,0,0"><ListBox ItemsSource="{Binding Ergebnisse}">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="a:Ergebnis">
+                <StackPanel>
+                  <TextBlock FontWeight="SemiBold" TextWrapping="Wrap"><Run Text="{Binding Zeichen, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding Pruefung, Mode=OneWay}" /></TextBlock>
+                  <TextBlock Text="{Binding Detail}" TextWrapping="Wrap" Classes="hinweis" />
+                </StackPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox></Border>
+        </DockPanel>
+      </TabItem>
+    </TabControl>
+  </DockPanel>
+</UserControl>

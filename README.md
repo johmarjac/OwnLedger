@@ -18,6 +18,8 @@ Freie Buchhaltung für Selbstständige und Kleinunternehmen in Deutschland. Läu
 
 Welche Schicht worauf verweisen darf, steht in [docs/Projektauftrag.md](docs/Projektauftrag.md) und wird von `tests/Architektur.Tests` geprüft.
 
+`prototyp/` enthält den Wegwerf-Prototyp aus Paket 1.1, mit dem Avalonia auf echten Geräten geprüft wird. Er ist nicht Teil der App.
+
 ## Bauen
 
 Benötigt das .NET-10-SDK, für Android zusätzlich `dotnet workload install android`, das Android-SDK (Plattform 36) und ein JDK 21.

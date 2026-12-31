@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <!-- net10.0 läuft auch unter Linux, die Windows-Variante ergänzt Windows Hello. -->
+    <TargetFrameworks>net10.0;net10.0-windows10.0.19041.0</TargetFrameworks>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Desktop" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Condition="$(TargetFramework.Contains('windows'))" />
+    <ProjectReference Include="../Prototyp/Prototyp.csproj" />
+  </ItemGroup>
+</Project>
