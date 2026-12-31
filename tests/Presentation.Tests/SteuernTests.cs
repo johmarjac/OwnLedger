@@ -131,6 +131,10 @@ public partial class OberflaecheTests
         await MitAntwort(dienste, Seite<EinstellungenSeite>(dienste).VollexportCommand.ExecuteAsync(null));
         using var zip = new ZipArchive(new MemoryStream(auswahl.Gespeichert!.ToArray()));
         Assert.NotNull(zip.GetEntry("daten/alles.json"));
+
+        await Seite<EinstellungenSeite>(dienste).LizenzenCommand.ExecuteAsync(null);
+        var lizenzen = Encoding.UTF8.GetString(auswahl.Gespeichert!.ToArray());
+        Assert.All(["NSec.Cryptography", "Apache License", "SIL OPEN FONT LICENSE", "GNU GENERAL PUBLIC LICENSE"], t => Assert.Contains(t, lizenzen));
     }
 
     [AvaloniaTheory]

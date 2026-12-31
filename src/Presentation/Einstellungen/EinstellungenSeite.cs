@@ -166,6 +166,14 @@ public sealed partial class EinstellungenSeite(
     });
 
     [RelayCommand]
+    private Task Lizenzen() => Ausfuehren(async () =>
+        await fenster.DateiSpeichern("Lizenzen speichern", "OwnLedger-Lizenzen.txt", async ziel =>
+        {
+            await using var text = typeof(EinstellungenSeite).Assembly.GetManifestResourceStream("Lizenzen.txt")!;
+            await text.CopyToAsync(ziel);
+        }));
+
+    [RelayCommand]
     private Task Pruefen() => Ausfuehren(async () =>
     {
         var fehler = await Task.Run(() =>

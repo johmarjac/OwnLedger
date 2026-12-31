@@ -13,6 +13,8 @@ Freie Buchhaltung für Selbstständige und Kleinunternehmen in Deutschland. Läu
 - EÜR und Umsatzsteuer mit Zeilen und Kennzahlen, jeder Betrag bis zur Buchung nachvollziehbar. Übermittelt wird nichts, die Werte trägst du in ELSTER ein.
 - Alles verschlüsselt auf dem Gerät. Abgleich über einen eigenen Ordner, verschlüsselte Sicherung, Vollexport in offenen Formaten
 
+Anleitung: [docs/Handbuch.md](docs/Handbuch.md). Sicherheit und Meldung von Lücken: [SECURITY.md](SECURITY.md).
+
 ## Aufbau
 
 | Projekt | Aufgabe |
@@ -40,6 +42,10 @@ dotnet run --project src/App.Windows -f net10.0
 dotnet build src/App.Android -p:AndroidSdkDirectory=<Pfad>
 ```
 
+## Veröffentlichen
+
+Ein Tag `v1.2.3` baut beide Apps und legt einen Entwurf unter „Releases“ an. Für Android braucht das den Signaturschlüssel aus [#3](https://github.com/johmarjac/OwnLedger/issues/3). Nach geänderten Paketen vorher `werkzeuge/lizenzen.sh` ausführen.
+
 ## Lizenz
 
-[GPL-3.0](LICENSE)
+[GPL-3.0](LICENSE). Die Lizenzen der enthaltenen Bausteine stehen in [Lizenzen.txt](src/Presentation/Lizenzen/Lizenzen.txt) und lassen sich in der App unter Einstellungen speichern.

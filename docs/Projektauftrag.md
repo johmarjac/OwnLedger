@@ -79,11 +79,11 @@ Module werden mit der App ausgeliefert und lassen sich ein- und ausschalten. Nac
 
 | Zweck | Wahl | Lizenz | Hinweis |
 |---|---|---|---|
-| Oberfläche | Avalonia 12 | MIT | Vorbehaltlich Paket 1.1, Ausweichlösung ist .NET MAUI |
+| Oberfläche | Avalonia 12 | MIT | Entschieden nach Paket 1.1: Der Prototyp lief auf einem Pixel mit Android 17, .NET MAUI wird nicht gebraucht. |
 | Datenbank | SQLite3 Multiple Ciphers | MIT | Verschlüsselt mit ChaCha20-Poly1305, enthält Android-Binärdateien |
 | Schlüsselableitung | NSec (libsodium) | MIT | Argon2id. libsodium enthält Android-Binärdateien. |
 | PDF | PDFsharp 6.2.4 | MIT | Ab 6.5 unter AGPL-3.0. Version festschreiben oder AGPL bewusst akzeptieren. |
-| E-Rechnung | FacturX-csharp | Apache-2.0 | Fork von ZUGFeRD-csharp, dessen Pflege am 30.11.2026 endete. Hinter eigener Schnittstelle kapseln. |
+| E-Rechnung | eigener Code | GPL-3.0 | Statt FacturX-csharp, siehe Issue #4. Geprüft mit dem KoSIT-Validator in jedem CI-Lauf. |
 
 Nicht verwenden: **QuestPDF** (keine freie Lizenz, im Paket keine Android-Binärdateien) und **FactoorSharp** (kostenpflichtig).
 
@@ -154,6 +154,8 @@ Aus Sekundärquellen zusammengetragen. Vor der Umsetzung am Gesetzestext prüfen
 | 5 | Veröffentlichung 1.0 | Fachkundige Prüfung und Sicherheitsprüfung abgeschlossen |
 | 6 | Version 1.x | Siehe Abschnitt 3 |
 
+Stand 31.12.2026: Die Phasen 1 bis 4 sind umgesetzt und automatisch getestet. Offen sind der Praxistest mit einem echten Monat (Phase 2) und die fachkundige Prüfung der Steuerfälle (Phasen 4 und 5, Issue #1).
+
 ## 8. Phase 1: Arbeitspakete
 
 ### 1.1 Prototyp Android und Windows
@@ -201,7 +203,7 @@ Einrichtung, Entsperren, Biometrie, automatische Sperre, Navigation, helles und 
 |---|---|
 | Falsche Steuerwerte | Beispielfälle, fachkundige Prüfung, Quelle je Regel |
 | Voller Umfang auf Android bei einem Entwickler | Paket 1.1 zuerst, gemeinsame ViewModels, eigene Layouts nur für kleine Bildschirme |
-| E-Rechnungs-Bibliothek wird nicht weitergepflegt | Eigene Schnittstelle, Prüfung mit dem KoSIT-Validator |
+| Eigene E-Rechnung hält mit neuen Fassungen der Norm nicht Schritt | Eigene Schnittstelle, Prüfung mit dem KoSIT-Validator |
 | Datenverlust beim Abgleich | Konflikttests ab Phase 1, beide Stände behalten |
 | Passwort verloren | Wiederherstellungsschlüssel bei der Einrichtung verpflichtend anzeigen |
 

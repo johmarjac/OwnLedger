@@ -1,0 +1,36 @@
+# Handbuch
+
+## Einrichten
+
+1. **Tresor anlegen** und ein Passwort wählen. Den Wiederherstellungsschlüssel aufschreiben und getrennt vom Gerät aufbewahren. Ohne Passwort und Schlüssel sind die Daten verloren.
+2. **Unternehmen** eintragen: Name, Anschrift, Steuernummer oder USt-IdNr.
+3. **Steuerstatus** wählen: Kleinunternehmer oder Regelbesteuerung, Ist oder Soll, Voranmeldung monatlich, vierteljährlich oder gar nicht. Bei einem Wechsel einen neuen Status mit Datum anlegen, nicht den alten ändern.
+4. **Geldkonto** mit Anfangsbestand anlegen.
+
+Die Übersicht führt durch diese Schritte.
+
+## Laufend
+
+- **Ausgaben und Einnahmen:** In der Übersicht „+ Ausgabe“ oder „+ Einnahme“. Beleg als Datei oder Foto anhängen. Der gebuchte Tag ist der Tag der Zahlung.
+- **Rechnungen:** Entwurf schreiben, festschreiben, als PDF mit ZUGFeRD oder als XRechnung speichern. Festgeschriebene Rechnungen lassen sich nicht ändern, nur stornieren.
+- **E-Rechnungen von Lieferanten:** Unter Belege aufnehmen, öffnen, „Als Ausgabe übernehmen“.
+- **Kontoumsätze:** Im Onlinebanking als CSV herunterladen, unter Bank einlesen, Spalten prüfen. Schon bekannte Umsätze werden übersprungen. Vorschläge einzeln oder alle auf einmal übernehmen.
+
+## Steuern
+
+Unter Steuern stehen EÜR und Umsatzsteuer. Ein Tippen auf eine Zeile zeigt, aus welchen Buchungen sie besteht. Die Werte trägst du selbst in ELSTER ein.
+
+Von Hand nötig sind:
+
+- **Abschreibungen:** Berechnet OwnLedger noch nicht. Als Ausgabe ohne Geldkonto eintragen.
+- **Restbuchwerte** verkaufter Anlagegüter.
+- **Umsatzsteuerzahlungen um den Jahreswechsel:** Die App weist darauf hin, das Steuerjahr stellst du in der Buchung ein.
+- **Umsatzsteuererklärung für das Jahr:** Die Summen stehen da, die Zeilen des Formulars nicht.
+
+## Mehrere Geräte
+
+In den Einstellungen einen Ordner wählen, den Syncthing, eine Cloud oder ein Netzlaufwerk überträgt. Auf dem zweiten Gerät denselben Ordner öffnen. Immer nur auf einem Gerät gleichzeitig arbeiten. Gibt es trotzdem zwei Stände, bleiben beide erhalten und die App fragt nach.
+
+## Sicherung
+
+Die App legt täglich eine Sicherung auf dem Gerät an. Gegen Verlust des Geräts hilft nur „Als Datei exportieren“ an einen anderen Ort. Der Vollexport ist für andere Programme gedacht und **nicht verschlüsselt**.

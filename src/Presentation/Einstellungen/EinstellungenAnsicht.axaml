@@ -85,6 +85,7 @@
         </StackPanel>
       </Border>
       <TextBlock Classes="hinweis klein" Text="{Binding Version}" Margin="4,0" />
+      <Button Classes="leise" Content="Lizenzen speichern" Command="{Binding LizenzenCommand}" />
     </StackPanel>
   </ScrollViewer>
 </UserControl>
