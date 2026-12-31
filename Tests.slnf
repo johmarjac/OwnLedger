@@ -5,6 +5,8 @@
       "tests/Architektur.Tests/Architektur.Tests.csproj",
       "tests/Domain.Tests/Domain.Tests.csproj",
       "tests/Application.Tests/Application.Tests.csproj",
+      "tests/Infrastructure.Tests/Infrastructure.Tests.csproj",
+      "tests/Security.Tests/Security.Tests.csproj",
       "tests/Storage.Tests/Storage.Tests.csproj",
       "tests/Presentation.Tests/Presentation.Tests.csproj"
     ]

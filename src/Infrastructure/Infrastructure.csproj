@@ -1,6 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+    <PackageReference Include="Microsoft.Data.Sqlite.Core" />
+    <PackageReference Include="SQLite3MC.PCLRaw.bundle" />
     <ProjectReference Include="../Application/Application.csproj" />
   </ItemGroup>
+  <ItemGroup><InternalsVisibleTo Include="OwnLedger.Infrastructure.Tests" /></ItemGroup>
 </Project>

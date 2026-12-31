@@ -13,6 +13,8 @@
     <Project Path="tests/Architektur.Tests/Architektur.Tests.csproj" />
     <Project Path="tests/Domain.Tests/Domain.Tests.csproj" />
     <Project Path="tests/Application.Tests/Application.Tests.csproj" />
+    <Project Path="tests/Infrastructure.Tests/Infrastructure.Tests.csproj" />
+    <Project Path="tests/Security.Tests/Security.Tests.csproj" />
     <Project Path="tests/Storage.Tests/Storage.Tests.csproj" />
     <Project Path="tests/Presentation.Tests/Presentation.Tests.csproj" />
   </Folder>
