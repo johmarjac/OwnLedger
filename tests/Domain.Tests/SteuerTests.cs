@@ -224,4 +224,23 @@ public class SteuerTests
         Assert.Equal(Eur.Felder.Count, Eur.Felder.Select(f => f.Schluessel).Distinct().Count());
         Assert.All(Enum.GetNames<EurPosten>().Where(n => n != nameof(EurPosten.Betriebseinnahmen)), n => Assert.Contains(Eur.Felder, f => f.Schluessel == n));
     }
+
+    [Fact]
+    public void FormularstellenJeJahr()
+    {
+        string eur(EurPosten posten, int jahr) => Eur.Felder.Single(f => f.Schluessel == posten.ToString()).Stelle(jahr);
+        Assert.Equal(("Zeile 64", "Zeile 63"), (eur(EurPosten.Bewirtung, 2026), eur(EurPosten.Bewirtung, 2025)));
+        Assert.Equal(("Zeile 30", "Zeile 29"), (eur(EurPosten.Fremdleistungen, 2026), eur(EurPosten.Fremdleistungen, 2025)));
+        Assert.Equal(("Zeile 18", "Zeile 18"), (eur(EurPosten.UmsatzsteuerErstattung, 2026), eur(EurPosten.UmsatzsteuerErstattung, 2025)));
+        Assert.Equal(("Zeilen 56 bis 57", "Zeilen 55 bis 56"), (eur(EurPosten.Schuldzinsen, 2026), eur(EurPosten.Schuldzinsen, 2025)));
+        Assert.Equal("", eur(EurPosten.Bewirtung, 2027));
+        Assert.All(Eur.Felder, f => Assert.NotEqual("", f.Stelle(2026)));
+
+        var monat = new Steuerzeitraum(2027, Voranmeldung.Monatlich, 1);
+        Assert.Equal("Kennzahl 81, Zeile 13", UstFeld.Umsatz19.Stelle(monat));
+        Assert.All(Enum.GetValues<UstFeld>(), f => Assert.NotEqual("", f.Stelle(monat)));
+        // Die Jahreserklärung und nicht hinterlegte Jahre bekommen keine geratene Angabe.
+        Assert.Equal("", UstFeld.Umsatz19.Stelle(new(2026, Voranmeldung.Keine, 0)));
+        Assert.Equal("", UstFeld.Umsatz19.Stelle(monat with { Jahr = 2028 }));
+    }
 }

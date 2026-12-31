@@ -2,7 +2,16 @@
 
 Freie Buchhaltung für Selbstständige und Kleinunternehmen in Deutschland. Läuft lokal auf Windows und Android, ohne Konto, ohne Cloud-Zwang, ohne Telemetrie.
 
-**Stand:** Projektgerüst (Paket 1.2). Noch nicht für echte Buchhaltung geeignet.
+**Stand:** Vorabversion. Buchungen, Belege, Rechnungen mit E-Rechnung, Bankimport, EÜR und Umsatzsteuer funktionieren. Die Steuerlogik ist noch nicht fachkundig geprüft ([#1](https://github.com/johmarjac/OwnLedger/issues/1)), deshalb noch nicht für die echte Buchhaltung geeignet.
+
+## Was es kann
+
+- Einnahmen, Ausgaben, Privatvorgänge und Umbuchungen, mit Belegen und Wiederholungen
+- Kleinunternehmer und Regelbesteuerung, Ist- und Soll-Versteuerung, EU-Umsätze und § 13b UStG
+- Rechnungen als PDF/A-3 mit ZUGFeRD oder als XRechnung, Storno und Gutschrift, empfangene E-Rechnungen lesen
+- Kontoumsätze aus CSV mit Vorschlägen zur Zuordnung
+- EÜR und Umsatzsteuer mit Zeilen und Kennzahlen, jeder Betrag bis zur Buchung nachvollziehbar. Übermittelt wird nichts, die Werte trägst du in ELSTER ein.
+- Alles verschlüsselt auf dem Gerät. Abgleich über einen eigenen Ordner, verschlüsselte Sicherung, Vollexport in offenen Formaten
 
 ## Aufbau
 

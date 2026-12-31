@@ -103,6 +103,7 @@ public partial class OberflaecheTests
         seite.Ansicht = seite.Ansichten[1];
         seite.Zeitraum = seite.Zeitraeume.Single(z => z.Wert.Von <= d.Heute && z.Wert.Bis >= d.Heute && z.Wert.Art != Voranmeldung.Keine);
         Assert.Equal(("Zu zahlen", "190,00 €"), (seite.Ergebnisname, seite.Ergebnis));
+        if (d.Heute.Year is 2026 or 2027) Assert.Equal("Kennzahl 81, Zeile 13", seite.Gruppen[0].Zeilen[0].Formular);
         var frist = seite.Ergebniszusatz;
         seite.Dauerfrist = true;
         Assert.NotEqual(frist, seite.Ergebniszusatz);

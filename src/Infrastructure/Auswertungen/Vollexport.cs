@@ -93,16 +93,16 @@ public sealed class Vollexport(Datenbank datenbank, IBelege belege, IStammdaten 
 
     internal static byte[] EurCsv(Eur e) => Csv(
     [
-        ["Gruppe", "Zeile", "Betrag", "Davon nicht abziehbar"],
-        .. e.Zeilen.Select(z => new object?[] { z.Feld.Gruppe switch { EurGruppe.Einnahmen => "Einnahmen", EurGruppe.Ausgaben => "Ausgaben", _ => "Beschränkt abziehbar" }, z.Feld.Name, Euro(z.Betrag), Euro(z.NichtAbziehbar) }),
-        ["", "Summe Einnahmen", Euro(e.Einnahmen), ""], ["", "Summe Ausgaben", Euro(e.Ausgaben), ""], ["", "Gewinn", Euro(e.Gewinn), ""],
+        ["Gruppe", "Zeile", "Betrag", "Davon nicht abziehbar", "Anlage EÜR"],
+        .. e.Zeilen.Select(z => new object?[] { z.Feld.Gruppe switch { EurGruppe.Einnahmen => "Einnahmen", EurGruppe.Ausgaben => "Ausgaben", _ => "Beschränkt abziehbar" }, z.Feld.Name, Euro(z.Betrag), Euro(z.NichtAbziehbar), z.Feld.Stelle(e.Jahr) }),
+        ["", "Summe Einnahmen", Euro(e.Einnahmen), "", ""], ["", "Summe Ausgaben", Euro(e.Ausgaben), "", ""], ["", "Gewinn", Euro(e.Gewinn), "", ""],
     ]);
 
     internal static byte[] UmsatzsteuerCsv(Umsatzsteuer u) => Csv(
     [
-        ["Feld", "Bemessungsgrundlage", "Steuer"],
-        .. u.Zeilen.Select(z => new object?[] { z.Feld.Name(), z.Grundlage is { } g ? Euro(g) : "", z.Steuer is { } s ? Euro(s) : "" }),
-        ["Zahllast", "", Euro(u.Zahllast)],
+        ["Feld", "Bemessungsgrundlage", "Steuer", "Voranmeldung"],
+        .. u.Zeilen.Select(z => new object?[] { z.Feld.Name(), z.Grundlage is { } g ? Euro(g) : "", z.Steuer is { } s ? Euro(s) : "", z.Feld.Stelle(u.Zeitraum) }),
+        ["Zahllast", "", Euro(u.Zahllast), Formulare.Zahllast(u.Zeitraum)],
     ]);
 
     private static string Euro(Geldbetrag b) => b.Euro.ToString("0.00", Deutsch);

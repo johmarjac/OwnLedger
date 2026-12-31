@@ -100,16 +100,16 @@ public sealed partial class SteuernSeite(IAuswertungen auswertungen, Buchungsdie
     private void EurZeigen(Eur e)
     {
         Gruppen = [.. e.Zeilen.GroupBy(z => z.Feld.Gruppe).Select(g => new Steuergruppenliste(g.Key switch { EurGruppe.Einnahmen => "Betriebseinnahmen", EurGruppe.Ausgaben => "Betriebsausgaben", _ => "Beschränkt abziehbare Ausgaben" },
-            [.. g.Select(z => new Steuerzeile(z.Feld.Name, "", Anzeige.Euro(z.Betrag), z.NichtAbziehbar.Cent != 0 ? $"Nicht abziehbar: {Anzeige.Euro(z.NichtAbziehbar)}" : "",
+            [.. g.Select(z => new Steuerzeile(z.Feld.Name, z.Feld.Stelle(e.Jahr), Anzeige.Euro(z.Betrag), z.NichtAbziehbar.Cent != 0 ? $"Nicht abziehbar: {Anzeige.Euro(z.NichtAbziehbar)}" : "",
                 () => new Herkunft(buchen, rechnungen, z.Feld.Name, [.. e.Posten.Where(p => p.Feld == z.Feld).OrderBy(p => p.Tag).Select(p => new Herkunftszeile(p.Text, Anzeige.Datum(p.Tag), Anzeige.Euro(p.Betrag), p.BuchungId, null))])))]))];
         (Ergebnisname, Ergebnis) = (e.Gewinn.Cent < 0 ? "Verlust" : "Gewinn", Anzeige.Euro(e.Gewinn));
         Ergebniszusatz = $"Einnahmen {Anzeige.Euro(e.Einnahmen)}, Ausgaben {Anzeige.Euro(e.Ausgaben)}";
-        Hinweise = e.Hinweise;
+        Hinweise = [.. e.Hinweise, Formulare.KenntEur(e.Jahr) ? $"Die Zeilen gelten für die Anlage EÜR {e.Jahr}." : $"Für {e.Jahr} sind keine Zeilen der Anlage EÜR hinterlegt."];
     }
 
     private void UmsatzsteuerZeigen(Umsatzsteuer u)
     {
-        Steuerzeile zeile(UstZeile z) => new(z.Feld.Name(), "", Anzeige.Euro(z.Steuer ?? z.Grundlage!.Value), z is { Steuer: not null, Grundlage: { } g } ? $"Auf {g.Euro.ToString("N0", Anzeige.Deutsch)} €" : "",
+        Steuerzeile zeile(UstZeile z) => new(z.Feld.Name(), z.Feld.Stelle(u.Zeitraum), Anzeige.Euro(z.Steuer ?? z.Grundlage!.Value), z is { Steuer: not null, Grundlage: { } g } ? $"Auf {g.Euro.ToString("N0", Anzeige.Deutsch)} €" : "",
             () => new Herkunft(buchen, rechnungen, z.Feld.Name(), [.. u.Posten.Where(p => p.Feld == z.Feld).Select(p => new Herkunftszeile(p.Text, Anzeige.Datum(p.Tag),
                 Anzeige.Euro(z.Grundlage is null ? p.Steuer : p.Grundlage), p.BuchungId, p.RechnungId))]));
         Steuergruppenliste[] alle =
@@ -121,7 +121,9 @@ public sealed partial class SteuernSeite(IAuswertungen auswertungen, Buchungsdie
         Gruppen = [.. alle.Where(g => g.Zeilen.Count > 0)];
         (Ergebnisname, Ergebnis) = u.Zahllast.Cent < 0 ? ("Erstattung", Anzeige.Euro(-u.Zahllast)) : ("Zu zahlen", Anzeige.Euro(u.Zahllast));
         Ergebniszusatz = u.Zeitraum.Art == Voranmeldung.Keine ? "Ohne die schon geleisteten Vorauszahlungen" : $"Fällig am {Anzeige.Datum(u.Zeitraum.Faellig(Dauerfrist))}. Feiertage sind nicht berücksichtigt.";
-        Hinweise = u.Hinweise;
+        var stelle = Formulare.Zahllast(u.Zeitraum);
+        if (stelle.Length > 0) Ergebniszusatz = $"{stelle}. {Ergebniszusatz}";
+        Hinweise = [.. u.Hinweise, u.Zeitraum.Art == Voranmeldung.Keine ? "Die Umsatzsteuererklärung für das Jahr ist ein eigenes Formular. Ihre Zeilen sind nicht hinterlegt." : stelle.Length > 0 ? $"Kennzahlen und Zeilen gelten für die Voranmeldung {u.Zeitraum.Jahr}." : $"Für {u.Zeitraum.Jahr} sind keine Kennzahlen hinterlegt."];
     }
 
     internal static string Grenztext(Kleinunternehmergrenze g) => g switch
