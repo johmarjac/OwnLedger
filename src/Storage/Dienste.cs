@@ -1,5 +1,7 @@
 using OwnLedger.Application;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using OwnLedger.Application.Tresor;
 
 namespace OwnLedger.Storage;
 
@@ -9,6 +11,11 @@ public static class Dienste
     public static IServiceCollection AddStorage(this IServiceCollection dienste)
     {
         dienste.AddSingleton<IGeraeteEinstellungen, GeraeteEinstellungen>();
+        dienste.AddSingleton(TimeProvider.System);
+        dienste.AddSingleton<Belegspeicher>();
+        dienste.AddSingleton<IBelegspeicher>(d => d.GetRequiredService<Belegspeicher>());
+        dienste.TryAddSingleton<ISpeicherortAnbieter, DateiordnerAnbieter>();
+        dienste.AddSingleton<ITresordienst, Tresordienst>();
         return dienste;
     }
 }

@@ -3,4 +3,5 @@
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
     <ProjectReference Include="../Application/Application.csproj" />
   </ItemGroup>
+  <ItemGroup><InternalsVisibleTo Include="OwnLedger.Storage.Tests" /></ItemGroup>
 </Project>

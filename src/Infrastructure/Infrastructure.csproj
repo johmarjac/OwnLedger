@@ -5,5 +5,5 @@
     <PackageReference Include="SQLite3MC.PCLRaw.bundle" />
     <ProjectReference Include="../Application/Application.csproj" />
   </ItemGroup>
-  <ItemGroup><InternalsVisibleTo Include="OwnLedger.Infrastructure.Tests" /></ItemGroup>
+  <ItemGroup><InternalsVisibleTo Include="OwnLedger.Infrastructure.Tests" /><InternalsVisibleTo Include="OwnLedger.Storage.Tests" /></ItemGroup>
 </Project>
