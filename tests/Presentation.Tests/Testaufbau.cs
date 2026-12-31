@@ -31,6 +31,11 @@ public static class Testaufbau
         dienste.AddSingleton(new Datenordner(Directory.CreateTempSubdirectory("ownledger").FullName));
         eigene?.Invoke(dienste);
         dienste.AddApplication().AddInfrastructure().AddSecurity(new Argon2Aufwand(64, 1)).AddStorage().AddPresentation();
+        if (weitere.Length > 0)
+        {
+            // Navigationstests arbeiten nur mit ihren eigenen Seiten und den Einstellungen.
+            foreach (var d in dienste.Where(d => d.ServiceType == typeof(ISeite) && d.ImplementationType != typeof(EinstellungenSeite)).ToList()) dienste.Remove(d);
+        }
         foreach (var seite in weitere) dienste.AddSingleton(seite);
         if (weitere.Length > 0) dienste.AddSingleton<IModul>(new TestModul());
         return dienste.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });

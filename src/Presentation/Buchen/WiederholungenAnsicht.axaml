@@ -1,0 +1,25 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:g="using:OwnLedger.Presentation.Grundlage" xmlns:b="using:OwnLedger.Presentation.Buchen" xmlns:s="using:OwnLedger.Presentation.Stammdaten"
+             xmlns:u="using:OwnLedger.Presentation.Uebersicht" xmlns:a="using:OwnLedger.Application.Buchen" xmlns:db="using:OwnLedger.Domain.Buchen" xmlns:ds="using:OwnLedger.Domain.Stammdaten"
+             x:Class="OwnLedger.Presentation.Buchen.WiederholungenAnsicht" x:DataType="b:WiederholungenSeite">
+  <ScrollViewer>
+    <StackPanel Classes="inhalt">
+      <TextBlock Classes="hinweis" Text="Noch keine Wiederholungen. Öffne eine Buchung und tippe auf „Wiederholen“." IsVisible="{Binding Leer}" />
+      <ItemsControl ItemsSource="{Binding Zeilen}">
+        <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="12" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate><DataTemplate x:DataType="b:Wiederholungszeile">
+          <Border Classes="karte"><StackPanel Spacing="4">
+            <TextBlock Classes="titel" Text="{Binding Text}" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding Betrag}" />
+            <TextBlock Classes="hinweis klein" Text="{Binding Termin}" />
+            <WrapPanel ItemSpacing="8" LineSpacing="8" Margin="0,6,0,0">
+              <Button Classes="accent" Content="Buchen" IsVisible="{Binding Faellig}" Command="{Binding $parent[b:WiederholungenAnsicht].((b:WiederholungenSeite)DataContext).BuchenCommand}" CommandParameter="{Binding}" />
+              <Button Content="Termin überspringen" IsVisible="{Binding !Beendet}" Command="{Binding $parent[b:WiederholungenAnsicht].((b:WiederholungenSeite)DataContext).UeberspringenCommand}" CommandParameter="{Binding}" />
+              <Button Classes="gefahr" Content="Löschen" Command="{Binding $parent[b:WiederholungenAnsicht].((b:WiederholungenSeite)DataContext).LoeschenCommand}" CommandParameter="{Binding}" />
+            </WrapPanel>
+          </StackPanel></Border>
+        </DataTemplate></ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

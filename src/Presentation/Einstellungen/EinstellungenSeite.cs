@@ -8,11 +8,6 @@ using OwnLedger.Presentation.Navigation;
 
 namespace OwnLedger.Presentation.Einstellungen;
 
-public sealed record Auswahl<T>(T Wert, string Name)
-{
-    public override string ToString() => Name;
-}
-
 public sealed record Sicherungszeile(string Datei, string Zeit, string Anlass, string Groesse);
 
 public sealed partial class Modulschalter(IModul modul, Modulverwaltung verwaltung) : ObservableObject

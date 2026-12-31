@@ -1,0 +1,8 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:g="using:OwnLedger.Presentation.Grundlage" xmlns:b="using:OwnLedger.Presentation.Buchen" xmlns:s="using:OwnLedger.Presentation.Stammdaten"
+             xmlns:u="using:OwnLedger.Presentation.Uebersicht" xmlns:a="using:OwnLedger.Application.Buchen" xmlns:db="using:OwnLedger.Domain.Buchen" xmlns:ds="using:OwnLedger.Domain.Stammdaten"
+             x:Class="OwnLedger.Presentation.Stammdaten.BereichAnsicht" x:DataType="s:BereichBearbeiten">
+  <ScrollViewer><StackPanel Classes="inhalt"><Border Classes="karte"><StackPanel Spacing="4">
+<TextBlock Classes="feld" Text="Name" /><TextBox Text="{Binding Name}" AutomationProperties.Name="Name" /><CheckBox Content="Aktiv" IsChecked="{Binding Aktiv}" /><Button Classes="accent breit" Content="Speichern" Command="{Binding SpeichernCommand}" IsEnabled="{Binding !Beschaeftigt}" Margin="0,10,0,0" /><Button Classes="leise breit gefahr" Content="Entfernen" Command="{Binding EntfernenCommand}" IsVisible="{Binding KannEntfernen}" />
+  </StackPanel></Border></StackPanel></ScrollViewer>
+</UserControl>

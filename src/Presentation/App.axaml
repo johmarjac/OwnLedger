@@ -1,5 +1,5 @@
 <Application xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:n="using:OwnLedger.Presentation.Navigation" xmlns:s="using:OwnLedger.Presentation.Sperre" xmlns:e="using:OwnLedger.Presentation.Einstellungen"
+             xmlns:n="using:OwnLedger.Presentation.Navigation" xmlns:s="using:OwnLedger.Presentation.Sperre" xmlns:b="using:OwnLedger.Presentation.Buchen" xmlns:st="using:OwnLedger.Presentation.Stammdaten" xmlns:u="using:OwnLedger.Presentation.Uebersicht" xmlns:e="using:OwnLedger.Presentation.Einstellungen"
              x:Class="OwnLedger.Presentation.App" RequestedThemeVariant="Default">
   <!-- Zuordnung von ViewModel zu Ansicht. -->
   <Application.DataTemplates>
@@ -7,6 +7,20 @@
     <DataTemplate DataType="n:HauptModell"><n:HauptAnsicht /></DataTemplate>
     <DataTemplate DataType="n:MehrSeite"><n:MehrAnsicht /></DataTemplate>
     <DataTemplate DataType="e:EinstellungenSeite"><e:EinstellungenAnsicht /></DataTemplate>
+    <DataTemplate DataType="b:BuchungenSeite"><b:BuchungenAnsicht /></DataTemplate>
+    <DataTemplate DataType="b:BuchungBearbeiten"><b:BuchungAnsicht /></DataTemplate>
+    <DataTemplate DataType="b:WiederholungenSeite"><b:WiederholungenAnsicht /></DataTemplate>
+    <DataTemplate DataType="b:BelegeSeite"><b:BelegeAnsicht /></DataTemplate>
+    <DataTemplate DataType="b:BelegAnsehen"><b:BelegAnsicht /></DataTemplate>
+    <DataTemplate DataType="st:KontakteSeite"><st:KontakteAnsicht /></DataTemplate>
+    <DataTemplate DataType="st:KontaktBearbeiten"><st:KontaktAnsicht /></DataTemplate>
+    <DataTemplate DataType="st:StammdatenSeite"><st:StammdatenAnsicht /></DataTemplate>
+    <DataTemplate DataType="st:UnternehmenBearbeiten"><st:UnternehmenAnsicht /></DataTemplate>
+    <DataTemplate DataType="st:SteuerstatusBearbeiten"><st:SteuerstatusAnsicht /></DataTemplate>
+    <DataTemplate DataType="st:GeldkontoBearbeiten"><st:GeldkontoAnsicht /></DataTemplate>
+    <DataTemplate DataType="st:BereichBearbeiten"><st:BereichAnsicht /></DataTemplate>
+    <DataTemplate DataType="st:KategorieBearbeiten"><st:KategorieAnsicht /></DataTemplate>
+    <DataTemplate DataType="u:UebersichtSeite"><u:UebersichtAnsicht /></DataTemplate>
   </Application.DataTemplates>
   <Application.Styles>
     <StyleInclude Source="avares://OwnLedger.Presentation/Design.axaml" />

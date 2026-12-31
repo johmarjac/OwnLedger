@@ -44,6 +44,34 @@ public sealed class AndroidGeraet(Datenordner ordner) : IGeraet
         finally { File.Delete(pfad); }
     }
 
+    public Task<IReadOnlyList<byte[]>?> PdfAnzeigen(byte[] pdf, int hoechstensSeiten) => Task.Run<IReadOnlyList<byte[]>?>(() =>
+    {
+        // Der Android-Darsteller braucht eine Datei. Diese liegt nur im Arbeitsspeicher, nie entschlüsselt auf dem Gerät.
+        var speicher = global::Android.Systems.Os.MemfdCreate("beleg", 0)!;
+        try
+        {
+            using (var schreiben = new Java.IO.FileOutputStream(speicher))
+            {
+                schreiben.Write(pdf);
+                using var griff = ParcelFileDescriptor.Dup(speicher)!;
+                using var dokument = new global::Android.Graphics.Pdf.PdfRenderer(griff);
+                var seiten = new List<byte[]>();
+                for (var nr = 0; nr < Math.Min(dokument.PageCount, hoechstensSeiten); nr++)
+                {
+                    using var seite = dokument.OpenPage(nr)!;
+                    using var bild = global::Android.Graphics.Bitmap.CreateBitmap(1400, Math.Max(1, 1400 * seite.Height / seite.Width), global::Android.Graphics.Bitmap.Config.Argb8888!)!;
+                    bild.EraseColor(global::Android.Graphics.Color.White);
+                    seite.Render(bild, null, null, global::Android.Graphics.Pdf.PdfRenderMode.ForDisplay);
+                    using var ziel = new MemoryStream();
+                    bild.Compress(global::Android.Graphics.Bitmap.CompressFormat.Png!, 100, ziel);
+                    seiten.Add(ziel.ToArray());
+                }
+                return seiten;
+            }
+        }
+        catch (Exception e) when (e is Java.IO.IOException or Java.Lang.SecurityException) { return null; }
+    });
+
     public Task<string?> BiometrieHindernis()
     {
         var verwalter = (BiometricManager)global::Android.App.Application.Context.GetSystemService(Context.BiometricService)!;

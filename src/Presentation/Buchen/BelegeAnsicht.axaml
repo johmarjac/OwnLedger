@@ -1,0 +1,24 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:g="using:OwnLedger.Presentation.Grundlage" xmlns:b="using:OwnLedger.Presentation.Buchen" xmlns:s="using:OwnLedger.Presentation.Stammdaten"
+             xmlns:u="using:OwnLedger.Presentation.Uebersicht" xmlns:a="using:OwnLedger.Application.Buchen" xmlns:db="using:OwnLedger.Domain.Buchen" xmlns:ds="using:OwnLedger.Domain.Stammdaten"
+             x:Class="OwnLedger.Presentation.Buchen.BelegeAnsicht" x:DataType="b:BelegeSeite">
+  <DockPanel Margin="12,0,12,8">
+    <WrapPanel DockPanel.Dock="Top" ItemSpacing="8" LineSpacing="8" Margin="0,2,0,8">
+      <Button Classes="accent" Content="Foto aufnehmen" Command="{Binding FotoCommand}" IsVisible="{Binding HatKamera}" />
+      <Button Classes="accent" Content="Dateien hinzufügen" Command="{Binding AusDateiCommand}" />
+      <CheckBox Content="Nur ohne Buchung" IsChecked="{Binding NurOhneBuchung}" />
+    </WrapPanel>
+    <TextBox DockPanel.Dock="Top" Text="{Binding Suche}" PlaceholderText="Belege suchen" Margin="0,0,0,8" />
+    <Panel>
+      <TextBlock Classes="hinweis" Text="Keine Belege gefunden." IsVisible="{Binding Leer}" HorizontalAlignment="Center" Margin="0,40" />
+      <ListBox Classes="liste" ItemsSource="{Binding Zeilen}" SelectedItem="{Binding Gewaehlt}">
+        <ListBox.ItemTemplate><DataTemplate x:DataType="b:Belegzeile">
+          <DockPanel>
+            <TextBlock Classes="marke achtung" DockPanel.Dock="Right" Text="ohne Buchung" IsVisible="{Binding OhneBuchung}" VerticalAlignment="Center" />
+            <StackPanel Spacing="2"><TextBlock Text="{Binding Name}" FontWeight="Medium" TextTrimming="CharacterEllipsis" /><TextBlock Classes="hinweis klein" Text="{Binding Zusatz}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" /></StackPanel>
+          </DockPanel>
+        </DataTemplate></ListBox.ItemTemplate>
+      </ListBox>
+    </Panel>
+  </DockPanel>
+</UserControl>

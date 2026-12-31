@@ -1,10 +1,13 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using OwnLedger.Application;
+using OwnLedger.Presentation.Buchen;
 using OwnLedger.Presentation.Einstellungen;
 using OwnLedger.Presentation.Grundlage;
 using OwnLedger.Presentation.Navigation;
 using OwnLedger.Presentation.Sperre;
+using OwnLedger.Presentation.Stammdaten;
+using OwnLedger.Presentation.Uebersicht;
 
 namespace OwnLedger.Presentation;
 
@@ -21,6 +24,12 @@ public static class Dienste
         dienste.AddSingleton<Fensterdienst>();
         dienste.TryAddSingleton<IFensterdienst>(d => d.GetRequiredService<Fensterdienst>());
         dienste.AddSingleton<Abgleichsteuerung>();
+        dienste.AddSingleton<Buchungsdienste>();
+        dienste.AddSingleton<ISeite, UebersichtSeite>();
+        dienste.AddSingleton<ISeite, BuchungenSeite>();
+        dienste.AddSingleton<ISeite, BelegeSeite>();
+        dienste.AddSingleton<ISeite, KontakteSeite>();
+        dienste.AddSingleton<ISeite, StammdatenSeite>();
         dienste.AddSingleton<ISeite, EinstellungenSeite>();
         dienste.AddSingleton<SperrModell>();
         dienste.AddSingleton<HauptModell>();

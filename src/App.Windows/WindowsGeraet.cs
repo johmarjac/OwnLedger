@@ -2,7 +2,10 @@
 using System.Security.Cryptography;
 using Avalonia.Controls.ApplicationLifetimes;
 using OwnLedger.Application;
+using System.Runtime.InteropServices.WindowsRuntime;
+using Windows.Data.Pdf;
 using Windows.Security.Credentials.UI;
+using Windows.Storage.Streams;
 
 namespace OwnLedger.App.Windows;
 
@@ -15,6 +18,30 @@ internal sealed class WindowsGeraet(Datenordner ordner) : IGeraet
     public string Name => Environment.MachineName;
     public bool HatKamera => false;
     public Task<byte[]?> FotoAufnehmen() => Task.FromResult<byte[]?>(null);
+
+    public async Task<IReadOnlyList<byte[]>?> PdfAnzeigen(byte[] pdf, int hoechstensSeiten)
+    {
+        try
+        {
+            using var quelle = new InMemoryRandomAccessStream();
+            await quelle.WriteAsync(pdf.AsBuffer());
+            quelle.Seek(0);
+            var dokument = await PdfDocument.LoadFromStreamAsync(quelle);
+            var seiten = new List<byte[]>();
+            for (uint nr = 0; nr < Math.Min(dokument.PageCount, (uint)hoechstensSeiten); nr++)
+            {
+                using var seite = dokument.GetPage(nr);
+                using var bild = new InMemoryRandomAccessStream();
+                await seite.RenderToStreamAsync(bild, new PdfPageRenderOptions { DestinationWidth = 1400 });
+                using var lesen = bild.GetInputStreamAt(0).AsStreamForRead();
+                using var ziel = new MemoryStream();
+                await lesen.CopyToAsync(ziel);
+                seiten.Add(ziel.ToArray());
+            }
+            return seiten;
+        }
+        catch (Exception e) when (e is System.Runtime.InteropServices.COMException or ArgumentException) { return null; }
+    }
 
     public async Task<string?> BiometrieHindernis() => await UserConsentVerifier.CheckAvailabilityAsync() switch
     {

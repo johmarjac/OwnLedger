@@ -26,5 +26,11 @@ public abstract partial class Unterseite(IDialoge dialoge) : Modell(dialoge)
 
     public Action? BeimSchliessen { get; set; }
 
+    /// <summary>Ersetzt diese Seite durch eine andere, von der Zurück wieder hierher führt, wenn sie <see cref="Vorher"/> nennt.</summary>
+    public Action<Unterseite>? BeimWechseln { get; set; }
+
+    public Unterseite? Vorher { get; init; }
+
     protected void Schliessen() => BeimSchliessen?.Invoke();
+    protected void Wechseln(Unterseite ziel) => BeimWechseln?.Invoke(ziel);
 }

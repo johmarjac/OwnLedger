@@ -15,6 +15,13 @@ internal sealed class Arbeit(SqliteConnection verbindung, SqliteTransaction? tra
         return q.ExecuteNonQuery();
     }
 
+    /// <summary>Fügt eine Zeile ein und liefert ihre Id.</summary>
+    public long Einfuegen(string sql, params (string Name, object? Wert)[] werte)
+    {
+        Ausfuehren(sql, werte);
+        return Wert<long>("SELECT last_insert_rowid()");
+    }
+
     public List<T> Liste<T>(string sql, Func<SqliteDataReader, T> lesen, params (string Name, object? Wert)[] werte)
     {
         using var q = Befehl(sql, werte);

@@ -18,7 +18,7 @@ using Design = OwnLedger.Presentation.Einstellungen.Design;
 
 namespace OwnLedger.Presentation.Tests;
 
-public class OberflaecheTests
+public partial class OberflaecheTests
 {
     private const string Passwort = "Testpasswort 1";
 
@@ -49,6 +49,7 @@ public class OberflaecheTests
         public void SchluesselVergessen(Guid tresor) => _schluessel.Remove(tresor);
         public bool HatKamera => false;
         public Task<byte[]?> FotoAufnehmen() => Task.FromResult<byte[]?>(null);
+        public Task<IReadOnlyList<byte[]>?> PdfAnzeigen(byte[] pdf, int hoechstensSeiten) => Task.FromResult<IReadOnlyList<byte[]>?>(null);
     }
 
     private sealed class Testuhr : TimeProvider
@@ -94,8 +95,10 @@ public class OberflaecheTests
         Assert.True(sperre.IstSchluessel);
         sperre.Kontrolle = sperre.Wiederherstellung[^4..];
         await sperre.SchluesselBestaetigenCommand.ExecuteAsync(null);
-        Bild(fenster, $"4-einstellungen-{breite}-{design}");
-        Assert.Contains(ansicht.GetVisualDescendants().OfType<TextBlock>(), t => t.Classes.Contains("seite") && t.Text == "Einstellungen");
+        Bild(fenster, $"4-uebersicht-{breite}-{design}");
+        Assert.Contains(ansicht.GetVisualDescendants().OfType<TextBlock>(), t => t.Classes.Contains("seite") && t.Text == "Übersicht");
+        dienste.GetRequiredService<HauptModell>().Zeigen<EinstellungenSeite>();
+        Bild(fenster, $"4b-einstellungen-{breite}-{design}");
         Assert.Equal(breite < 700, ansicht.Classes.Contains("schmal"));
         var frage = dienste.GetRequiredService<IDialoge>().Eingeben("Passwort ändern", "Bitte gib zuerst dein aktuelles Passwort ein.", "Weiter", passwort: true);
         dienste.GetRequiredService<IDialoge>().Melden("Die beiden Passwörter sind verschieden.", fehler: true);

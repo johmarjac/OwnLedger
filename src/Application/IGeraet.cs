@@ -22,6 +22,9 @@ public interface IGeraet
 
     /// <summary>Nimmt ein Foto auf. Null, wenn der Benutzer abgebrochen hat.</summary>
     Task<byte[]?> FotoAufnehmen();
+
+    /// <summary>Stellt die ersten Seiten eines PDF als PNG dar. Null, wenn das System das nicht kann.</summary>
+    Task<IReadOnlyList<byte[]>?> PdfAnzeigen(byte[] pdf, int hoechstensSeiten);
 }
 
 /// <summary>Gerät ohne Biometrie und Kamera.</summary>
@@ -35,4 +38,5 @@ public sealed class EinfachesGeraet : IGeraet
     public void SchluesselVergessen(Guid tresor) { }
     public bool HatKamera => false;
     public Task<byte[]?> FotoAufnehmen() => Task.FromResult<byte[]?>(null);
+    public Task<IReadOnlyList<byte[]>?> PdfAnzeigen(byte[] pdf, int hoechstensSeiten) => Task.FromResult<IReadOnlyList<byte[]>?>(null);
 }

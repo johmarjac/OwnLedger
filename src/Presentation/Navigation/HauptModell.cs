@@ -52,7 +52,9 @@ public sealed partial class HauptModell : Modell
 
     public void Zeigen<T>() where T : ISeite
     {
-        if (Seiten.OfType<T>().FirstOrDefault() is { } seite) Aktuell = seite;
+        if (Seiten.OfType<T>().FirstOrDefault() is not { } seite) return;
+        if (seite == Aktuell) seite.Laden();
+        else Aktuell = seite;
     }
 
     [RelayCommand]
@@ -64,7 +66,7 @@ public sealed partial class HauptModell : Modell
         if (Aktuell?.Unterseite is { } unterseite)
         {
             if (!unterseite.Ungespeichert || await Dialoge.Bestaetigen("Eingaben verwerfen?", "Deine Änderungen auf dieser Seite sind noch nicht gespeichert.", "Verwerfen"))
-                if (Aktuell is { } seite) seite.Unterseite = null;
+                if (Aktuell is { } seite) seite.Unterseite = unterseite.Vorher;
             return true;
         }
         if (Aktuell is not null && Seiten.Count > 0 && Aktuell != Leiste[0])
@@ -91,7 +93,7 @@ public sealed partial class HauptModell : Modell
     private void SeiteGeaendert(object? s, PropertyChangedEventArgs e)
     {
         if (e.PropertyName != nameof(ISeite.Unterseite) || s is not ISeite seite) return;
-        if (seite.Unterseite is { } unterseite) unterseite.BeimSchliessen = () => seite.Unterseite = null;
+        if (seite.Unterseite is { } unterseite) (unterseite.BeimSchliessen, unterseite.BeimWechseln) = (() => seite.Unterseite = unterseite.Vorher, ziel => seite.Unterseite = ziel);
         else if (seite == Aktuell) seite.Laden();
         Anzeigen();
     }

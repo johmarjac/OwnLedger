@@ -1,6 +1,10 @@
 using Microsoft.Extensions.DependencyInjection;
+using OwnLedger.Application.Buchen;
+using OwnLedger.Application.Stammdaten;
 using OwnLedger.Application.Tresor;
+using OwnLedger.Infrastructure.Buchen;
 using OwnLedger.Infrastructure.Daten;
+using OwnLedger.Infrastructure.Stammdaten;
 
 namespace OwnLedger.Infrastructure;
 
@@ -12,6 +16,9 @@ public static class Dienste
         dienste.AddSingleton<Datenbank>();
         dienste.AddSingleton<IDatenbank>(d => d.GetRequiredService<Datenbank>());
         dienste.AddSingleton<IAenderungsprotokoll, Aenderungsprotokoll>();
+        dienste.AddSingleton<IStammdaten, Stammdatenverwaltung>();
+        dienste.AddSingleton<IBuchungen, Buchungsverwaltung>();
+        dienste.AddSingleton<IBelege, Belegverwaltung>();
         return dienste;
     }
 }

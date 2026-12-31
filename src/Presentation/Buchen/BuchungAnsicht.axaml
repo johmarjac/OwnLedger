@@ -1,0 +1,79 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:g="using:OwnLedger.Presentation.Grundlage" xmlns:b="using:OwnLedger.Presentation.Buchen" xmlns:s="using:OwnLedger.Presentation.Stammdaten"
+             xmlns:u="using:OwnLedger.Presentation.Uebersicht" xmlns:a="using:OwnLedger.Application.Buchen" xmlns:db="using:OwnLedger.Domain.Buchen" xmlns:ds="using:OwnLedger.Domain.Stammdaten"
+             x:Class="OwnLedger.Presentation.Buchen.BuchungAnsicht" x:DataType="b:BuchungBearbeiten">
+  <ScrollViewer>
+    <StackPanel Classes="inhalt">
+      <Border Classes="karte hinweis" IsVisible="{Binding Hinweis, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"><TextBlock Text="{Binding Hinweis}" TextWrapping="Wrap" /></Border>
+      <Border Classes="karte" IsEnabled="{Binding Bearbeitbar}">
+        <StackPanel Spacing="4">
+          <CheckBox Content="Schon bezahlt" IsChecked="{Binding Bezahlt}" IsVisible="{Binding IstAusgabe}" />
+          <StackPanel Spacing="4" IsVisible="{Binding Bezahlt}"><Grid ColumnDefinitions="*,*" ColumnSpacing="12"><StackPanel Spacing="4"><TextBlock Classes="feld" Text="Datum der Zahlung" /><CalendarDatePicker SelectedDate="{Binding Datum}" CustomDateFormatString="dd.MM.yyyy" SelectedDateFormat="Custom" PlaceholderText="TT.MM.JJJJ" HorizontalAlignment="Stretch" AutomationProperties.Name="Datum der Zahlung" /></StackPanel><StackPanel Grid.Column="1" Spacing="4"><TextBlock Classes="feld" Text="{Binding Geldkontofeld}" /><ComboBox ItemsSource="{Binding Geldkonten}" SelectedItem="{Binding Geldkonto}" HorizontalAlignment="Stretch" AutomationProperties.Name="Geldkonto" /></StackPanel></Grid></StackPanel>
+          <StackPanel Spacing="4" IsVisible="{Binding IstUmbuchung}"><TextBlock Classes="feld" Text="Auf Konto" /><ComboBox ItemsSource="{Binding Zielkonten}" SelectedItem="{Binding Gegenkonto}" HorizontalAlignment="Stretch" AutomationProperties.Name="Auf Konto" /></StackPanel>
+          <StackPanel Spacing="4" IsVisible="{Binding IstBetrieblich}"><TextBlock Classes="feld" Text="{Binding Kontaktfeld}" /><AutoCompleteBox Text="{Binding Kontakt}" ItemsSource="{Binding Kontaktnamen}" FilterMode="Contains" MinimumPrefixLength="1" PlaceholderText="Name, neue Kontakte werden angelegt" MinHeight="44" AutomationProperties.Name="Kontakt" /></StackPanel>
+          <TextBlock Classes="feld" Text="Beschreibung" /><TextBox Text="{Binding Text}" AutomationProperties.Name="Beschreibung" MaxLength="500" />
+        </StackPanel>
+      </Border>
+
+      <ItemsControl ItemsSource="{Binding Positionen}" IsEnabled="{Binding Bearbeitbar}">
+        <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="14" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate><DataTemplate x:DataType="b:PositionModell">
+          <Border Classes="karte"><StackPanel Spacing="4">
+            <StackPanel Spacing="4" IsVisible="{Binding Eltern.IstBetrieblich}">
+              <TextBlock Classes="feld" Text="Kategorie" />
+              <ComboBox ItemsSource="{Binding Eltern.Kategorien}" SelectedItem="{Binding Kategorie}" DisplayMemberBinding="{Binding Name, DataType=ds:Kategorie}" PlaceholderText="Bitte wählen" HorizontalAlignment="Stretch" AutomationProperties.Name="Kategorie" />
+            </StackPanel>
+            <TextBlock Classes="feld" Text="Betrag in Euro" /><TextBox Classes="betrag" Text="{Binding Betrag}" PlaceholderText="0,00" AutomationProperties.Name="Betrag" />
+            <StackPanel Spacing="4" IsVisible="{Binding Eltern.IstBetrieblich}">
+              <TextBlock Classes="feld" Text="Umsatzsteuer" /><ComboBox ItemsSource="{Binding Eltern.Steuerfaelle}" SelectedItem="{Binding Steuerfall}" HorizontalAlignment="Stretch" AutomationProperties.Name="Umsatzsteuer" />
+              <Grid ColumnDefinitions="*,*" ColumnSpacing="12" IsVisible="{Binding MitSatz}"><StackPanel Spacing="4"><TextBlock Classes="feld" Text="Satz in %" /><TextBox Text="{Binding Satz}" AutomationProperties.Name="Satz in %" Classes="betrag" /></StackPanel><StackPanel Grid.Column="1" Spacing="4"><TextBlock Classes="feld" Text="Steuer laut Beleg" /><TextBox Text="{Binding Steuer}" AutomationProperties.Name="Steuer laut Beleg" Classes="betrag" /></StackPanel></Grid>
+              <StackPanel Spacing="4" IsVisible="{Binding Eltern.IstAusgabe}"><TextBlock Classes="feld" Text="Privater Anteil in %" /><TextBox Text="{Binding Privat}" AutomationProperties.Name="Privater Anteil in %" Classes="betrag" /></StackPanel>
+              <StackPanel Spacing="4" IsVisible="{Binding Eltern.HatBereiche}"><TextBlock Classes="feld" Text="Geschäftsbereich" /><ComboBox ItemsSource="{Binding Eltern.Bereiche}" SelectedItem="{Binding Bereich}" HorizontalAlignment="Stretch" AutomationProperties.Name="Geschäftsbereich" /></StackPanel>
+              <Button Classes="leise gefahr" Content="Position entfernen" IsVisible="{Binding Eltern.HatMehrere}" Command="{Binding Eltern.PositionEntfernenCommand}" CommandParameter="{Binding}" />
+            </StackPanel>
+          </StackPanel></Border>
+        </DataTemplate></ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <DockPanel IsVisible="{Binding IstBetrieblich}">
+        <Button DockPanel.Dock="Left" Content="+ Aufteilen" Command="{Binding PositionHinzufuegenCommand}" IsVisible="{Binding Bearbeitbar}" />
+        <TextBlock Text="{Binding Summe}" FontWeight="SemiBold" FontSize="17" HorizontalAlignment="Right" VerticalAlignment="Center" />
+      </DockPanel>
+
+      <Border Classes="karte" IsVisible="{Binding IstBetrieblich}">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="titel" Text="Belege" />
+          <ItemsControl ItemsSource="{Binding Belege}">
+            <ItemsControl.ItemTemplate><DataTemplate x:DataType="a:Beleg">
+              <DockPanel>
+                <Button Classes="leise symbol" DockPanel.Dock="Right" Command="{Binding $parent[b:BuchungAnsicht].((b:BuchungBearbeiten)DataContext).BelegEntfernenCommand}" CommandParameter="{Binding}" AutomationProperties.Name="Beleg lösen">
+                  <PathIcon Width="13" Height="13" Data="M5 6.4 6.4 5 12 10.6 17.6 5 19 6.4 13.4 12 19 17.6 17.6 19 12 13.4 6.4 19 5 17.6 10.6 12z" />
+                </Button>
+                <Button Classes="leise nav" Content="{Binding Name}" Command="{Binding $parent[b:BuchungAnsicht].((b:BuchungBearbeiten)DataContext).BelegZeigenCommand}" CommandParameter="{Binding}" />
+              </DockPanel>
+            </DataTemplate></ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <WrapPanel ItemSpacing="8" LineSpacing="8">
+            <Button Content="Foto" Command="{Binding BelegFotoCommand}" IsVisible="{Binding HatKamera}" />
+            <Button Content="Datei" Command="{Binding BelegAusDateiCommand}" />
+            <Button Content="Vorhandener Beleg" Command="{Binding BelegAusVorhandenenCommand}" />
+          </WrapPanel>
+        </StackPanel>
+      </Border>
+
+      <Expander Header="Weitere Angaben" HorizontalAlignment="Stretch" IsVisible="{Binding IstBetrieblich}" IsExpanded="{Binding !Bezahlt, Mode=OneWay}">
+        <StackPanel Spacing="4" IsEnabled="{Binding Bearbeitbar}">
+          <Grid ColumnDefinitions="*,*" ColumnSpacing="12"><StackPanel Spacing="4"><TextBlock Classes="feld" Text="Belegdatum" /><CalendarDatePicker SelectedDate="{Binding Belegdatum}" CustomDateFormatString="dd.MM.yyyy" SelectedDateFormat="Custom" PlaceholderText="TT.MM.JJJJ" HorizontalAlignment="Stretch" AutomationProperties.Name="Belegdatum" /></StackPanel><StackPanel Grid.Column="1" Spacing="4"><TextBlock Classes="feld" Text="Leistungsdatum" /><CalendarDatePicker SelectedDate="{Binding Leistungsdatum}" CustomDateFormatString="dd.MM.yyyy" SelectedDateFormat="Custom" PlaceholderText="TT.MM.JJJJ" HorizontalAlignment="Stretch" AutomationProperties.Name="Leistungsdatum" /></StackPanel></Grid><TextBlock Classes="feld" Text="Rechnungs- oder Belegnummer" /><TextBox Text="{Binding Belegnummer}" AutomationProperties.Name="Rechnungs- oder Belegnummer" /><TextBlock Classes="feld" Text="Abweichendes Steuerjahr" /><TextBox Text="{Binding EurJahr}" AutomationProperties.Name="Abweichendes Steuerjahr" MaxLength="4" />
+          <TextBlock Classes="hinweis klein" Text="Nur für regelmäßige Zahlungen, die innerhalb von zehn Tagen um den Jahreswechsel fällig und bezahlt sind, zum Beispiel Miete oder Umsatzsteuer (§ 11 EStG)." />
+        </StackPanel>
+      </Expander>
+
+      <Button Classes="accent breit" Content="Speichern" Command="{Binding SpeichernCommand}" IsVisible="{Binding Bearbeitbar}" IsEnabled="{Binding !Beschaeftigt}" />
+      <WrapPanel ItemSpacing="8" LineSpacing="8" HorizontalAlignment="Center">
+        <Button Content="Kopieren" Command="{Binding KopierenCommand}" IsVisible="{Binding KannKopieren}" />
+        <Button Content="Wiederholen" Command="{Binding WiederholenCommand}" IsVisible="{Binding KannKopieren}" />
+        <Button Classes="gefahr" Content="Stornieren" Command="{Binding StornierenCommand}" IsVisible="{Binding KannStornieren}" />
+        <Button Classes="gefahr" Content="Löschen" Command="{Binding LoeschenCommand}" IsVisible="{Binding KannLoeschen}" />
+      </WrapPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

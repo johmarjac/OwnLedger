@@ -1,0 +1,28 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:g="using:OwnLedger.Presentation.Grundlage" xmlns:b="using:OwnLedger.Presentation.Buchen" xmlns:s="using:OwnLedger.Presentation.Stammdaten"
+             xmlns:u="using:OwnLedger.Presentation.Uebersicht" xmlns:a="using:OwnLedger.Application.Buchen" xmlns:db="using:OwnLedger.Domain.Buchen" xmlns:ds="using:OwnLedger.Domain.Stammdaten"
+             x:Class="OwnLedger.Presentation.Uebersicht.UebersichtAnsicht" x:DataType="u:UebersichtSeite">
+  <ScrollViewer><StackPanel Classes="inhalt">
+    <WrapPanel ItemSpacing="8" LineSpacing="8" IsVisible="{Binding Eingerichtet}">
+      <Button Classes="accent" Content="+ Einnahme" Command="{Binding NeuCommand}" CommandParameter="{x:Static db:Buchungsart.Einnahme}" />
+      <Button Classes="accent" Content="+ Ausgabe" Command="{Binding NeuCommand}" CommandParameter="{x:Static db:Buchungsart.Ausgabe}" />
+    </WrapPanel>
+    <ItemsControl ItemsSource="{Binding Aufgaben}">
+      <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="12" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate><DataTemplate x:DataType="u:Aufgabe">
+        <Border Classes="karte"><StackPanel Spacing="6"><TextBlock Classes="titel" Text="{Binding Titel}" /><TextBlock Classes="hinweis" Text="{Binding Text}" />
+          <Button Content="{Binding Schaltflaeche}" Command="{Binding $parent[u:UebersichtAnsicht].((u:UebersichtSeite)DataContext).OeffnenCommand}" CommandParameter="{Binding}" /></StackPanel></Border>
+      </DataTemplate></ItemsControl.ItemTemplate>
+    </ItemsControl>
+    <Border Classes="karte" IsVisible="{Binding Eingerichtet}">
+      <StackPanel Spacing="8">
+        <TextBlock Classes="titel" Text="Geldkonten" />
+        <ItemsControl ItemsSource="{Binding Konten}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="u:Kontozeile">
+          <DockPanel Margin="0,3"><TextBlock DockPanel.Dock="Right" Text="{Binding Saldo}" Classes.fehler="{Binding Negativ}" /><TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" /></DockPanel>
+        </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+        <Border Height="1" Background="{DynamicResource Rand}" />
+        <DockPanel><TextBlock DockPanel.Dock="Right" Text="{Binding Gesamt}" FontWeight="Bold" FontSize="17" /><TextBlock Text="Gesamt" FontWeight="SemiBold" /></DockPanel>
+      </StackPanel>
+    </Border>
+  </StackPanel></ScrollViewer>
+</UserControl>

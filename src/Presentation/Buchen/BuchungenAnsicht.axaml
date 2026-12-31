@@ -1,0 +1,57 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:g="using:OwnLedger.Presentation.Grundlage" xmlns:b="using:OwnLedger.Presentation.Buchen" xmlns:s="using:OwnLedger.Presentation.Stammdaten"
+             xmlns:u="using:OwnLedger.Presentation.Uebersicht" xmlns:a="using:OwnLedger.Application.Buchen" xmlns:db="using:OwnLedger.Domain.Buchen" xmlns:ds="using:OwnLedger.Domain.Stammdaten"
+             x:Class="OwnLedger.Presentation.Buchen.BuchungenAnsicht" x:DataType="b:BuchungenSeite">
+  <DockPanel Margin="12,0,12,8">
+    <WrapPanel DockPanel.Dock="Top" ItemSpacing="8" LineSpacing="8" Margin="0,2,0,8">
+      <Button Classes="accent" Content="+ Einnahme" Command="{Binding NeuCommand}" CommandParameter="{x:Static db:Buchungsart.Einnahme}" />
+      <Button Classes="accent" Content="+ Ausgabe" Command="{Binding NeuCommand}" CommandParameter="{x:Static db:Buchungsart.Ausgabe}" />
+      <Button Content="Mehr …">
+        <Button.Flyout><MenuFlyout>
+          <MenuItem Header="Privatentnahme" Command="{Binding NeuCommand}" CommandParameter="{x:Static db:Buchungsart.Privatentnahme}" />
+          <MenuItem Header="Privateinlage" Command="{Binding NeuCommand}" CommandParameter="{x:Static db:Buchungsart.Privateinlage}" />
+          <MenuItem Header="Umbuchung zwischen Konten" Command="{Binding NeuCommand}" CommandParameter="{x:Static db:Buchungsart.Umbuchung}" />
+          <Separator />
+          <MenuItem Header="Wiederholungen" Command="{Binding WiederholungenCommand}" />
+          <MenuItem Header="Vormonate festschreiben" Command="{Binding FestschreibenCommand}" />
+        </MenuFlyout></Button.Flyout>
+      </Button>
+      <ComboBox ItemsSource="{Binding Zeitraeume}" SelectedItem="{Binding Zeitraum}" AutomationProperties.Name="Zeitraum" />
+    </WrapPanel>
+    <Expander DockPanel.Dock="Top" Header="Suchen und filtern" HorizontalAlignment="Stretch" Margin="0,0,0,8">
+      <StackPanel Spacing="8">
+        <TextBox Text="{Binding Suche}" PlaceholderText="Text, Kontakt, Kategorie oder Betrag" />
+        <WrapPanel ItemSpacing="8" LineSpacing="8">
+          <ComboBox ItemsSource="{Binding Arten}" SelectedItem="{Binding Art}" AutomationProperties.Name="Art" />
+          <ComboBox ItemsSource="{Binding Konten}" SelectedItem="{Binding Konto}" AutomationProperties.Name="Konto" />
+          <CheckBox Content="Nur unbezahlte" IsChecked="{Binding NurOffene}" />
+          <CheckBox Content="Nur ohne Beleg" IsChecked="{Binding NurOhneBeleg}" />
+        </WrapPanel>
+      </StackPanel>
+    </Expander>
+    <TextBlock DockPanel.Dock="Bottom" Classes="hinweis klein" Text="{Binding Summe}" Margin="4,6,0,0" />
+    <Panel>
+      <TextBlock Classes="hinweis" Text="Keine Buchungen in dieser Auswahl." IsVisible="{Binding Leer}" HorizontalAlignment="Center" Margin="0,40" />
+      <ListBox Classes="liste" ItemsSource="{Binding Zeilen}" SelectedItem="{Binding Gewaehlt}">
+        <ListBox.ItemTemplate><DataTemplate x:DataType="a:Buchungszeile">
+          <DockPanel>
+            <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center" Spacing="2" Margin="12,0,0,0">
+              <TextBlock Text="{Binding Wirkung, Converter={x:Static g:Anzeige.Betrag}}" FontWeight="SemiBold" HorizontalAlignment="Right" />
+              <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                <TextBlock Classes="marke achtung" Text="offen" IsVisible="{Binding !Bezahlt}" />
+                <TextBlock Classes="marke" Text="Storno" IsVisible="{Binding IstStorno}" />
+                <TextBlock Classes="marke" Text="storniert" IsVisible="{Binding Storniert}" />
+                <PathIcon Width="13" Height="13" Foreground="{DynamicResource TextLeise}" IsVisible="{Binding Belege}" Data="M16.500 6v11.500a4 4 0 0 1-8 0V5a2.500 2.500 0 0 1 5 0v10.500a1 1 0 0 1-2 0V6H10v9.500a2.500 2.500 0 0 0 5 0V5a4 4 0 0 0-8 0v12.500a5.500 5.500 0 0 0 11 0V6z" AutomationProperties.Name="Mit Beleg" />
+                <PathIcon Width="12" Height="12" Foreground="{DynamicResource TextLeise}" IsVisible="{Binding Fest}" Data="M6 10V8a6 6 0 0 1 12 0v2h1v11H5V10z M8 10h8V8a4 4 0 0 0-8 0z" AutomationProperties.Name="Festgeschrieben" />
+              </StackPanel>
+            </StackPanel>
+            <StackPanel Spacing="2" VerticalAlignment="Center">
+              <TextBlock Text="{Binding Text}" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+              <TextBlock Classes="hinweis klein" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"><Run Text="{Binding Tag, Converter={x:Static g:Anzeige.Tag}}" /><Run Text="  " /><Run Text="{Binding Kategorie}" /><Run Text="  " /><Run Text="{Binding Konto}" /></TextBlock>
+            </StackPanel>
+          </DockPanel>
+        </DataTemplate></ListBox.ItemTemplate>
+      </ListBox>
+    </Panel>
+  </DockPanel>
+</UserControl>
