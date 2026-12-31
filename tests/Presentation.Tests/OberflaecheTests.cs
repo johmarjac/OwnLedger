@@ -96,6 +96,20 @@ public class OberflaecheTests
         fenster.Close();
     }
 
+    [AvaloniaFact]
+    public void AnsichtLaesstSichAbhaengenUndWiederEinsetzen()
+    {
+        using var dienste = Testaufbau.Verdrahten();
+        var ansicht = new HauptAnsicht { DataContext = dienste.GetRequiredService<HauptModell>() };
+        var fenster = new Window { Width = 390, Height = 800, Content = ansicht };
+        fenster.Show();
+        fenster.Content = null;
+        fenster.Content = ansicht;
+        Dispatcher.UIThread.RunJobs();
+        Assert.Contains("schmal", ansicht.Classes);
+        fenster.Close();
+    }
+
     [Fact]
     public void LeistenBleibenFreiAuchNachDerTastatur()
     {

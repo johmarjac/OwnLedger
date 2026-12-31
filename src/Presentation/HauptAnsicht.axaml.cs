@@ -13,6 +13,7 @@ public partial class HauptAnsicht : UserControl
     private bool? _istSchmal;
     private IInputPane? _tastatur;
     private IInsetsManager? _leisten;
+    private TopLevel? _fenster;
 
     public HauptAnsicht()
     {
@@ -42,6 +43,9 @@ public partial class HauptAnsicht : UserControl
         _leisten = Fenster.InsetsManager;
         if (_tastatur is not null) _tastatur.StateChanged += TastaturGeaendert;
         if (_leisten is not null) _leisten.SafeAreaChanged += LeistenGeaendert;
+        // Android meldet die Leisten schon, bevor die Skalierung bekannt ist. Danach neu rechnen.
+        _fenster = Fenster;
+        _fenster.ScalingChanged += SkalierungGeaendert;
         RaenderSetzen(null);
     }
 
@@ -49,10 +53,15 @@ public partial class HauptAnsicht : UserControl
     {
         if (_tastatur is not null) _tastatur.StateChanged -= TastaturGeaendert;
         if (_leisten is not null) _leisten.SafeAreaChanged -= LeistenGeaendert;
+        if (_fenster is not null) _fenster.ScalingChanged -= SkalierungGeaendert;
         base.OnDetachedFromVisualTree(e);
     }
 
-    private void LeistenGeaendert(object? s, SafeAreaChangedArgs e) =>
+    private void LeistenGeaendert(object? s, SafeAreaChangedArgs e) => NeuBerechnen();
+
+    private void SkalierungGeaendert(object? s, EventArgs e) => NeuBerechnen();
+
+    private void NeuBerechnen() =>
         RaenderSetzen(_tastatur?.State == InputPaneState.Open ? _tastatur.OccludedRect : null);
 
     private void TastaturGeaendert(object? s, InputPaneStateEventArgs e)
