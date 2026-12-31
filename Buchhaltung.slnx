@@ -1,0 +1,19 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Domain/Domain.csproj" />
+    <Project Path="src/Application/Application.csproj" />
+    <Project Path="src/Infrastructure/Infrastructure.csproj" />
+    <Project Path="src/Security/Security.csproj" />
+    <Project Path="src/Storage/Storage.csproj" />
+    <Project Path="src/Presentation/Presentation.csproj" />
+    <Project Path="src/App.Windows/App.Windows.csproj" />
+    <Project Path="src/App.Android/App.Android.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Architektur.Tests/Architektur.Tests.csproj" />
+    <Project Path="tests/Domain.Tests/Domain.Tests.csproj" />
+    <Project Path="tests/Application.Tests/Application.Tests.csproj" />
+    <Project Path="tests/Storage.Tests/Storage.Tests.csproj" />
+    <Project Path="tests/Presentation.Tests/Presentation.Tests.csproj" />
+  </Folder>
+</Solution>

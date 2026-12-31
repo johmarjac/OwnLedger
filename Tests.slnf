@@ -1,0 +1,12 @@
+{
+  "solution": {
+    "path": "Buchhaltung.slnx",
+    "projects": [
+      "tests/Architektur.Tests/Architektur.Tests.csproj",
+      "tests/Domain.Tests/Domain.Tests.csproj",
+      "tests/Application.Tests/Application.Tests.csproj",
+      "tests/Storage.Tests/Storage.Tests.csproj",
+      "tests/Presentation.Tests/Presentation.Tests.csproj"
+    ]
+  }
+}
