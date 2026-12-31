@@ -1,6 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 
-namespace Buchhaltung.Presentation;
+namespace OwnLedger.Presentation;
 
 public sealed record Designoption(Design Wert, string Name);
 

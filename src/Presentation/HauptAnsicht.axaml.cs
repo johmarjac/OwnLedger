@@ -5,7 +5,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Templates;
 using Avalonia.VisualTree;
 
-namespace Buchhaltung.Presentation;
+namespace OwnLedger.Presentation;
 
 public partial class HauptAnsicht : UserControl
 {

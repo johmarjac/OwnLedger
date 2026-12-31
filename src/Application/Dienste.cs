@@ -1,6 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Buchhaltung.Application;
+namespace OwnLedger.Application;
 
 /// <summary>Anwendungsfälle und Schnittstellen.</summary>
 public static class Dienste

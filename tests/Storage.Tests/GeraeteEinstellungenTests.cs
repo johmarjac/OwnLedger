@@ -1,10 +1,10 @@
-using Buchhaltung.Application;
+using OwnLedger.Application;
 
-namespace Buchhaltung.Storage.Tests;
+namespace OwnLedger.Storage.Tests;
 
 public sealed class GeraeteEinstellungenTests : IDisposable
 {
-    private readonly Datenordner _ordner = new(Directory.CreateTempSubdirectory("buchhaltung").FullName);
+    private readonly Datenordner _ordner = new(Directory.CreateTempSubdirectory("ownledger").FullName);
 
     public void Dispose() => Directory.Delete(_ordner.Pfad, true);
 

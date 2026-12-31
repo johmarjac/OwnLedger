@@ -1,6 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Buchhaltung.Presentation;
+namespace OwnLedger.Presentation;
 
 /// <summary>Oberfläche: Ansichten und ViewModels.</summary>
 public static class Dienste

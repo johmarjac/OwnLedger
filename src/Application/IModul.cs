@@ -1,4 +1,4 @@
-namespace Buchhaltung.Application;
+namespace OwnLedger.Application;
 
 /// <summary>
 /// Ein Bereich der Anwendung, den der Benutzer ein- und ausschalten kann.

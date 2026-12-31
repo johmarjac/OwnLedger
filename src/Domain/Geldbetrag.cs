@@ -1,4 +1,4 @@
-namespace Buchhaltung.Domain;
+namespace OwnLedger.Domain;
 
 /// <summary>Betrag in Euro, gespeichert als ganze Cent. Gleitkommazahlen sind bewusst nicht vorgesehen.</summary>
 public readonly record struct Geldbetrag(long Cent) : IComparable<Geldbetrag>

@@ -3,14 +3,14 @@ using Android.Content.PM;
 using Android.Runtime;
 using Avalonia;
 using Avalonia.Android;
-using Buchhaltung.Application;
-using Buchhaltung.Infrastructure;
-using Buchhaltung.Presentation;
-using Buchhaltung.Security;
-using Buchhaltung.Storage;
+using OwnLedger.Application;
+using OwnLedger.Infrastructure;
+using OwnLedger.Presentation;
+using OwnLedger.Security;
+using OwnLedger.Storage;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Buchhaltung.App.Android;
+namespace OwnLedger.App.Android;
 
 [Application]
 public class Anwendung(nint handle, JniHandleOwnership eigentum) : AvaloniaAndroidApplication<Oberflaeche>(handle, eigentum)
@@ -30,6 +30,6 @@ public class Oberflaeche() : Presentation.App(Verdrahten())
     }
 }
 
-[Activity(Theme = "@style/Buchhaltung", MainLauncher = true, Exported = true, LaunchMode = LaunchMode.SingleTask,
+[Activity(Theme = "@style/OwnLedger", MainLauncher = true, Exported = true, LaunchMode = LaunchMode.SingleTask,
     ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.ScreenLayout | ConfigChanges.SmallestScreenSize | ConfigChanges.UiMode | ConfigChanges.Keyboard | ConfigChanges.KeyboardHidden)]
 public class MainActivity : AvaloniaMainActivity;

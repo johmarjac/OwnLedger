@@ -1,7 +1,7 @@
-using Buchhaltung.Application;
+using OwnLedger.Application;
 using CommunityToolkit.Mvvm.ComponentModel;
 
-namespace Buchhaltung.Presentation;
+namespace OwnLedger.Presentation;
 
 public sealed partial class HauptModell : ObservableObject
 {

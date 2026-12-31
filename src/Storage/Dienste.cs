@@ -1,7 +1,7 @@
-using Buchhaltung.Application;
+using OwnLedger.Application;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Buchhaltung.Storage;
+namespace OwnLedger.Storage;
 
 /// <summary>Speicherorte, Abgleich und Backup (ab Paket 1.6).</summary>
 public static class Dienste

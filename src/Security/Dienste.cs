@@ -1,6 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Buchhaltung.Security;
+namespace OwnLedger.Security;
 
 /// <summary>Schlüsselverwaltung und Verschlüsselung (ab Paket 1.3).</summary>
 public static class Dienste

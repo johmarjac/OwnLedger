@@ -1,6 +1,6 @@
 {
   "solution": {
-    "path": "Buchhaltung.slnx",
+    "path": "OwnLedger.slnx",
     "projects": [
       "tests/Architektur.Tests/Architektur.Tests.csproj",
       "tests/Domain.Tests/Domain.Tests.csproj",

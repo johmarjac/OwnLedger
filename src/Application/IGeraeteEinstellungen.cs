@@ -1,4 +1,4 @@
-namespace Buchhaltung.Application;
+namespace OwnLedger.Application;
 
 /// <summary>
 /// Einstellungen, die nur für dieses Gerät gelten und schon vor dem Entsperren gebraucht werden.

@@ -1,6 +1,6 @@
-using Buchhaltung.Application;
+using OwnLedger.Application;
 
-namespace Buchhaltung.Application.Tests;
+namespace OwnLedger.Application.Tests;
 
 public class ModulverwaltungTests
 {

@@ -1,6 +1,6 @@
-using Buchhaltung.Domain;
+using OwnLedger.Domain;
 
-namespace Buchhaltung.Domain.Tests;
+namespace OwnLedger.Domain.Tests;
 
 public class GeldbetragTests
 {

@@ -1,7 +1,7 @@
 using System.Runtime.CompilerServices;
 using System.Xml.Linq;
 
-namespace Buchhaltung.Architektur.Tests;
+namespace OwnLedger.Architektur.Tests;
 
 /// <summary>Prüft die Schichten aus docs/Projektauftrag.md, Abschnitt 4, direkt an den Projektdateien.</summary>
 public class SchichtenTests

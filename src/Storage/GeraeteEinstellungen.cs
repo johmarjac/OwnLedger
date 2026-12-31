@@ -1,8 +1,8 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Buchhaltung.Application;
+using OwnLedger.Application;
 
-namespace Buchhaltung.Storage;
+namespace OwnLedger.Storage;
 
 public sealed partial class GeraeteEinstellungen(Datenordner ordner) : IGeraeteEinstellungen
 {

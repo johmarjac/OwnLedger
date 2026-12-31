@@ -1,6 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:p="using:Buchhaltung.Presentation"
-             x:Class="Buchhaltung.Presentation.HauptAnsicht" x:DataType="p:HauptModell" Background="{DynamicResource Grund}">
+             xmlns:p="using:OwnLedger.Presentation"
+             x:Class="OwnLedger.Presentation.HauptAnsicht" x:DataType="p:HauptModell" Background="{DynamicResource Grund}">
   <UserControl.DataTemplates>
     <DataTemplate DataType="p:EinstellungenSeite">
       <ScrollViewer>

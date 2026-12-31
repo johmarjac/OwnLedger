@@ -1,4 +1,4 @@
-namespace Buchhaltung.Presentation;
+namespace OwnLedger.Presentation;
 
 /// <summary>Ein Eintrag der Navigation. Module steuern ihre Seiten über die Dependency Injection bei.</summary>
 public interface ISeite

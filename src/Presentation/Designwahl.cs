@@ -1,7 +1,7 @@
 using Avalonia.Styling;
-using Buchhaltung.Application;
+using OwnLedger.Application;
 
-namespace Buchhaltung.Presentation;
+namespace OwnLedger.Presentation;
 
 public enum Design { System, Hell, Dunkel }
 

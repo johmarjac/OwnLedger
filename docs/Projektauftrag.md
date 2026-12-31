@@ -1,4 +1,4 @@
-# Projektauftrag v2: Buchhaltungs-Suite für Selbstständige
+# OwnLedger: Projektauftrag v2
 
 Stand: 31.12.2026. Ersetzt die erste Fassung.
 

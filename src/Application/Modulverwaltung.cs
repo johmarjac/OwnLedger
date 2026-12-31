@@ -1,4 +1,4 @@
-namespace Buchhaltung.Application;
+namespace OwnLedger.Application;
 
 public sealed class Modulverwaltung
 {

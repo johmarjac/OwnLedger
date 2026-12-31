@@ -5,24 +5,24 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
-using Buchhaltung.Application;
-using Buchhaltung.Infrastructure;
-using Buchhaltung.Presentation;
-using Buchhaltung.Presentation.Tests;
-using Buchhaltung.Security;
-using Buchhaltung.Storage;
+using OwnLedger.Application;
+using OwnLedger.Infrastructure;
+using OwnLedger.Presentation;
+using OwnLedger.Presentation.Tests;
+using OwnLedger.Security;
+using OwnLedger.Storage;
 using Microsoft.Extensions.DependencyInjection;
 
 [assembly: AvaloniaTestApplication(typeof(Testaufbau))]
 
-namespace Buchhaltung.Presentation.Tests;
+namespace OwnLedger.Presentation.Tests;
 
 public static class Testaufbau
 {
     public static ServiceProvider Verdrahten(params ISeite[] weitere)
     {
         var dienste = new ServiceCollection();
-        dienste.AddSingleton(new Datenordner(Directory.CreateTempSubdirectory("buchhaltung").FullName));
+        dienste.AddSingleton(new Datenordner(Directory.CreateTempSubdirectory("ownledger").FullName));
         dienste.AddApplication().AddInfrastructure().AddSecurity().AddStorage().AddPresentation();
         foreach (var seite in weitere) dienste.AddSingleton(seite);
         if (weitere.Length > 0) dienste.AddSingleton<IModul>(new TestModul());

@@ -1,4 +1,4 @@
-# Buchhaltung
+# OwnLedger
 
 Freie Buchhaltung für Selbstständige und Kleinunternehmen in Deutschland. Läuft lokal auf Windows und Android, ohne Konto, ohne Cloud-Zwang, ohne Telemetrie.
 

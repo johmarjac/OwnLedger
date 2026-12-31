@@ -1,12 +1,12 @@
 using Avalonia;
-using Buchhaltung.Application;
-using Buchhaltung.Infrastructure;
-using Buchhaltung.Presentation;
-using Buchhaltung.Security;
-using Buchhaltung.Storage;
+using OwnLedger.Application;
+using OwnLedger.Infrastructure;
+using OwnLedger.Presentation;
+using OwnLedger.Security;
+using OwnLedger.Storage;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Buchhaltung.App.Windows;
+namespace OwnLedger.App.Windows;
 
 internal static class Program
 {
@@ -21,7 +21,7 @@ internal static class Program
     private static ServiceProvider Verdrahten()
     {
         var dienste = new ServiceCollection();
-        var ordner = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Buchhaltung");
+        var ordner = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "OwnLedger");
         dienste.AddSingleton(new Datenordner(ordner));
         dienste.AddApplication().AddInfrastructure().AddSecurity().AddStorage().AddPresentation();
         return dienste.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
