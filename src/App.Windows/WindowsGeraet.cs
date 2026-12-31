@@ -4,6 +4,8 @@ using Avalonia.Controls.ApplicationLifetimes;
 using OwnLedger.Application;
 using System.Runtime.InteropServices.WindowsRuntime;
 using Windows.Data.Pdf;
+using Windows.Graphics.Imaging;
+using Windows.Media.Ocr;
 using Windows.Security.Credentials.UI;
 using Windows.Storage.Streams;
 
@@ -39,6 +41,28 @@ internal sealed class WindowsGeraet(Datenordner ordner) : IGeraet
                 seiten.Add(ziel.ToArray());
             }
             return seiten;
+        }
+        catch (Exception e) when (e is System.Runtime.InteropServices.COMException or ArgumentException) { return null; }
+    }
+
+    // Deutsch, wenn es installiert ist, sonst die Sprachen des Benutzers.
+    private static OcrEngine? Leser => OcrEngine.TryCreateFromLanguage(new global::Windows.Globalization.Language("de")) ?? OcrEngine.TryCreateFromUserProfileLanguages();
+
+    public bool ErkenntText => Leser is not null;
+
+    public async Task<string?> TextErkennen(byte[] bild)
+    {
+        if (Leser is not { } leser) return null;
+        try
+        {
+            using var quelle = new InMemoryRandomAccessStream();
+            await quelle.WriteAsync(bild.AsBuffer());
+            quelle.Seek(0);
+            var decoder = await BitmapDecoder.CreateAsync(quelle);
+            var faktor = Math.Min(1, Math.Min(3000, OcrEngine.MaxImageDimension) / (double)Math.Max(decoder.PixelWidth, decoder.PixelHeight));
+            var groesse = new BitmapTransform { ScaledWidth = (uint)(decoder.PixelWidth * faktor), ScaledHeight = (uint)(decoder.PixelHeight * faktor), InterpolationMode = BitmapInterpolationMode.Fant };
+            using var punkte = await decoder.GetSoftwareBitmapAsync(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied, groesse, ExifOrientationMode.RespectExifOrientation, ColorManagementMode.DoNotColorManage);
+            return string.Join('\n', (await leser.RecognizeAsync(punkte)).Lines.Select(z => z.Text));
         }
         catch (Exception e) when (e is System.Runtime.InteropServices.COMException or ArgumentException) { return null; }
     }

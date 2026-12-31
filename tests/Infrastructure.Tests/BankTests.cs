@@ -11,6 +11,8 @@ using OwnLedger.Domain.Stammdaten;
 using OwnLedger.Domain.Steuern;
 using OwnLedger.Infrastructure.Auswertungen;
 using OwnLedger.Infrastructure.Bank;
+using OwnLedger.Infrastructure.Buchen;
+using OwnLedger.Infrastructure.Daten;
 using OwnLedger.Infrastructure.Rechnungen;
 
 namespace OwnLedger.Infrastructure.Tests;
@@ -161,6 +163,58 @@ public class BankTests
     [InlineData("12026-0012", "2026-0012", false)]
     [InlineData("irgendwas", "12", false)]
     public void RechnungsnummernWerdenGanzVerglichen(string zweck, string nummer, bool erwartet) => Assert.Equal(erwartet, Bankimport.EnthaeltNummer(zweck, nummer));
+
+    private sealed class Lesegeraet : IGeraet
+    {
+        private readonly EinfachesGeraet _sonst = new();
+        public string Name => "Test";
+        public Task<string?> BiometrieHindernis() => _sonst.BiometrieHindernis();
+        public bool HatSchluessel(Guid tresor) => false;
+        public Task SchluesselHinterlegen(Guid tresor, byte[] schluessel) => Task.CompletedTask;
+        public Task<byte[]?> SchluesselHolen(Guid tresor) => _sonst.SchluesselHolen(tresor);
+        public void SchluesselVergessen(Guid tresor) { }
+        public bool HatKamera => false;
+        public Task<byte[]?> FotoAufnehmen() => _sonst.FotoAufnehmen();
+        public Task<IReadOnlyList<byte[]>?> PdfAnzeigen(byte[] pdf, int hoechstensSeiten) => Task.FromResult<IReadOnlyList<byte[]>?>([[1], [2]]);
+        public bool ErkenntText { get; set; }
+        public Task<string?> TextErkennen(byte[] bild) => Task.FromResult<string?>($"Baumarkt {bild.Length} Schrauben");
+    }
+
+    [Fact]
+    public async Task BelegeWerdenUeberIhrenTextGefunden()
+    {
+        using var t = new Testbuch();
+        Import(t, out var rechnungen);
+        t.Stammdaten.Speichern(new Steuerstatus(new(2026, 1, 1), Besteuerung.Regelbesteuerung, Versteuerungsart.Ist, Voranmeldung.Monatlich));
+        t.Stammdaten.Speichern(new Unternehmen("Ich", "", "Weg 1", "12345", "Ort", "12/345/67890"));
+        var kunde = t.Stammdaten.Speichern(new Kontakt(0, "Müller & Söhne GmbH", true, false, "", "Weg 2", "12345", "Ort"));
+        rechnungen.Festschreiben(rechnungen.Speichern(new Rechnung(0, new(2026, 3, 1), new(2026, 3, 1), null, 14, Steuerfall.Steuerpflichtig, [new("Beratung", 1, Einheit.Stueck, 1000, 19, t.Kategorie("Dienstleistungen"))], kunde)));
+        var geraet = new Lesegeraet();
+        var texte = new Belegtexte(t.Datenbank, t.Belege, geraet);
+        byte[] foto = [0xFF, 0xD8, 0xFF, 0xE0, 1];
+        var bild = t.Belege.Aufnehmen("IMG_1.jpg", foto);
+        var gescannt = t.Belege.Aufnehmen("scan.pdf", "%PDF-1.4 ohne Text"u8.ToArray());
+        await texte.Erschliessen();
+        // Den Text eigener Rechnungen liest jedes Gerät, Fotos nur eines mit Texterkennung.
+        Assert.Equal(1, t.Datenbank.Lesen(a => a.Wert<long>("SELECT count(*) FROM beleg_text")));
+        Assert.True(Assert.Single(t.Belege.Suchen("beratung")).IstRechnung);
+        Assert.Empty(t.Belege.Suchen("schrauben"));
+
+        geraet.ErkenntText = true;
+        texte = new Belegtexte(t.Datenbank, t.Belege, geraet);
+        await texte.Erschliessen();
+        Assert.Equal(new[] { bild.Id, gescannt.Id }.Order(), t.Belege.Suchen("SCHRAUBEN baumarkt").Select(b => b.Id).Order());
+        Assert.Contains("Baumarkt", texte.Text(bild.Id));
+        // Neue Belege kommen ohne weiteren Anstoß dazu.
+        t.Belege.Aufnehmen("IMG_2.jpg", [.. foto, 2]);
+        await texte.Erschliessen();
+        Assert.Equal(3, t.Belege.Suchen("schrauben").Count);
+        t.Belege.Loeschen(bild.Id);
+        Assert.Equal("", texte.Text(bild.Id));
+        // Bei gesperrtem Tresor endet das Erschließen still.
+        using var gesperrt = new Datenbank();
+        await new Belegtexte(gesperrt, t.Belege, geraet).Erschliessen();
+    }
 
     private sealed class AusZip(ZipArchive zip) : XmlResolver
     {

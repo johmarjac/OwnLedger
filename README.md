@@ -10,9 +10,11 @@ Freie Buchhaltung für Selbstständige und Kleinunternehmen in Deutschland. Läu
 - Kleinunternehmer und Regelbesteuerung, Ist- und Soll-Versteuerung, EU-Umsätze und § 13b UStG
 - Rechnungen als PDF/A-3 mit ZUGFeRD oder als XRechnung, Storno und Gutschrift, empfangene E-Rechnungen lesen
 - Angebote, aus denen eine Rechnung wird, und Mahnungen
+- Belegsuche über den Text: PDF-Text und Texterkennung für Fotos und Scans, alles auf dem Gerät
 - Kontoumsätze aus CSV und CAMT.053 mit Vorschlägen zur Zuordnung
 - Anlagenverzeichnis mit Abschreibung
 - EÜR und Umsatzsteuer mit Zeilen und Kennzahlen, jeder Betrag bis zur Buchung nachvollziehbar. Übermittelt wird nichts, die Werte trägst du in ELSTER ein.
+- Zusammenfassende Meldung, DATEV-Export mit SKR03 und SKR04, Export für die Betriebsprüfung und Vorlage für die Verfahrensdokumentation
 - Alles verschlüsselt auf dem Gerät. Abgleich über einen eigenen Ordner, verschlüsselte Sicherung, Vollexport in offenen Formaten
 
 Anleitung: [docs/Handbuch.md](docs/Handbuch.md). Sicherheit und Meldung von Lücken: [SECURITY.md](SECURITY.md).

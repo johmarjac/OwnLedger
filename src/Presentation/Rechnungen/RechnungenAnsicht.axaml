@@ -11,7 +11,7 @@
     <TextBlock DockPanel.Dock="Bottom" Classes="hinweis klein" Text="{Binding Summe}" Margin="4,6,0,0" />
     <Panel>
       <TextBlock Classes="hinweis" Text="Keine Rechnungen gefunden." IsVisible="{Binding Leer}" HorizontalAlignment="Center" Margin="0,40" />
-      <ListBox Classes="liste" ItemsSource="{Binding Zeilen}" SelectedItem="{Binding Gewaehlt}">
+      <ListBox Classes="liste" ItemsSource="{Binding Zeilen}" IsVisible="{Binding !Leer}" SelectedItem="{Binding Gewaehlt}">
         <ListBox.ItemTemplate><DataTemplate x:DataType="r:Rechnungszeile">
           <DockPanel>
             <StackPanel DockPanel.Dock="Right" Spacing="2" Margin="12,0,0,0">

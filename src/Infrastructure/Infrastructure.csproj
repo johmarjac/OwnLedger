@@ -4,6 +4,7 @@
     <PackageReference Include="Microsoft.Data.Sqlite.Core" />
     <PackageReference Include="SQLite3MC.PCLRaw.bundle" />
     <PackageReference Include="PDFsharp" />
+    <PackageReference Include="PdfPig" />
     <!-- PDFsharp 6.2.4 zieht sonst eine Fassung mit bekannter Sicherheitslücke. -->
     <PackageReference Include="System.Security.Cryptography.Pkcs" />
     <ProjectReference Include="../Application/Application.csproj" />

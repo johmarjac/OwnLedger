@@ -157,5 +157,7 @@ internal static class Migrationen
         CREATE TRIGGER mahnung_fest_2 BEFORE DELETE ON mahnung BEGIN SELECT RAISE(ABORT, 'Eine Mahnung bleibt erhalten.'); END;
         CREATE VIEW eigenes_dokument AS SELECT beleg_id FROM rechnung WHERE beleg_id IS NOT NULL UNION ALL SELECT beleg_id FROM angebot WHERE beleg_id IS NOT NULL UNION ALL SELECT beleg_id FROM mahnung;
         """,
+        // 7: Text der Belege für die Suche, jederzeit aus dem Original wiederherstellbar
+        "CREATE TABLE beleg_text(beleg_id TEXT PRIMARY KEY REFERENCES beleg(id) ON DELETE CASCADE, text TEXT NOT NULL) STRICT;",
     ];
 }

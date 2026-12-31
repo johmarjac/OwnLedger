@@ -15,6 +15,7 @@ Die Übersicht führt durch diese Schritte.
 - **Rechnungen:** Entwurf schreiben, festschreiben, als PDF mit ZUGFeRD oder als XRechnung speichern. Festgeschriebene Rechnungen lassen sich nicht ändern, nur stornieren.
 - **Angebote:** Unter Rechnungen, „Angebote“. „Rechnung daraus machen“ legt einen Rechnungsentwurf mit denselben Posten an.
 - **Mahnen:** In der überfälligen Rechnung „Mahnen“. Erst eine Zahlungserinnerung ohne Kosten, dann Mahnungen mit Kosten und Zinsen, falls du welche verlangst. Das Verschicken bleibt bei dir.
+- **Belege wiederfinden:** Die Suche unter Belege findet auch Wörter aus dem Beleg selbst, etwa den Laden oder einen Artikel. Neue Belege liest die App im Hintergrund, bei Fotos und Scans dauert das einen Moment. Die Texterkennung läuft auf dem Gerät und kann sich verlesen, vor allem bei Handschrift und schlechtem Licht. Unter Windows nutzt sie die Texterkennung des Systems. Fehlt dort Deutsch, füge es in den Windows-Einstellungen unter „Sprache und Region“ hinzu.
 - **E-Rechnungen von Lieferanten:** Unter Belege aufnehmen, öffnen, „Als Ausgabe übernehmen“.
 - **Kontoumsätze:** Im Onlinebanking als CAMT.053 (XML oder ZIP) oder CSV herunterladen, unter Bank einlesen, Spalten prüfen. CAMT ist genauer, weil dort nichts geraten werden muss. Schon bekannte Umsätze werden übersprungen. Vorschläge einzeln oder alle auf einmal übernehmen.
 

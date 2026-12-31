@@ -25,6 +25,11 @@ public interface IGeraet
 
     /// <summary>Stellt die ersten Seiten eines PDF als PNG dar. Null, wenn das System das nicht kann.</summary>
     Task<IReadOnlyList<byte[]>?> PdfAnzeigen(byte[] pdf, int hoechstensSeiten);
+
+    bool ErkenntText { get; }
+
+    /// <summary>Liest gedruckten Text aus einem Bild, ohne es zu versenden. Null, wenn es nicht geht.</summary>
+    Task<string?> TextErkennen(byte[] bild);
 }
 
 /// <summary>Gerät ohne Biometrie und Kamera.</summary>
@@ -39,4 +44,6 @@ public sealed class EinfachesGeraet : IGeraet
     public bool HatKamera => false;
     public Task<byte[]?> FotoAufnehmen() => Task.FromResult<byte[]?>(null);
     public Task<IReadOnlyList<byte[]>?> PdfAnzeigen(byte[] pdf, int hoechstensSeiten) => Task.FromResult<IReadOnlyList<byte[]>?>(null);
+    public bool ErkenntText => false;
+    public Task<string?> TextErkennen(byte[] bild) => Task.FromResult<string?>(null);
 }

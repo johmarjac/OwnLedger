@@ -10,9 +10,12 @@ public sealed class Belegverwaltung(Datenbank datenbank, IBelegspeicher speicher
 {
     private const string Abfrage = "SELECT id, name, typ, groesse, pruefsumme, hinzugefuegt, datum, notiz, EXISTS(SELECT 1 FROM eigenes_dokument e WHERE e.beleg_id=beleg.id) FROM beleg";
 
-    public IReadOnlyList<Beleg> Suchen(string suche = "", bool nurOhneBuchung = false) =>
-        [.. datenbank.Lesen(a => Lesen(a, Abfrage + " ORDER BY coalesce(datum, hinzugefuegt) DESC, id"))
-            .Where(b => (!nurOhneBuchung || (b.Buchungen.Count == 0 && !b.IstRechnung)) && Suchtext.Passt(suche, b.Name, b.Notiz, b.Datum?.ToString("dd.MM.yyyy", null) ?? ""))];
+    public IReadOnlyList<Beleg> Suchen(string suche = "", bool nurOhneBuchung = false)
+    {
+        var texte = string.IsNullOrWhiteSpace(suche) ? [] : datenbank.Lesen(a => a.Liste("SELECT beleg_id, text FROM beleg_text", r => (Id: Guid.Parse(r.GetString(0)), Text: r.GetString(1)))).ToDictionary(t => t.Id, t => t.Text);
+        return [.. datenbank.Lesen(a => Lesen(a, Abfrage + " ORDER BY coalesce(datum, hinzugefuegt) DESC, id"))
+            .Where(b => (!nurOhneBuchung || (b.Buchungen.Count == 0 && !b.IstRechnung)) && Suchtext.Passt(suche, b.Name, b.Notiz, b.Datum?.ToString("dd.MM.yyyy", null) ?? "", texte.GetValueOrDefault(b.Id) ?? ""))];
+    }
 
     public IReadOnlyList<Beleg> ZuBuchung(long buchungId) => datenbank.Lesen(a => Lesen(a, Abfrage + " WHERE id IN (SELECT beleg_id FROM beleg_buchung WHERE buchung_id=$b) ORDER BY hinzugefuegt", ("$b", buchungId)));
 

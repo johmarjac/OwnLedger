@@ -8,7 +8,7 @@
     <TextBox DockPanel.Dock="Top" Text="{Binding Suche}" PlaceholderText="Angebote suchen" Margin="0,0,0,8" />
     <Panel>
       <TextBlock Classes="hinweis" Text="Keine Angebote gefunden." IsVisible="{Binding Leer}" HorizontalAlignment="Center" Margin="0,40" />
-      <ListBox Classes="liste" ItemsSource="{Binding Zeilen}" SelectedItem="{Binding Gewaehlt}">
+      <ListBox Classes="liste" ItemsSource="{Binding Zeilen}" IsVisible="{Binding !Leer}" SelectedItem="{Binding Gewaehlt}">
         <ListBox.ItemTemplate><DataTemplate x:DataType="r:Angebotszeile">
           <DockPanel>
             <StackPanel DockPanel.Dock="Right" Spacing="2" Margin="12,0,0,0">

@@ -29,6 +29,8 @@ P
   echo "Schrift Inter 4.1: SIL Open Font License 1.1"
   echo "Farbprofil sRGB2014: International Color Consortium"
   echo "gdpdu-01-09-2004.dtd: Beschreibungsstandard für die Datenträgerüberlassung, vom Bundesfinanzministerium empfohlen, unverändert beigelegt"
+  echo "Tesseract 5 mit deutschem Sprachmodell (tessdata_fast), nur Android: Apache-2.0"
+  echo "Leptonica (BSD-2-Clause), libjpeg-turbo (IJG und BSD), libpng (libpng License), libtiff (libtiff License), nur Android"
   text() { printf '\n\n%s\n%s\n\n' "======== $1" "========"; tr -d '\r' < "$2" | sed 's/^\xef\xbb\xbf//'; }
   neu() { ls -d "$cache/$1"/*/ | sort -V | tail -1; }
   text "MIT-Lizenz (NSec und alle oben mit MIT genannten Pakete, mit dem dort genannten Rechteinhaber)" "$(neu nsec.cryptography)LICENSE"
@@ -39,6 +41,11 @@ P
   text "CommunityToolkit, weitere Hinweise" "$(neu communitytoolkit.mvvm)ThirdPartyNotices.txt"
   text "AndroidX und Apache-2.0" "$(neu xamarin.androidx.core)THIRD-PARTY-NOTICES.txt"
   text "Skia und HarfBuzz" "$(neu skiasharp.nativeassets.android)THIRD-PARTY-NOTICES.txt"
+  text "Leptonica" werkzeuge/lizenztexte/leptonica.txt
+  text "libjpeg-turbo. This software is based in part on the work of the Independent JPEG Group." werkzeuge/lizenztexte/libjpeg-turbo.txt
+  text "libjpeg" werkzeuge/lizenztexte/libjpeg-ijg.txt
+  text "libpng" werkzeuge/lizenztexte/libpng.txt
+  text "libtiff" werkzeuge/lizenztexte/libtiff.txt
   text ".NET" "$(neu microsoft.extensions.dependencyinjection)THIRD-PARTY-NOTICES.TXT"
   text "GNU General Public License, Version 3" LICENSE
 } > "$ziel"

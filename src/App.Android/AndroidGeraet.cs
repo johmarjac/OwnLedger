@@ -1,4 +1,6 @@
 using Android.Content;
+using Android.Graphics;
+using Path = System.IO.Path;
 using Android.Hardware.Biometrics;
 using Android.OS;
 using Android.Provider;
@@ -71,6 +73,35 @@ public sealed class AndroidGeraet(Datenordner ordner) : IGeraet
         }
         catch (Exception e) when (e is Java.IO.IOException or Java.Lang.SecurityException) { return null; }
     });
+
+    public bool ErkenntText => true;
+
+    public Task<string?> TextErkennen(byte[] bild) => Task.Run(() =>
+    {
+        try
+        {
+            // Der Decoder dreht Fotos schon richtig herum.
+            using var quelle = ImageDecoder.CreateSource(Java.Nio.ByteBuffer.Wrap(bild)!);
+            using var karte = ImageDecoder.DecodeBitmap(quelle, new Verkleinern());
+            var punkte = Java.Nio.ByteBuffer.Allocate(karte.ByteCount)!;
+            karte.CopyPixelsToBuffer(punkte);
+            punkte.Rewind();
+            var daten = new byte[karte.ByteCount];
+            punkte.Get(daten);
+            return Texterkennung.Lesen(daten, karte.Width, karte.Height);
+        }
+        catch (Exception e) when (e is Java.IO.IOException or DllNotFoundException or EntryPointNotFoundException) { return null; }
+    });
+
+    private sealed class Verkleinern : Java.Lang.Object, ImageDecoder.IOnHeaderDecodedListener
+    {
+        public void OnHeaderDecoded(ImageDecoder decoder, ImageDecoder.ImageInfo info, ImageDecoder.Source source)
+        {
+            decoder.Allocator = ImageDecoderAllocator.Software;
+            var faktor = Math.Min(1, 2400.0 / Math.Max(info.Size.Width, info.Size.Height));
+            decoder.SetTargetSize((int)(info.Size.Width * faktor), (int)(info.Size.Height * faktor));
+        }
+    }
 
     public Task<string?> BiometrieHindernis()
     {

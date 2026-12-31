@@ -39,6 +39,8 @@ public partial class OberflaecheTests
 
     private sealed class TestGeraet : IGeraet
     {
+        public bool ErkenntText => true;
+        public Task<string?> TextErkennen(byte[] bild) => Task.FromResult<string?>("Baumarkt Quittung 47,11");
         private readonly Dictionary<Guid, byte[]> _schluessel = [];
         public bool Abbrechen { get; set; }
         public string Name => "Testgerät";

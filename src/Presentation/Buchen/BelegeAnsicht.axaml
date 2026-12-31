@@ -8,10 +8,10 @@
       <Button Classes="accent" Content="Dateien hinzufügen" Command="{Binding AusDateiCommand}" />
       <CheckBox Content="Nur ohne Buchung" IsChecked="{Binding NurOhneBuchung}" />
     </WrapPanel>
-    <TextBox DockPanel.Dock="Top" Text="{Binding Suche}" PlaceholderText="Belege suchen" Margin="0,0,0,8" />
+    <TextBox DockPanel.Dock="Top" Text="{Binding Suche}" PlaceholderText="Belege suchen, auch nach ihrem Text" Margin="0,0,0,8" />
     <Panel>
       <TextBlock Classes="hinweis" Text="Keine Belege gefunden." IsVisible="{Binding Leer}" HorizontalAlignment="Center" Margin="0,40" />
-      <ListBox Classes="liste" ItemsSource="{Binding Zeilen}" SelectedItem="{Binding Gewaehlt}">
+      <ListBox Classes="liste" ItemsSource="{Binding Zeilen}" IsVisible="{Binding !Leer}" SelectedItem="{Binding Gewaehlt}">
         <ListBox.ItemTemplate><DataTemplate x:DataType="b:Belegzeile">
           <DockPanel>
             <TextBlock Classes="marke achtung" DockPanel.Dock="Right" Text="ohne Buchung" IsVisible="{Binding OhneBuchung}" VerticalAlignment="Center" />

@@ -68,7 +68,7 @@ public sealed partial class BuchungenSeite(Buchungsdienste dienste) : Seite(dien
         Zeilen = dienste.Buchungen.Suchen(new(von, bis, Suche, Art?.Wert, Konto?.Wert, NurOffene: NurOffene, NurOhneBeleg: NurOhneBeleg));
         Leer = Zeilen.Count == 0;
         Geldbetrag summe(Buchungsart art) => new(Zeilen.Where(z => z.Art == art).Sum(z => z.Betrag.Cent));
-        Summe = $"{Zeilen.Count} Buchungen, Einnahmen {Anzeige.Euro(summe(Buchungsart.Einnahme))}, Ausgaben {Anzeige.Euro(summe(Buchungsart.Ausgabe))}";
+        Summe = $"{Zeilen.Count} {(Zeilen.Count == 1 ? "Buchung" : "Buchungen")}, Einnahmen {Anzeige.Euro(summe(Buchungsart.Einnahme))}, Ausgaben {Anzeige.Euro(summe(Buchungsart.Ausgabe))}";
     }
 
     internal static (DateOnly? Von, DateOnly? Bis) Grenzen(Buchungszeitraum zeitraum, DateOnly heute)

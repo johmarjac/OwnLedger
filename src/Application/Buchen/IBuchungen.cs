@@ -77,3 +77,12 @@ public interface IBelege
     /// <summary>Löscht einen Beleg, der zu keiner Buchung gehört.</summary>
     void Loeschen(Guid id);
 }
+
+public interface IBelegtexte
+{
+    /// <summary>Liest den Text aller Belege, für die er noch fehlt, und danach bei jeder Änderung auch den der neuen.</summary>
+    Task Erschliessen();
+
+    /// <summary>Text eines Belegs, leer wenn noch keiner bekannt ist.</summary>
+    string Text(Guid beleg);
+}

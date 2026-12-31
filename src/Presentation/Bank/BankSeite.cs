@@ -51,7 +51,7 @@ public sealed partial class BankSeite(IBankimport bank, Buchungsdienste buchen, 
     private Task Zurueckholen() => Ausfuehren(() =>
     {
         var anzahl = bank.IgnorierteZurueckholen();
-        Dialoge.Melden(anzahl == 0 ? "Es sind keine Umsätze ausgeblendet." : $"{anzahl} Umsätze sind wieder da.");
+        Dialoge.Melden(anzahl == 0 ? "Es sind keine Umsätze ausgeblendet." : anzahl == 1 ? "1 Umsatz ist wieder da." : $"{anzahl} Umsätze sind wieder da.");
         Laden();
     });
 }
@@ -86,7 +86,7 @@ public sealed partial class UmsaetzeZuordnen(IBankimport bank, Rechnungsdienste 
         if (!await Dialoge.Bestaetigen($"{alle.Count} Vorschläge übernehmen?", "Sieh die Liste vorher durch. Falsche Zuordnungen kannst du später nur einzeln zurücknehmen.", "Übernehmen")) return;
         try { foreach (var z in alle) bank.Uebernehmen(z.Umsatz); }
         finally { Angezeigt(); }
-        Dialoge.Melden($"{alle.Count} Umsätze gebucht.");
+        Dialoge.Melden(alle.Count == 1 ? "1 Umsatz gebucht." : $"{alle.Count} Umsätze gebucht.");
     });
 
     [RelayCommand]

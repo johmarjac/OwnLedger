@@ -10,7 +10,7 @@
     <TextBox DockPanel.Dock="Top" Text="{Binding Suche}" PlaceholderText="Kontakte suchen" Margin="0,0,0,8" />
     <Panel>
       <TextBlock Classes="hinweis" Text="Keine Kontakte gefunden." IsVisible="{Binding Leer}" HorizontalAlignment="Center" Margin="0,40" />
-      <ListBox Classes="liste" ItemsSource="{Binding Zeilen}" SelectedItem="{Binding Gewaehlt}">
+      <ListBox Classes="liste" ItemsSource="{Binding Zeilen}" IsVisible="{Binding !Leer}" SelectedItem="{Binding Gewaehlt}">
         <ListBox.ItemTemplate><DataTemplate x:DataType="s:Kontaktzeile">
           <StackPanel Spacing="2"><TextBlock Text="{Binding Name}" FontWeight="Medium" TextTrimming="CharacterEllipsis" /><TextBlock Classes="hinweis klein" Text="{Binding Zusatz}" /></StackPanel>
         </DataTemplate></ListBox.ItemTemplate>

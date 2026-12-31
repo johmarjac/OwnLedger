@@ -7,6 +7,7 @@
     <ApplicationVersion>1</ApplicationVersion>
     <ApplicationDisplayVersion>$(Version)</ApplicationDisplayVersion>
     <AndroidPackageFormat>apk</AndroidPackageFormat>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <RuntimeIdentifiers>android-arm64;android-x64</RuntimeIdentifiers>
   </PropertyGroup>
   <ItemGroup>
@@ -14,6 +15,8 @@
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Avalonia.Android" />
+    <!-- Nur die nativen Bibliotheken von Tesseract, den Zugang schreibt Texterkennung.cs selbst. -->
+    <PackageReference Include="TesseractOcrMaui" ExcludeAssets="all" GeneratePathProperty="true" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
     <ProjectReference Include="../Application/Application.csproj" />
     <ProjectReference Include="../Infrastructure/Infrastructure.csproj" />
@@ -21,4 +24,19 @@
     <ProjectReference Include="../Storage/Storage.csproj" />
     <ProjectReference Include="../Presentation/Presentation.csproj" />
   </ItemGroup>
+  <!-- Das Paket enthält Symbole für die Fehlersuche. Ohne sie bleiben rund 8 statt 60 MB. -->
+  <Target Name="TesseractVorbereiten" BeforeTargets="BeforeBuild" Condition="'$(DesignTimeBuild)' != 'true'">
+    <PropertyGroup>
+      <TesseractZiel>$(MSBuildProjectDirectory)/obj/tesseract/</TesseractZiel>
+      <Entsymbolisieren>$(AndroidBinUtilsDirectory)llvm-strip</Entsymbolisieren>
+    </PropertyGroup>
+    <Unzip SourceFiles="$(PkgTesseractOcrMaui)/lib/net9.0-android35.0/TesseractOcrMaui.aar" DestinationFolder="$(TesseractZiel)" SkipUnchangedFiles="true" Condition="!Exists('$(TesseractZiel)fertig')" />
+    <ItemGroup>
+      <TesseractDatei Include="$(TesseractZiel)jni/arm64-v8a/*.so" Abi="arm64-v8a" />
+      <TesseractDatei Include="$(TesseractZiel)jni/x86_64/*.so" Abi="x86_64" />
+    </ItemGroup>
+    <Exec Command="&quot;$(Entsymbolisieren)&quot; --strip-unneeded &quot;%(TesseractDatei.FullPath)&quot;" Condition="!Exists('$(TesseractZiel)fertig')" />
+    <Touch Files="$(TesseractZiel)fertig" AlwaysCreate="true" />
+    <ItemGroup><AndroidNativeLibrary Include="@(TesseractDatei)" /></ItemGroup>
+  </Target>
 </Project>

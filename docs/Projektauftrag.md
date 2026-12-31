@@ -45,7 +45,7 @@ Eine kostenlose, quelloffene Buchhaltung für Selbstständige, Freiberufler und 
 - Kontenrahmen SKR03/SKR04 und DATEV-Export, umgesetzt, Import bei einer Kanzlei noch ungeprüft
 - Zusammenfassende Meldung, Mahnungen, CAMT.053, umgesetzt
 - Prüferexport und Vorlage für die Verfahrensdokumentation, umgesetzt
-- OCR und Volltextsuche in Belegen, lokal auf dem Gerät
+- OCR und Volltextsuche in Belegen, lokal auf dem Gerät, umgesetzt, unter Windows noch ungeprüft
 
 ### Später
 

@@ -25,6 +25,7 @@ public static class Dienste
         dienste.AddSingleton<IStammdaten, Stammdatenverwaltung>();
         dienste.AddSingleton<IBuchungen, Buchungsverwaltung>();
         dienste.AddSingleton<IBelege, Belegverwaltung>();
+        dienste.AddSingleton<IBelegtexte, Belegtexte>();
         dienste.AddSingleton<IRechnungen, Rechnungsverwaltung>();
         dienste.AddSingleton<IAngebote, Angebotsverwaltung>();
         dienste.AddSingleton<IMahnungen, Mahnwesen>();

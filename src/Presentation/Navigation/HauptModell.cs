@@ -2,6 +2,7 @@ using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using OwnLedger.Application;
+using OwnLedger.Application.Buchen;
 using OwnLedger.Application.Tresor;
 using OwnLedger.Presentation.Grundlage;
 
@@ -16,6 +17,7 @@ public sealed partial class HauptModell : Modell
     private readonly Modulverwaltung _module;
     private readonly MehrSeite _mehr;
     private readonly ITresordienst _tresor;
+    private readonly IBelegtexte _texte;
 
     [ObservableProperty] private bool _schmal;
     [ObservableProperty] private IReadOnlyList<ISeite> _seiten = [];
@@ -28,10 +30,10 @@ public sealed partial class HauptModell : Modell
     [ObservableProperty] private string _kopf = "";
     [ObservableProperty] private bool _kannZurueck;
 
-    public HauptModell(IEnumerable<ISeite> seiten, Modulverwaltung module, ITresordienst tresor, IDialoge dialoge, Abgleichsteuerung abgleich) : base(dialoge)
+    public HauptModell(IEnumerable<ISeite> seiten, Modulverwaltung module, ITresordienst tresor, IDialoge dialoge, Abgleichsteuerung abgleich, IBelegtexte texte) : base(dialoge)
     {
         _alle = [.. seiten.OrderBy(s => s.Reihenfolge)];
-        (_module, _tresor, Abgleich) = (module, tresor, abgleich);
+        (_module, _tresor, _texte, Abgleich) = (module, tresor, texte, abgleich);
         _mehr = new MehrSeite(dialoge) { Oeffnen = s => Aktuell = s };
         foreach (var seite in _alle) seite.PropertyChanged += SeiteGeaendert;
         _module.Geaendert += (_, _) => Aktualisieren();
@@ -48,6 +50,7 @@ public sealed partial class HauptModell : Modell
         Aktualisieren();
         Aktuell = null;
         Aktuell = Seiten.FirstOrDefault();
+        _ = _texte.Erschliessen();
     }
 
     public void Zeigen<T>() where T : ISeite
