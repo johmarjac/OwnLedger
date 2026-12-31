@@ -265,12 +265,14 @@ public class BuchungsverwaltungTests
             alt.Oeffnen(pfad, schluessel, "alt");
             alt.Schreiben(a => a.Protokollieren("angelegt", "test", 1, "bleibt"));
         }
-        using var neu = new Datenbank();
-        neu.Oeffnen(pfad, schluessel, "neu");
-        Assert.Equal("bleibt", new Aenderungsprotokoll(neu).Lesen().Single().Inhalt);
-        Assert.Null(new Aenderungsprotokoll(neu).ErsterFehler());
-        Assert.NotEmpty(new Stammdatenverwaltung(neu).Kategorien());
-        Assert.Empty(neu.Pruefen());
+        using (var neu = new Datenbank())
+        {
+            neu.Oeffnen(pfad, schluessel, "neu");
+            Assert.Equal("bleibt", new Aenderungsprotokoll(neu).Lesen().Single().Inhalt);
+            Assert.Null(new Aenderungsprotokoll(neu).ErsterFehler());
+            Assert.NotEmpty(new Stammdatenverwaltung(neu).Kategorien());
+            Assert.Empty(neu.Pruefen());
+        }
         Directory.Delete(Path.GetDirectoryName(pfad)!, true);
     }
 }

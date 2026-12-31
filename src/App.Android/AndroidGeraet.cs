@@ -47,7 +47,7 @@ public sealed class AndroidGeraet(Datenordner ordner) : IGeraet
     public Task<IReadOnlyList<byte[]>?> PdfAnzeigen(byte[] pdf, int hoechstensSeiten) => Task.Run<IReadOnlyList<byte[]>?>(() =>
     {
         // Der Android-Darsteller braucht eine Datei. Diese liegt nur im Arbeitsspeicher, nie entschlüsselt auf dem Gerät.
-        var speicher = global::Android.Systems.Os.MemfdCreate("beleg", 0)!;
+        var speicher = global::Android.Systems.Os.Memfd_create("beleg", 0)!;
         try
         {
             using (var schreiben = new Java.IO.FileOutputStream(speicher))
