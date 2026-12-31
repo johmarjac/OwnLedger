@@ -37,6 +37,9 @@ internal sealed class Arbeit(SqliteConnection verbindung, SqliteTransaction? tra
         return q.ExecuteScalar() is { } wert and not DBNull ? (T)wert : default;
     }
 
+    public string? Einstellung(string schluessel) => Wert<string>("SELECT wert FROM einstellung WHERE schluessel=$s", ("$s", schluessel));
+    public void Einstellen(string schluessel, string wert) => Ausfuehren("INSERT INTO einstellung VALUES($s,$w) ON CONFLICT DO UPDATE SET wert=$w", ("$s", schluessel), ("$w", wert));
+
     /// <summary>Hängt einen Eintrag an das Änderungsprotokoll an, dessen Prüfsumme den vorigen Eintrag einschließt.</summary>
     public void Protokollieren(string vorgang, string objekt, object objektId, string inhalt)
     {

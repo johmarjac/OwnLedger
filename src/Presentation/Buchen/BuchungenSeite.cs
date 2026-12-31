@@ -16,7 +16,7 @@ public sealed partial class BuchungenSeite(Buchungsdienste dienste) : Seite(dien
 
     public override string Titel => "Buchungen";
     public override string Symbol => "M4 5h16v2H4z M4 9h10v2H4z M4 13h16v2H4z M4 17h10v2H4z";
-    public override int Reihenfolge => 10;
+    public override int Reihenfolge => 15;
 
     public Auswahl<Buchungszeitraum>[] Zeitraeume { get; } =
         [new(Buchungszeitraum.DiesesJahr, "Dieses Jahr"), new(Buchungszeitraum.LetztesJahr, "Letztes Jahr"), new(Buchungszeitraum.DieserMonat, "Dieser Monat"), new(Buchungszeitraum.LetzterMonat, "Letzter Monat"), new(Buchungszeitraum.Alles, "Alles")];

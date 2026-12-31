@@ -1,8 +1,12 @@
 using Microsoft.Extensions.DependencyInjection;
+using OwnLedger.Application.Auswertungen;
+using OwnLedger.Application.Bank;
 using OwnLedger.Application.Buchen;
 using OwnLedger.Application.Rechnungen;
 using OwnLedger.Application.Stammdaten;
 using OwnLedger.Application.Tresor;
+using OwnLedger.Infrastructure.Auswertungen;
+using OwnLedger.Infrastructure.Bank;
 using OwnLedger.Infrastructure.Buchen;
 using OwnLedger.Infrastructure.Daten;
 using OwnLedger.Infrastructure.Rechnungen;
@@ -23,6 +27,9 @@ public static class Dienste
         dienste.AddSingleton<IBelege, Belegverwaltung>();
         dienste.AddSingleton<IRechnungen, Rechnungsverwaltung>();
         dienste.AddSingleton<IERechnungsleser, ERechnungsleser>();
+        dienste.AddSingleton<IBankimport, Bankimport>();
+        dienste.AddSingleton<IAuswertungen, Auswertungsdienst>();
+        dienste.AddSingleton<IVollexport, Vollexport>();
         return dienste;
     }
 }

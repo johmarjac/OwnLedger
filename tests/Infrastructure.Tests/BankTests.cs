@@ -1,0 +1,163 @@
+using System.IO.Compression;
+using System.Text;
+using System.Text.Json;
+using OwnLedger.Application;
+using OwnLedger.Application.Bank;
+using OwnLedger.Domain;
+using OwnLedger.Domain.Buchen;
+using OwnLedger.Domain.Rechnungen;
+using OwnLedger.Domain.Stammdaten;
+using OwnLedger.Domain.Steuern;
+using OwnLedger.Infrastructure.Auswertungen;
+using OwnLedger.Infrastructure.Bank;
+using OwnLedger.Infrastructure.Rechnungen;
+
+namespace OwnLedger.Infrastructure.Tests;
+
+public class BankTests
+{
+    private static byte[] Ansi(string t) => CodePagesEncodingProvider.Instance.GetEncoding(1252)!.GetBytes(t);
+    private static byte[] Utf8(string t) => [.. Encoding.UTF8.Preamble, .. Encoding.UTF8.GetBytes(t)];
+
+    /// <summary>Aufbau wie bei verbreiteten Banken, Inhalte erfunden.</summary>
+    public static TheoryData<string, byte[]> Dateien() => new()
+    {
+        { "Sparkasse", Ansi("\"Auftragskonto\";\"Buchungstag\";\"Valutadatum\";\"Buchungstext\";\"Verwendungszweck\";\"Beguenstigter/Zahlungspflichtiger\";\"Kontonummer/IBAN\";\"BIC (SWIFT-Code)\";\"Betrag\";\"Waehrung\";\"Info\"\r\n\"DE1\";\"15.03.26\";\"15.03.26\";\"GUTSCHRIFT\";\"RE 2026-0001\";\"Müller GmbH\";\"DE89370400440532013000\";\"X\";\"1.190,00\";\"EUR\";\"Umsatz gebucht\"\r\n\"DE1\";\"16.03.26\";\"16.03.26\";\"LASTSCHRIFT\";\"Strom; März\";\"Stadtwerke\";\"DE02120300000000202051\";\"X\";\"-59,5\";\"EUR\";\"Umsatz gebucht\"\r\n") },
+        { "Mit Vorspann", Utf8("Umsatzanzeige;Datei erstellt am: 20.03.2026 10:00\n\nIBAN;DE12\nKunde;Erika\nSaldo;1.000,00;EUR\n\nBuchung;Wertstellungsdatum;Auftraggeber/Empfänger;Buchungstext;Verwendungszweck;Saldo;Währung;Betrag;Währung\n15.03.2026;15.03.2026;Müller GmbH;Gutschrift;RE 2026-0001;2.190,00;EUR;1.190,00;EUR\n16.03.2026;16.03.2026;Stadtwerke;Lastschrift;\"Strom; März\";2.130,50;EUR;-59,50;EUR\n") },
+        { "Soll und Haben getrennt", Utf8("Buchungstag;Begünstigter/Auftraggeber;Begünstigter / Auftraggeber;Verwendungszweck;Soll;Haben;Währung\n15.03.2026;;Müller GmbH;RE 2026-0001;;1.190,00;EUR\n16.03.2026;;Stadtwerke;Strom; -59,50;;EUR\nKontostand;20.03.2026;;;;;\n") },
+        { "Kennzeichen", Utf8("Buchungstag;Empfänger;Verwendungszweck;Umsatz;Soll/Haben\n15.03.2026;Müller GmbH;RE 2026-0001;1.190,00;H\n16.03.2026;Stadtwerke;Strom;59,50;S\n") },
+        { "Englisch", Utf8("\"Date\",\"Payee\",\"Payment reference\",\"Amount (EUR)\"\n\"2026-03-15\",\"Müller GmbH\",\"RE 2026-0001\",\"1,190.00\"\n\"2026-03-16\",\"Stadtwerke\",\"Strom\",\"-59.5\"\n") },
+    };
+
+    [Theory]
+    [MemberData(nameof(Dateien))]
+    public void DateienVerschiedenerBankenWerdenErkannt(string bank, byte[] datei)
+    {
+        Assert.NotEmpty(bank);
+        using var t = new Testbuch();
+        var import = Import(t, out _);
+        var tabelle = import.Lesen(datei);
+        var umsaetze = import.Umwandeln(tabelle, import.Zuordnung(tabelle));
+        Assert.Equal([(new DateOnly(2026, 3, 15), 119000L), (new DateOnly(2026, 3, 16), -5950L)], umsaetze.Select(u => (u.Tag, u.Betrag.Cent)));
+        Assert.Contains("RE 2026-0001", umsaetze[0].Zweck);
+        if (bank != "Soll und Haben getrennt") Assert.Equal("Müller GmbH", umsaetze[0].Partner);
+    }
+
+    [Fact]
+    public void UnlesbaresWirdGemeldetStattGeraten()
+    {
+        using var t = new Testbuch();
+        var import = Import(t, out _);
+        Assert.Throws<FachlicherFehler>(() => import.Lesen(Utf8("Hallo Welt")));
+        Assert.Throws<FachlicherFehler>(() => import.Lesen([0, 1, 2, 255]));
+        var tabelle = import.Lesen(Utf8("Datum;Betrag;Zweck\n15.03.2026;12,345;x\n"));
+        Assert.Contains("Zeile 1", Assert.Throws<FachlicherFehler>(() => import.Umwandeln(tabelle, import.Zuordnung(tabelle))).Message);
+        tabelle = import.Lesen(Utf8("Datum;Betrag;Zweck\n31.02.2026;12,34;x\n"));
+        Assert.Contains("Datum", Assert.Throws<FachlicherFehler>(() => import.Umwandeln(tabelle, import.Zuordnung(tabelle))).Message);
+        // Eine von Hand geänderte Zuordnung gilt beim nächsten Mal wieder.
+        tabelle = import.Lesen(Utf8("Datum;Betrag;Alt\n15.03.2026;12,34;Text\n"));
+        import.Einlesen(t.Bank, tabelle, import.Zuordnung(tabelle) with { Zweck = 2 });
+        Assert.Equal(2, import.Zuordnung(tabelle).Zweck);
+        Assert.Equal("Text", import.Offene().Single().Umsatz.Zweck);
+    }
+
+    [Fact]
+    public void UeberschneidendeDateienLegenNichtsDoppeltAn()
+    {
+        using var t = new Testbuch();
+        var import = Import(t, out _);
+        Einleseergebnis ein(string zeilen) { var x = import.Lesen(Utf8("Datum;Betrag;Zweck\n" + zeilen)); return import.Einlesen(t.Bank, x, import.Zuordnung(x)); }
+        // Zwei gleiche Zahlungen an einem Tag sind zwei Umsätze.
+        Assert.Equal(new(3, 0, 1), ein("31.12.2025;5,00;alt\n01.03.2026;-3,50;Parken\n01.03.2026;-3,50;Parken\n02.03.2026;10,00;x\n"));
+        Assert.Equal(new(1, 3, 0), ein("01.03.2026;-3,50;Parken\n01.03.2026;-3,50;Parken\n02.03.2026;10,00;x\n03.03.2026;10,00;x\n"));
+        Assert.Equal(4, import.Offene().Count);
+    }
+
+    [Fact]
+    public void VorschlaegeFindenRechnungenAusgabenUndWiederkehrendes()
+    {
+        using var t = new Testbuch();
+        var import = Import(t, out var rechnungen);
+        t.Stammdaten.Speichern(new Steuerstatus(new(2026, 1, 1), Besteuerung.Regelbesteuerung, Versteuerungsart.Ist, Voranmeldung.Monatlich));
+        t.Stammdaten.Speichern(new Unternehmen("Ich", "", "Weg 1", "12345", "Ort", "12/345/67890"));
+        var kunde = t.Stammdaten.Speichern(new Kontakt(0, "Müller & Söhne GmbH", true, false, "", "Weg 2", "12345", "Ort"));
+        long rechnung(decimal netto)
+        {
+            var id = rechnungen.Speichern(new Rechnung(0, new(2026, 3, 1), new(2026, 3, 1), null, 14, Steuerfall.Steuerpflichtig, [new("x", 1, Einheit.Stueck, netto, 19, t.Kategorie("Dienstleistungen"))], kunde));
+            rechnungen.Festschreiben(id);
+            return id;
+        }
+        var (r1, r2) = (rechnung(1000), rechnung(500));
+        var strom = t.Stammdaten.Speichern(new Kontakt(0, "Stadtwerke", false, true));
+        var offen = t.Buchungen.Speichern(t.Neu(Buchungsart.Ausgabe, "2026-03-02", "Strom", 5950, "Strom, Heizung, Reinigung") with { Datum = null, GeldkontoId = null, Belegdatum = new(2026, 3, 2), KontaktId = strom });
+        var fertig = t.Buchungen.Speichern(t.Neu(Buchungsart.Ausgabe, "2026-03-08", "Papier", 1190, "Bürobedarf und Arbeitsmittel"));
+
+        void ein(string zeilen) { var x = import.Lesen(Utf8("Datum;Betrag;Name;Zweck\n" + zeilen)); import.Einlesen(t.Bank, x, import.Zuordnung(x)); }
+        ein("10.03.2026;700,00;Irgendwer;Rechnung 2026 0001 Teil 1\n10.03.2026;595,00;MUELLER SOEHNE;Danke\n11.03.2026;-59,50;Stadtwerke Ort;Abschlag\n11.03.2026;-11,90;Laden;Karte\n12.03.2026;-11,90;Laden;Karte\n12.03.2026;-20,00;Hoster;April\n");
+        var o = import.Offene();
+        Assert.Equal([Vorschlagsart.Rechnung, Vorschlagsart.Rechnung, Vorschlagsart.OffeneAusgabe, Vorschlagsart.Vorhanden, null, null], o.Select(u => u.Vorschlag?.Art));
+        Assert.Equal((r1, r2, offen, fertig), (o[0].Vorschlag!.RechnungId!.Value, o[1].Vorschlag!.RechnungId!.Value, o[2].Vorschlag!.BuchungId!.Value, o[3].Vorschlag!.BuchungId!.Value));
+        Assert.StartsWith("Teilzahlung", o[0].Vorschlag!.Text);
+        foreach (var u in o.Take(4)) import.Uebernehmen(u);
+        Assert.Equal((49000L, 0L), (rechnungen.Lesen(r1).Offen.Cent, rechnungen.Lesen(r2).Offen.Cent));
+        Assert.Equal(new DateOnly(2026, 3, 11), t.Buchungen.Lesen(offen).Datum);
+        Assert.Equal(4, t.Buchungen.Alle().Count);
+
+        // Einmal von Hand erfasst, wird es beim nächsten Mal vorgeschlagen.
+        import.Zuordnen(o[5].Id, t.Buchungen.Speichern(t.Neu(Buchungsart.Ausgabe, "2026-03-12", "Hosting", 2000, "Software und EDV")));
+        ein("12.04.2026;-23,80;Hoster;Mai\n");
+        var naechster = import.Offene()[^1];
+        Assert.Equal(Vorschlagsart.WieZuletzt, naechster.Vorschlag!.Art);
+        var neu = t.Buchungen.Lesen(import.Uebernehmen(naechster));
+        Assert.Equal((new DateOnly(2026, 4, 12), 2380L, 380L), (neu.Datum, neu.Betrag.Cent, neu.Positionen[0].Steuer.Cent));
+
+        // Nach einem Storno ist der Umsatz wieder offen, nach dem Löschen auch.
+        t.Buchungen.Stornieren(neu.Id);
+        t.Buchungen.Loeschen(fertig);
+        Assert.Equal(3, import.Offene().Count);
+        import.Ignorieren(import.Offene()[0].Id);
+        Assert.Equal(2, import.Offene().Count);
+        Assert.Equal(1, import.IgnorierteZurueckholen());
+    }
+
+    [Theory]
+    [InlineData("Rechnung RE-2026-0012 vom", "RE-2026-0012", true)]
+    [InlineData("RE 2026 0012", "RE-2026-0012", true)]
+    [InlineData("RE-2026-00123", "RE-2026-0012", false)]
+    [InlineData("12026-0012", "2026-0012", false)]
+    [InlineData("irgendwas", "12", false)]
+    public void RechnungsnummernWerdenGanzVerglichen(string zweck, string nummer, bool erwartet) => Assert.Equal(erwartet, Bankimport.EnthaeltNummer(zweck, nummer));
+
+    [Fact]
+    public void VollexportEnthaeltAllesLesbarUndPruefbar()
+    {
+        using var t = new Testbuch();
+        Import(t, out var rechnungen);
+        var dienst = new Auswertungsdienst(t.Datenbank, t.Buchungen, t.Stammdaten, rechnungen, TimeProvider.System);
+        var id = t.Buchungen.Speichern(t.Neu(Buchungsart.Ausgabe, "2026-03-08", "=GEFAHR();\"x\"", 1190, "Bürobedarf und Arbeitsmittel"));
+        var original = "%PDF-1.4 Beleg"u8.ToArray();
+        t.Belege.Zuordnen(t.Belege.Aufnehmen("a/b:c.pdf", original).Id, id);
+
+        using var speicher = new MemoryStream();
+        new Vollexport(t.Datenbank, t.Belege, t.Stammdaten, dienst, TimeProvider.System).Schreiben(speicher);
+        using var zip = new ZipArchive(speicher, ZipArchiveMode.Read);
+        byte[] lies(ZipArchiveEntry e) { using var s = e.Open(); using var m = new MemoryStream(); s.CopyTo(m); return m.ToArray(); }
+
+        Assert.Equal(original, lies(zip.Entries.Single(e => e.FullName.StartsWith("belege/", StringComparison.Ordinal))));
+        using var json = JsonDocument.Parse(lies(zip.GetEntry("daten/alles.json")!));
+        Assert.Equal("=GEFAHR();\"x\"", json.RootElement.GetProperty("buchung")[0].GetProperty("text").GetString());
+        Assert.Contains("\"'=GEFAHR();\"\"x\"\"\"", Encoding.UTF8.GetString(lies(zip.GetEntry("daten/buchung.csv")!)));
+        Assert.Contains("Gewinn;-11,90", Encoding.UTF8.GetString(lies(zip.GetEntry("auswertungen/2026-EUER.csv")!)));
+        foreach (var tabelle in t.Datenbank.Lesen(a => a.Liste("SELECT name FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%'", r => r.GetString(0))))
+            Assert.NotNull(zip.GetEntry($"daten/{tabelle}.csv"));
+        var summen = Encoding.UTF8.GetString(lies(zip.GetEntry("pruefsummen.sha256")!)).Split('\n', StringSplitOptions.RemoveEmptyEntries);
+        Assert.Equal(zip.Entries.Count - 1, summen.Length);
+        Assert.All(summen, z => Assert.Equal(z[..64], Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(lies(zip.GetEntry(z[66..])!)))));
+    }
+
+    private static Bankimport Import(Testbuch t, out Rechnungsverwaltung rechnungen)
+    {
+        rechnungen = new Rechnungsverwaltung(t.Datenbank, t.Stammdaten, t.Speicher, new RechnungTests.Geraet(), TimeProvider.System);
+        return new(t.Datenbank, t.Buchungen, rechnungen);
+    }
+}

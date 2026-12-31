@@ -13,7 +13,7 @@ namespace OwnLedger.Infrastructure.Tests;
 
 public class RechnungTests
 {
-    private sealed class Geraet : IGeraeteEinstellungen
+    internal sealed class Geraet : IGeraeteEinstellungen
     {
         public Dictionary<string, string> Werte { get; } = [];
         public string? Lesen(string schluessel) => Werte.GetValueOrDefault(schluessel);

@@ -28,7 +28,7 @@ public sealed class Rechnungsverwaltung(Datenbank datenbank, IStammdaten stammda
         """;
 
     public Rechnungseinstellungen Einstellungen() =>
-        datenbank.Lesen(a => Einstellung(a, Einstellungsschluessel)) is { } json ? Werte.AusJson<Rechnungseinstellungen>(json) : new();
+        datenbank.Lesen(a => a.Einstellung(Einstellungsschluessel)) is { } json ? Werte.AusJson<Rechnungseinstellungen>(json) : new();
 
     public void Speichern(Rechnungseinstellungen e)
     {
@@ -36,7 +36,7 @@ public sealed class Rechnungsverwaltung(Datenbank datenbank, IStammdaten stammda
         if (e.Praefix.Length > 20) throw new FachlicherFehler("Der Text vor der Rechnungsnummer darf höchstens 20 Zeichen haben.");
         datenbank.Schreiben(a =>
         {
-            Einstellen(a, Einstellungsschluessel, Werte.AlsJson(e));
+            a.Einstellen(Einstellungsschluessel, Werte.AlsJson(e));
             a.Protokollieren("geändert", "einstellung", Einstellungsschluessel, Werte.AlsJson(e));
         });
     }
@@ -168,7 +168,7 @@ public sealed class Rechnungsverwaltung(Datenbank datenbank, IStammdaten stammda
 
                 var kuerzel = Anmelden(a);
                 var laufend = LetzteNummer(a, kuerzel, r.Datum.Year) + 1;
-                var praefix = Einstellung(a, Einstellungsschluessel) is { } json ? Werte.AusJson<Rechnungseinstellungen>(json).Praefix : "";
+                var praefix = a.Einstellung(Einstellungsschluessel) is { } json ? Werte.AusJson<Rechnungseinstellungen>(json).Praefix : "";
                 r = r with { Fest = true, Nummer = $"{praefix}{r.Datum.Year}-{(kuerzel.Length > 0 ? kuerzel + "-" : "")}{laufend:0000}" };
                 if (a.Wert<long>("SELECT count(*) FROM rechnung WHERE nummer=$n", ("$n", r.Nummer)) > 0) throw new FachlicherFehler($"Die Nummer {r.Nummer} gibt es schon. Bitte erhöhe den Zähler in den Rechnungseinstellungen.");
 
@@ -217,7 +217,7 @@ public sealed class Rechnungsverwaltung(Datenbank datenbank, IStammdaten stammda
         var id = geraet.Lesen(Geraeteschluessel);
         if (id is null) geraet.Schreiben(Geraeteschluessel, id = Guid.NewGuid().ToString("N"));
         if (Kuerzel(a, id) is { } vorhanden) return vorhanden;
-        if (Einstellung(a, Buchschluessel) is null) Einstellen(a, Buchschluessel, Guid.NewGuid().ToString("N"));
+        if (a.Einstellung(Buchschluessel) is null) a.Einstellen(Buchschluessel, Guid.NewGuid().ToString("N"));
         var kuerzel = "";
         while (a.Wert<long>("SELECT count(*) FROM nummernkreis WHERE kuerzel=$k", ("$k", kuerzel)) > 0 || (kuerzel.Length == 0 && a.Wert<long>("SELECT count(*) FROM nummernkreis") > 0))
             kuerzel = RandomNumberGenerator.GetString("ABCDEFGHJKLMNPQRSTUVWXYZ", 3);
@@ -242,8 +242,6 @@ public sealed class Rechnungsverwaltung(Datenbank datenbank, IStammdaten stammda
         return Merkschluessel(a, jahr);
     }
 
-    private static string Merkschluessel(Arbeit a, int jahr) => $"zaehler.{Einstellung(a, Buchschluessel)}.{jahr}";
+    private static string Merkschluessel(Arbeit a, int jahr) => $"zaehler.{a.Einstellung(Buchschluessel)}.{jahr}";
 
-    private static string? Einstellung(Arbeit a, string schluessel) => a.Wert<string>("SELECT wert FROM einstellung WHERE schluessel=$s", ("$s", schluessel));
-    private static void Einstellen(Arbeit a, string schluessel, string wert) => a.Ausfuehren("INSERT INTO einstellung VALUES($s,$w) ON CONFLICT DO UPDATE SET wert=$w", ("$s", schluessel), ("$w", wert));
 }

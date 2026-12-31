@@ -122,5 +122,14 @@ internal static class Migrationen
         CREATE TABLE nummernkreis(geraet TEXT PRIMARY KEY, kuerzel TEXT NOT NULL UNIQUE) STRICT;
         CREATE TABLE nummernstand(kuerzel TEXT NOT NULL REFERENCES nummernkreis(kuerzel), jahr INTEGER NOT NULL, letzte INTEGER NOT NULL, PRIMARY KEY(kuerzel, jahr)) STRICT;
         """,
+        // 4: Kontoumsätze aus CSV-Dateien
+        """
+        CREATE TABLE bankumsatz(
+            id INTEGER PRIMARY KEY, geldkonto_id INTEGER NOT NULL REFERENCES geldkonto(id) ON DELETE CASCADE, tag TEXT NOT NULL, betrag_cent INTEGER NOT NULL,
+            partner TEXT NOT NULL, iban TEXT NOT NULL, zweck TEXT NOT NULL, laufend INTEGER NOT NULL,
+            buchung_id INTEGER REFERENCES buchung(id) ON DELETE SET NULL, ignoriert INTEGER NOT NULL DEFAULT 0,
+            UNIQUE(geldkonto_id, tag, betrag_cent, partner, iban, zweck, laufend)) STRICT;
+        CREATE INDEX bankumsatz_buchung ON bankumsatz(buchung_id);
+        """,
     ];
 }
