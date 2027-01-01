@@ -29,7 +29,11 @@ public sealed class OneDriveKonto : IOneDrive, IDisposable
     {
         (_zugang, _geraet, _uhr, _ablage) = (zugang, geraet, uhr, Path.Combine(ordner.Pfad, "onedrive.bin"));
         // Weiterleitungen folgt Senden selbst, damit das Token nie an einen anderen Server geht.
-        _netz = new(() => new HttpClient(zugang.Netz?.Invoke() ?? new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromMinutes(3) });
+        _netz = new(() => new HttpClient(zugang.Netz?.Invoke() ?? new SocketsHttpHandler
+        {
+            // Ausdrücklich das Netzteil von .NET: Das von Android wirft eigene Ausnahmen und scheitert, sobald eine Antwort im Oberflächen-Thread geschlossen wird.
+            AllowAutoRedirect = false, ConnectTimeout = TimeSpan.FromSeconds(20), PooledConnectionLifetime = TimeSpan.FromMinutes(5),
+        }) { Timeout = TimeSpan.FromMinutes(3) });
     }
 
     public bool Verfuegbar => _zugang.ClientId.Length > 0 && _geraet.KannAnmelden;
@@ -43,6 +47,7 @@ public sealed class OneDriveKonto : IOneDrive, IDisposable
         var pruefwert = Zufall();
         var zustand = Zufall();
         var rueckadresse = "";
+        Fehlerprotokoll.Vermerk("Anmeldung bei OneDrive beginnt");
         var antwort = await _geraet.ImBrowserAnmelden(adresse =>
         {
             rueckadresse = adresse;
@@ -54,6 +59,7 @@ public sealed class OneDriveKonto : IOneDrive, IDisposable
         var werte = antwort.Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries).Select(t => t.Split('=', 2))
             .GroupBy(t => t[0]).ToDictionary(g => g.Key, g => Uri.UnescapeDataString((g.First().ElementAtOrDefault(1) ?? "").Replace('+', ' ')));
         if (werte.GetValueOrDefault("state") != zustand) throw new FachlicherFehler("Die Antwort der Anmeldung passt nicht zu dieser App. Bitte versuche es noch einmal.");
+        Fehlerprotokoll.Vermerk($"Zurück aus dem Browser: {(werte.ContainsKey("code") ? "angemeldet" : werte.GetValueOrDefault("error"))} {werte.GetValueOrDefault("error_description")?.Split(':')[0]}".TrimEnd());
         if (werte.GetValueOrDefault("error") is { } fehler)
             throw fehler == "access_denied" ? new OperationCanceledException() : new FachlicherFehler($"Microsoft hat die Anmeldung abgelehnt ({fehler}).");
         if (werte.GetValueOrDefault("code") is not { Length: > 0 } code) throw new FachlicherFehler("Die Anmeldung wurde nicht abgeschlossen.");
@@ -98,6 +104,8 @@ public sealed class OneDriveKonto : IOneDrive, IDisposable
         if (!antwort.IsSuccessStatusCode)
         {
             var fehler = Feld(inhalt, "error");
+            // Die Beschreibung beginnt mit der Fehlernummer von Microsoft, dahinter können Kontodaten stehen.
+            Fehlerprotokoll.Vermerk($"Anmeldung abgelehnt: {fehler} {Feld(inhalt, "error_description")?.Split(':')[0]}");
             // Die Ablage bleibt: Nur eine neue Anmeldung oder Abmelden ersetzt sie.
             if (fehler is "invalid_grant" or "interaction_required" or "consent_required") throw Abgelaufen();
             throw new FachlicherFehler($"Microsoft hat die Anmeldung abgelehnt ({fehler ?? ((int)antwort.StatusCode).ToString()}).");
@@ -178,13 +186,27 @@ public sealed class OneDriveKonto : IOneDrive, IDisposable
         for (var versuch = 1; ; versuch++)
         {
             HttpResponseMessage antwort;
+            var (art, rechner) = ("", "");
             try
             {
                 using var a = anfrage();
+                (art, rechner) = (a.Method.Method, a.RequestUri!.Host);
                 antwort = await _netz.Value.SendAsync(a, HttpCompletionOption.ResponseHeadersRead, abbruch);
             }
-            catch (HttpRequestException e) { throw new IOException("Keine Verbindung zu Microsoft.", e); }
+            catch (HttpRequestException e) when (e.HttpRequestError is HttpRequestError.NameResolutionError or HttpRequestError.ConnectionError && versuch < 3)
+            {
+                // Direkt nach der Rückkehr aus dem Browser hat Android das Netz der App manchmal noch nicht wieder freigegeben.
+                await Task.Delay(TimeSpan.FromSeconds(1), _uhr, abbruch);
+                continue;
+            }
+            catch (HttpRequestException e)
+            {
+                Fehlerprotokoll.Fehler("OneDrive, Verbindung", e);
+                throw new IOException("Keine Verbindung zu Microsoft.", e);
+            }
             catch (TaskCanceledException e) when (!abbruch.IsCancellationRequested) { throw new IOException("Microsoft antwortet nicht.", e); }
+            if (!antwort.IsSuccessStatusCode && antwort.StatusCode is not (HttpStatusCode.NotFound or HttpStatusCode.Found))
+                Fehlerprotokoll.Vermerk($"OneDrive antwortet {(int)antwort.StatusCode} auf {art} an {rechner}");
             if (versuch >= Versuche || antwort.StatusCode is not (HttpStatusCode.TooManyRequests or HttpStatusCode.ServiceUnavailable or HttpStatusCode.GatewayTimeout or HttpStatusCode.BadGateway)) return antwort;
             var warten = antwort.Headers.RetryAfter?.Delta ?? TimeSpan.FromSeconds(1 << versuch);
             antwort.Dispose();

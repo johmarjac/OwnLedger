@@ -16,6 +16,7 @@ public sealed partial class SperrModell : Modell
     private readonly IFensterdienst _fenster;
     private readonly IGeraeteEinstellungen _einstellungen;
     private readonly IOneDrive _oneDrive;
+    private readonly Fehlerprotokoll _protokoll;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IstWillkommen), nameof(IstAnlegen), nameof(IstSchluessel), nameof(IstEntsperren), nameof(IstWiederherstellen))]
@@ -35,14 +36,17 @@ public sealed partial class SperrModell : Modell
     /// <summary>Fehler zu den Eingaben, direkt beim Formular.</summary>
     [ObservableProperty] private string? _fehler;
 
-    public SperrModell(ITresordienst tresor, IGeraet geraet, IFensterdienst fenster, IGeraeteEinstellungen einstellungen, IOneDrive oneDrive, IDialoge dialoge) : base(dialoge)
+    public SperrModell(ITresordienst tresor, IGeraet geraet, IFensterdienst fenster, IGeraeteEinstellungen einstellungen, IOneDrive oneDrive, Fehlerprotokoll protokoll, IDialoge dialoge) : base(dialoge)
     {
-        (_tresor, _geraet, _fenster, _einstellungen, _oneDrive) = (tresor, geraet, fenster, einstellungen, oneDrive);
+        (_tresor, _geraet, _fenster, _einstellungen, _oneDrive, _protokoll) = (tresor, geraet, fenster, einstellungen, oneDrive, protokoll);
         Neu();
     }
 
     /// <summary>Einrichtung ist abgeschlossen oder der Tresor wurde entsperrt.</summary>
     public event EventHandler? Fertig;
+
+    /// <summary>Läuft noch, solange der Tresor abgeglichen und geschlossen wird.</summary>
+    internal Task Sperrvorgang { get; set; } = Task.CompletedTask;
 
     public bool OneDriveVerfuegbar => _oneDrive.Verfuegbar;
     public bool IstWillkommen => Ansicht == Sperransicht.Willkommen;
@@ -187,9 +191,13 @@ public sealed partial class SperrModell : Modell
         Fertig?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <summary>Auch ohne offenen Tresor erreichbar, falls sich gerade der nicht öffnen lässt.</summary>
+    [RelayCommand] private Task ProtokollSpeichern() => Ausfuehren(() => Protokollausgabe.Speichern(_fenster, _protokoll));
+
     private Task MitFehlertext(Func<Task> aktion) => Ausfuehren(async () =>
     {
         Fehler = null;
+        await Sperrvorgang.ConfigureAwait(ConfigureAwaitOptions.ContinueOnCapturedContext | ConfigureAwaitOptions.SuppressThrowing);
         try { await aktion(); }
         catch (FachlicherFehler e) { Fehler = e.Message; }
     });

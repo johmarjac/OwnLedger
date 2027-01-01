@@ -49,16 +49,23 @@ public sealed partial class WurzelModell : ObservableObject
     public Task Starten() => _sperre.BiometrieAnbieten();
 
     [RelayCommand]
-    public async Task Sperren()
+    public Task Sperren()
     {
-        if (_tresor.Zustand == Tresorzustand.Gesperrt) return;
+        if (_tresor.Zustand == Tresorzustand.Gesperrt || !_sperre.Sperrvorgang.IsCompleted) return _sperre.Sperrvorgang;
+        // Wer sofort wieder entsperrt, wartet, bis das Schließen fertig ist.
+        return _sperre.Sperrvorgang = AbgleichenUndSperren();
+    }
+
+    private async Task AbgleichenUndSperren()
+    {
         // Zuerst verdecken, dann in Ruhe abgleichen und schließen.
         Dialog.Zurueck();
         Dialog.Meldung = null;
         _sperre.Neu();
         Inhalt = _sperre;
-        await _haupt.Abgleich.Beenden();
-        await _tresor.Sperren();
+        // Gesperrt wird immer, auch wenn der letzte Abgleich scheitert.
+        try { await _haupt.Abgleich.Beenden(); }
+        finally { await _tresor.Sperren(); }
     }
 
     /// <summary>Zurück-Taste von Android. False heißt: die App darf in den Hintergrund.</summary>

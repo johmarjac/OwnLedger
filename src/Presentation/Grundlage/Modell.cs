@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using CommunityToolkit.Mvvm.ComponentModel;
 using OwnLedger.Application;
 
@@ -29,8 +28,7 @@ public abstract partial class Modell(IDialoge dialoge) : ObservableObject
         catch (OperationCanceledException) { }
         catch (Exception e)
         {
-            // Nur Art und Stelle, nie Inhalte: Meldungen können Geschäftsdaten enthalten.
-            Trace.TraceError($"{e.GetType().Name} in {GetType().Name}\n{e.StackTrace}");
+            Fehlerprotokoll.Fehler(GetType().Name, e);
             Dialoge.Melden($"Das hat nicht geklappt ({e.GetType().Name}). Es wurde nichts gespeichert.", fehler: true);
         }
         finally

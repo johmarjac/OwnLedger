@@ -58,6 +58,7 @@ public sealed partial class Abgleichsteuerung : ObservableObject
         try { await _tresor.Abgleichen(); }
         catch (FachlicherFehler) { }
         catch (InvalidOperationException) when (_tresor.Zustand != Tresorzustand.Offen) { }
+        catch (Exception e) { Fehlerprotokoll.Fehler("Abgleich vor dem Sperren", e); }
     }
 
     [RelayCommand]
@@ -91,6 +92,13 @@ public sealed partial class Abgleichsteuerung : ObservableObject
         catch (InvalidOperationException) when (_tresor.Zustand != Tresorzustand.Offen)
         {
             // Zwischendurch gesperrt.
+        }
+        catch (Exception e)
+        {
+            // Der Abgleich läuft oft von selbst im Hintergrund. Was dort schiefgeht, darf nie mehr als den Abgleich treffen.
+            Fehlerprotokoll.Fehler("Abgleich", e);
+            Anzeigen("Abgleich fehlgeschlagen", achtung: true);
+            _dialoge.Melden($"Der Abgleich hat nicht geklappt ({e.GetType().Name}). Auf diesem Gerät ist alles gespeichert.", fehler: true);
         }
         finally { _laeuft = false; }
     }

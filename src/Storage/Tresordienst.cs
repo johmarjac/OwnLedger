@@ -107,10 +107,13 @@ public sealed class Tresordienst(
 
     private void Zuschliessen()
     {
-        datenbank.Schliessen();
-        belege.Loesen();
-        _schluessel?.Dispose();
-        (_id, _schluessel) = (null, null);
+        try { datenbank.Schliessen(); }
+        finally
+        {
+            belege.Loesen();
+            _schluessel?.Dispose();
+            (_id, _schluessel) = (null, null);
+        }
     }
 
     public void Dispose()
@@ -533,6 +536,7 @@ public sealed class Tresordienst(
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
+            Fehlerprotokoll.Fehler("Tresor", e);
             throw new FachlicherFehler("Der Zugriff auf eine Datei ist fehlgeschlagen: " + e.Message, e);
         }
         finally { _sperre.Release(); }

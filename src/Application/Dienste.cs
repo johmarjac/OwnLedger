@@ -8,6 +8,7 @@ public static class Dienste
     public static IServiceCollection AddApplication(this IServiceCollection dienste)
     {
         dienste.AddSingleton<Modulverwaltung>();
+        dienste.AddSingleton<Fehlerprotokoll>();
         return dienste;
     }
 }

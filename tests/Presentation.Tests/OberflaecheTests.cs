@@ -315,6 +315,9 @@ public partial class OberflaecheTests
         Assert.True(seite.NutztOneDrive);
         Assert.Equal("Bei OneDrive neu anmelden", seite.OneDriveText);
         Bild(fenster, "onedrive-verbunden");
+        // Hier steht kein echtes Konto dahinter: Der erste Abgleich scheitert, verbunden bleibt es trotzdem.
+        await seite.ProtokollAnzeigenCommand.ExecuteAsync(null);
+        Assert.StartsWith("OwnLedger ", seite.Protokolltext);
 
         var trennen = seite.SpeicherortTrennenCommand.ExecuteAsync(null);
         dialog.Antworten[0].Befehl.Execute(null);
@@ -322,6 +325,62 @@ public partial class OberflaecheTests
         Assert.False(seite.HatSpeicherort);
         Assert.False(oneDrive.Angemeldet);
         fenster.Close();
+    }
+
+    /// <summary>Ein Speicherort, der unerwartete Ausnahmen wirft, wie das Netzteil von Android.</summary>
+    private sealed class KaputterOrt : IOrdnerAnbieter, ISpeicherort
+    {
+        public TaskCompletionSource? Warten { get; set; }
+        public Task<ISpeicherort?> Oeffnen(string kennung) => Task.FromResult<ISpeicherort?>(this);
+        public string Name => "kaputt";
+        public async Task<bool> Erreichbar()
+        {
+            if (Warten is { } w) await w.Task;
+            throw new NotSupportedException("unerwartet");
+        }
+        public Task<IReadOnlyList<string>> Auflisten(string ordner) => throw new NotSupportedException();
+        public Task<Stream?> Lesen(string pfad) => throw new NotSupportedException();
+        public Task Schreiben(string pfad, Stream inhalt) => throw new NotSupportedException();
+        public Task Umbenennen(string pfad, string neuerName) => throw new NotSupportedException();
+        public Task Loeschen(string pfad) => throw new NotSupportedException();
+    }
+
+    [AvaloniaFact]
+    public async Task GescheiterterAbgleichVerhindertWederSperrenNochEntsperren()
+    {
+        var ort = new KaputterOrt();
+        using var dienste = Testaufbau.Verdrahten(d => d.AddSingleton<IOrdnerAnbieter>(ort));
+        var wurzel = dienste.GetRequiredService<WurzelModell>();
+        await Einrichten(dienste);
+        var (tresor, sperre) = (dienste.GetRequiredService<ITresordienst>(), dienste.GetRequiredService<SperrModell>());
+        await tresor.SpeicherortSetzen("x");
+        var dialog = dienste.GetRequiredService<Dialogmodell>();
+        // Der Abgleich nach dem Einrichten kann noch laufen, dann zählt dessen Ergebnis.
+        for (var i = 0; i < 100 && dialog.Meldung is null; i++)
+        {
+            await dienste.GetRequiredService<HauptModell>().Abgleich.Abgleichen(vonHand: true);
+            await Task.Delay(20, TestContext.Current.CancellationToken);
+        }
+        Assert.Contains("nicht geklappt", dialog.Meldung);
+
+        // Sofort wieder entsperren, während das Sperren noch am Abgleich hängt.
+        ort.Warten = new();
+        var sperren = wurzel.Sperren();
+        Assert.Same(sperre, wurzel.Inhalt);
+        sperre.Passwort = Passwort;
+        var entsperren = sperre.EntsperrenCommand.ExecuteAsync(null);
+        Assert.False(entsperren.IsCompleted);
+        ort.Warten.SetResult();
+        ort.Warten = null;
+        await sperren;
+        await entsperren;
+        Dispatcher.UIThread.RunJobs();
+        Assert.Null(sperre.Fehler);
+        Assert.Equal(Tresorzustand.Offen, tresor.Zustand);
+        Assert.NotSame(sperre, wurzel.Inhalt);
+
+        await wurzel.Sperren();
+        Assert.Equal(Tresorzustand.Gesperrt, tresor.Zustand);
     }
 
     [AvaloniaTheory, InlineData(false), InlineData(true)]

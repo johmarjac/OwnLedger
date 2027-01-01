@@ -26,14 +26,18 @@ public class App(IServiceProvider dienste) : Avalonia.Application
 
     public override void OnFrameworkInitializationCompleted()
     {
+        var protokoll = dienste.GetRequiredService<Fehlerprotokoll>();
+        Trace.Listeners.Add(protokoll);
+        AppDomain.CurrentDomain.UnhandledException += (_, e) => { if (e.ExceptionObject is Exception fehler) Fehlerprotokoll.Fehler("Absturz", fehler); };
+        Fehlerprotokoll.Vermerk("Start");
         Fensterdienst = dienste.GetRequiredService<Fensterdienst>();
         dienste.GetRequiredService<IGeraeteEinstellungen>().Schreiben("geraet.name", dienste.GetRequiredService<IGeraet>().Name);
         dienste.GetRequiredService<Designwahl>().Anwenden();
         // Letztes Netz: Ein übersehener Fehler in der Oberfläche soll sichtbar sein, aber nicht die Eingaben kosten.
         Dispatcher.UIThread.UnhandledException += (_, e) =>
         {
-            Trace.TraceError($"{e.Exception.GetType().Name}\n{e.Exception.StackTrace}");
-            dienste.GetRequiredService<IDialoge>().Melden($"Hier ist ein Fehler aufgetreten ({e.Exception.GetType().Name}). Bitte melde ihn.", fehler: true);
+            Fehlerprotokoll.Fehler("Oberfläche", e.Exception);
+            dienste.GetRequiredService<IDialoge>().Melden($"Hier ist ein Fehler aufgetreten ({e.Exception.GetType().Name}). Näheres steht in den Einstellungen unter „Fehlerprotokoll“.", fehler: true);
             e.Handled = true;
         };
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
@@ -45,7 +49,11 @@ public class App(IServiceProvider dienste) : Avalonia.Application
         else if (ApplicationLifetime is IActivityApplicationLifetime android)
             android.MainViewFactory = NeueAnsicht;
         if (ApplicationLifetime is IControlledApplicationLifetime ende)
-            ende.Exit += (_, _) => (dienste as IDisposable)?.Dispose();
+            ende.Exit += (_, _) =>
+            {
+                Trace.Listeners.Remove(protokoll);
+                (dienste as IDisposable)?.Dispose();
+            };
         // Android darf die App im Hintergrund jederzeit beenden, deshalb vorher noch abgleichen.
         if (this.TryGetFeature<IActivatableLifetime>() is { } lebenslauf)
         {

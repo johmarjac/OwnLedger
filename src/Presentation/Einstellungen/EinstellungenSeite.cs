@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -31,7 +30,7 @@ public sealed partial class Modulschalter(IModul modul, Modulverwaltung verwaltu
 
 public sealed partial class EinstellungenSeite(
     Designwahl designwahl, Autosperre autosperre, ITresordienst tresor, IAenderungsprotokoll protokoll, IDatenbank datenbank,
-    IGeraet geraet, IFensterdienst fenster, Modulverwaltung module, Abgleichsteuerung abgleich, IVollexport vollexport, IOneDrive oneDrive, IDialoge dialoge) : Seite(dialoge)
+    IGeraet geraet, IFensterdienst fenster, Modulverwaltung module, Abgleichsteuerung abgleich, IVollexport vollexport, IOneDrive oneDrive, Fehlerprotokoll fehlerprotokoll, IDialoge dialoge) : Seite(dialoge)
 {
     public override string Titel => "Einstellungen";
     public override string Symbol => "M3 6h10v2H3z M17 6h4v2h-4z M14 4h2v6h-2z M3 16h4v2H3z M11 16h10v2H11z M8 14h2v6H8z";
@@ -49,7 +48,7 @@ public sealed partial class EinstellungenSeite(
     [ObservableProperty] private IReadOnlyList<Sicherungszeile> _sicherungen = [];
     [ObservableProperty] private IReadOnlyList<Modulschalter> _module = [];
 
-    public string Version { get; } = "OwnLedger " + typeof(EinstellungenSeite).Assembly.GetName().Version!.ToString(3) + ", freie Software unter GPLv3. Ohne Gewähr, die Steuerlogik ist noch nicht fachkundig geprüft.";
+    public string Version { get; } = Protokollausgabe.App + ", freie Software unter GPLv3. Ohne Gewähr, die Steuerlogik ist noch nicht fachkundig geprüft.";
 
     public Auswahl<Design> Design
     {
@@ -82,7 +81,7 @@ public sealed partial class EinstellungenSeite(
         try { BiometrieHinweis = await geraet.BiometrieHindernis(); }
         catch (Exception e)
         {
-            Trace.TraceError($"{e.GetType().Name} in {nameof(EinstellungenSeite)}\n{e.StackTrace}");
+            Fehlerprotokoll.Fehler("Biometrie", e);
             BiometrieHinweis = "Biometrie ist gerade nicht verfügbar.";
         }
         BiometrieMoeglich = BiometrieHinweis is null;
@@ -156,8 +155,9 @@ public sealed partial class EinstellungenSeite(
             }
             await tresor.SpeicherortSetzen(oneDrive.Kennung(ordner));
         }
-        await abgleich.Abgleichen(vonHand: true);
-        Laden();
+        // Verbunden ist schon jetzt, auch wenn der erste Abgleich scheitert.
+        try { await abgleich.Abgleichen(vonHand: true); }
+        finally { Laden(); }
     });
 
     [RelayCommand]
@@ -207,6 +207,27 @@ public sealed partial class EinstellungenSeite(
         var inhalt = vollexport.Verfahrensdokumentation();
         if (await fenster.DateiSpeichern("Vorlage speichern", "Verfahrensdokumentation.html", async ziel => await ziel.WriteAsync(inhalt)))
             Dialoge.Melden("Vorlage gespeichert. Ergänze die Stellen in eckigen Klammern.");
+    });
+
+    [ObservableProperty] private string _protokolltext = "";
+
+    [RelayCommand] private Task ProtokollAnzeigen() => Ausfuehren(() => Protokolltext = fehlerprotokoll.Bericht(Protokollausgabe.App));
+
+    [RelayCommand] private Task ProtokollSpeichern() => Ausfuehren(() => Protokollausgabe.Speichern(fenster, fehlerprotokoll));
+
+    [RelayCommand]
+    private Task ProtokollKopieren() => Ausfuehren(async () =>
+    {
+        await fenster.Kopieren(fehlerprotokoll.Bericht(Protokollausgabe.App));
+        Dialoge.Melden("Fehlerprotokoll kopiert.");
+    });
+
+    [RelayCommand]
+    private Task ProtokollLeeren() => Ausfuehren(() =>
+    {
+        fehlerprotokoll.Leeren();
+        Protokolltext = "";
+        Dialoge.Melden("Fehlerprotokoll geleert.");
     });
 
     [RelayCommand]

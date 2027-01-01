@@ -96,6 +96,19 @@
           <Button Content="Speichern" Command="{Binding UmbenennenCommand}" HorizontalAlignment="Left" />
         </StackPanel>
       </Border>
+      <Border Classes="karte">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="titel" Text="Fehlerprotokoll" />
+          <TextBlock Classes="hinweis" Text="Hilft, wenn etwas nicht klappt. Es enthält nur technische Angaben, keine Beträge, Namen oder Passwörter. OwnLedger verschickt es nie, nur du kannst es weitergeben." />
+          <WrapPanel ItemSpacing="8" LineSpacing="8">
+            <Button Content="Als Datei speichern" Command="{Binding ProtokollSpeichernCommand}" />
+            <Button Content="Kopieren" Command="{Binding ProtokollKopierenCommand}" />
+            <Button Content="Ansehen" Command="{Binding ProtokollAnzeigenCommand}" />
+            <Button Classes="leise" Content="Leeren" Command="{Binding ProtokollLeerenCommand}" />
+          </WrapPanel>
+          <TextBox Text="{Binding Protokolltext, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" FontSize="11" MaxHeight="320" IsVisible="{Binding Protokolltext, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" AutomationProperties.Name="Fehlerprotokoll" />
+        </StackPanel>
+      </Border>
       <TextBlock Classes="hinweis klein" Text="{Binding Version}" Margin="4,0" />
       <Button Classes="leise" Content="Lizenzen speichern" Command="{Binding LizenzenCommand}" />
     </StackPanel>
