@@ -47,7 +47,7 @@ public sealed class Belegtexte(Datenbank datenbank, IBelege belege, IGeraet gera
                 try { text = await Lesen(beleg); }
                 catch (Exception) when (datenbank.IstOffen) { }
                 if (text is null) _ausgelassen.Add(beleg.Id);
-                else datenbank.Schreiben(a => a.Ausfuehren("INSERT OR REPLACE INTO beleg_text SELECT id, $t FROM beleg WHERE id=$id", ("$id", beleg.Id), ("$t", text.Length > HoechstensZeichen ? text[..HoechstensZeichen] : text)));
+                else datenbank.Schreiben(a => a.Ausfuehren("INSERT OR REPLACE INTO beleg_text SELECT id, $t FROM beleg WHERE id=$id", ("$id", beleg.Id), ("$t", text.Length > HoechstensZeichen ? text[..HoechstensZeichen] : text)), nebenbei: true);
             }
         }
         // Der Tresor wurde währenddessen gesperrt. Beim nächsten Öffnen geht es weiter.

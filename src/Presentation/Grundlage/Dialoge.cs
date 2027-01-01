@@ -19,7 +19,7 @@ public interface IDialoge
 
     void Melden(string text, bool fehler = false);
 
-    /// <summary>Meldung ohne Zutun des Benutzers. Sie verdrängt keinen Fehler, den er vielleicht noch liest. Mit <paramref name="laeuft"/> bleibt sie bis zur nächsten stehen, null räumt den Platz.</summary>
+    /// <summary>Meldung ohne Zutun des Benutzers. Sie verdrängt keinen Fehler, den er vielleicht noch liest, und hängt sich an eine andere Meldung an. Mit <paramref name="laeuft"/> bleibt sie bis zur nächsten stehen, null räumt den Platz.</summary>
     void Nebenbei(string? text, bool laeuft = false);
 }
 
@@ -27,6 +27,7 @@ public sealed partial class Dialogmodell : ObservableObject, IDialoge
 {
     private TaskCompletionSource<int?>? _antwort;
     private int _meldungsnummer;
+    private bool _meldungNebenbei;
 
     [ObservableProperty] private bool _offen;
     [ObservableProperty] private string _titel = "";
@@ -76,9 +77,19 @@ public sealed partial class Dialogmodell : ObservableObject, IDialoge
     public void Nebenbei(string? text, bool laeuft = false)
     {
         if (Meldung is not null && MeldungIstFehler) return;
-        if (text is not null && !laeuft) Melden(text);
+        if (Meldung is { } andere && !_meldungNebenbei)
+        {
+            if (text is null || laeuft) return;
+            text = andere + "\n" + text;
+        }
+        if (text is not null && !laeuft)
+        {
+            Melden(text);
+            _meldungNebenbei = true;
+        }
         else
         {
+            _meldungNebenbei = true;
             _meldungsnummer++;
             (Meldung, MeldungIstFehler) = (text, false);
         }
@@ -87,7 +98,7 @@ public sealed partial class Dialogmodell : ObservableObject, IDialoge
     public async void Melden(string text, bool fehler = false)
     {
         var nummer = ++_meldungsnummer;
-        (Meldung, MeldungIstFehler) = (text, fehler);
+        (Meldung, MeldungIstFehler, _meldungNebenbei) = (text, fehler, false);
         await Task.Delay(fehler ? 9000 : 4000);
         if (nummer == _meldungsnummer) Meldung = null;
     }

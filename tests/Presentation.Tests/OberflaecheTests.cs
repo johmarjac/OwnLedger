@@ -398,6 +398,55 @@ public partial class OberflaecheTests
         fenster.Close();
     }
 
+    [AvaloniaFact]
+    public async Task JedeAenderungWirdSofortSynchronisiertUndSperrtSolange()
+    {
+        var ordner = Directory.CreateTempSubdirectory("ownledger").FullName;
+        using var dienste = Testaufbau.Verdrahten();
+        var wurzel = dienste.GetRequiredService<WurzelModell>();
+        var fenster = new Window { Width = 390, Height = 800, Content = new WurzelAnsicht { DataContext = wurzel } };
+        fenster.Show();
+        await Einrichten(dienste);
+        var (sync, tresor, db) = (wurzel.Synchronisierung, dienste.GetRequiredService<ITresordienst>(), dienste.GetRequiredService<Datenbank>());
+        var inhalt = fenster.GetVisualDescendants().OfType<ContentControl>().First(c => c.Content == wurzel.Inhalt);
+        void Aendern(string text, bool nebenbei = false) => db.Schreiben(a => a.Protokollieren("angelegt", "test", 1, text), nebenbei);
+
+        // Ohne Speicherort stört nichts.
+        Aendern("ohne");
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(sync.FensterOffen);
+
+        await tresor.SpeicherortSetzen(ordner);
+        wurzel.Dialog.Melden("3 Umsätze eingelesen.");
+        Aendern("erste");
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(sync.FensterOffen);
+        Assert.False(inhalt.IsEffectivelyEnabled);
+        // Kommt während des Laufs noch etwas dazu, geht auch das gleich mit.
+        Aendern("zweite");
+        await Warten(() => !sync.FensterOffen);
+        Assert.True(inhalt.IsEffectivelyEnabled);
+        Assert.StartsWith("3 Umsätze eingelesen.\nErfolgreich", wurzel.Dialog.Meldung);
+        Assert.Equal(Abgleichergebnis.Aktuell, (await tresor.Abgleichen()).Ergebnis);
+
+        // Was die App von selbst ergänzt, hält niemanden auf.
+        Aendern("erkannter Text", nebenbei: true);
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(sync.FensterOffen);
+        Assert.Equal("Noch nicht synchronisiert", sync.Status);
+
+        // Ohne Verbindung nur beim ersten Mal.
+        Directory.Delete(ordner, true);
+        Aendern("dritte");
+        Dispatcher.UIThread.RunJobs();
+        await Warten(() => !sync.FensterOffen);
+        Assert.Contains("nicht erreichbar", wurzel.Dialog.Meldung);
+        Aendern("vierte");
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(sync.FensterOffen);
+        fenster.Close();
+    }
+
     /// <summary>Ein Speicherort, der unerwartete Ausnahmen wirft, wie das Netzteil von Android.</summary>
     private sealed class KaputterOrt : IOrdnerAnbieter, ISpeicherort
     {

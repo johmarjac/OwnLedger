@@ -18,7 +18,13 @@ public interface IDatenbank
     IReadOnlyList<string> Pruefen();
 
     /// <summary>Wird nach jeder gespeicherten Änderung ausgelöst.</summary>
-    event EventHandler? Geaendert;
+    event EventHandler<Aenderung>? Geaendert;
+}
+
+/// <param name="nebenbei">Die App hat von selbst etwas ergänzt, zum Beispiel den erkannten Text eines Belegs.</param>
+public sealed class Aenderung(bool nebenbei) : EventArgs
+{
+    public bool Nebenbei { get; } = nebenbei;
 }
 
 public sealed class DatenbankException(string meldung, Exception? ursache = null) : FachlicherFehler(meldung, ursache);

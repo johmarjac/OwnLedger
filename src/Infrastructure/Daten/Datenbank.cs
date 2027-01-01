@@ -20,7 +20,7 @@ public sealed class Datenbank : IDatenbank, IDisposable
 
     internal Datenbank(string[] migrationen) => _migrationen = migrationen;
 
-    public event EventHandler? Geaendert;
+    public event EventHandler<Aenderung>? Geaendert;
 
     public bool IstOffen => _verbindung is not null;
 
@@ -109,7 +109,7 @@ public sealed class Datenbank : IDatenbank, IDisposable
     /// Führt alle Änderungen in einer Transaktion aus: entweder alles oder nichts.
     /// Verschachtelte Aufrufe gehören zur äußeren Transaktion.
     /// </summary>
-    internal T Schreiben<T>(Func<Arbeit, T> aendern)
+    internal T Schreiben<T>(Func<Arbeit, T> aendern, bool nebenbei = false)
     {
         T ergebnis;
         lock (_sperre)
@@ -137,11 +137,11 @@ public sealed class Datenbank : IDatenbank, IDisposable
                 _laufend = null;
             }
         }
-        Geaendert?.Invoke(this, EventArgs.Empty);
+        Geaendert?.Invoke(this, new(nebenbei));
         return ergebnis;
     }
 
-    internal void Schreiben(Action<Arbeit> aendern) => Schreiben(a => { aendern(a); return 0; });
+    internal void Schreiben(Action<Arbeit> aendern, bool nebenbei = false) => Schreiben(a => { aendern(a); return 0; }, nebenbei);
 
     private SqliteConnection Offen() => _verbindung ?? throw new InvalidOperationException("Der Tresor ist gesperrt.");
 

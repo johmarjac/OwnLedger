@@ -8,8 +8,8 @@ using OwnLedger.Presentation.Grundlage;
 namespace OwnLedger.Presentation.Navigation;
 
 /// <summary>
-/// Synchronisiert nach dem Öffnen, kurz nach Änderungen und vor dem Sperren und fragt bei Konflikten nach.
-/// Jeder Lauf ist zu sehen: nach dem Öffnen als Fenster, sonst als Meldung.
+/// Synchronisiert nach dem Öffnen, sofort nach jeder Änderung und vor dem Sperren und fragt bei Konflikten nach.
+/// Nach dem Öffnen und nach Änderungen sperrt ein Fenster die Bedienung, bis es fertig ist. Das Ergebnis steht als Meldung da.
 /// </summary>
 public sealed partial class Abgleichsteuerung : ObservableObject
 {
@@ -21,6 +21,7 @@ public sealed partial class Abgleichsteuerung : ObservableObject
     private readonly TimeProvider _uhr;
     private readonly DispatcherTimer _warten;
     private bool _laeuft;
+    private bool _nochmal;
     private bool _konfliktVertagt;
     private bool _nichtErreichbarGemeldet;
     private int _fensternummer;
@@ -30,7 +31,7 @@ public sealed partial class Abgleichsteuerung : ObservableObject
     [ObservableProperty] private bool _brauchtAufmerksamkeit;
     [ObservableProperty] private bool _sichtbar;
 
-    /// <summary>Das Fenster nach dem Entsperren. Es sperrt die Bedienung, solange synchronisiert wird, und keinen Moment länger.</summary>
+    /// <summary>Das Fenster sperrt die Bedienung, solange synchronisiert wird, und keinen Moment länger.</summary>
     [ObservableProperty] private bool _fensterOffen;
     [ObservableProperty] private string _fensterText = "";
     /// <summary>Hängt die Verbindung, darf der Benutzer nicht minutenlang festsitzen.</summary>
@@ -45,27 +46,46 @@ public sealed partial class Abgleichsteuerung : ObservableObject
     public Abgleichsteuerung(ITresordienst tresor, IDatenbank datenbank, IDialoge dialoge, TimeProvider uhr)
     {
         (_tresor, _dialoge, _uhr) = (tresor, dialoge, uhr);
-        _warten = new(Wartezeit, DispatcherPriority.Background, async (_, _) => { _warten!.Stop(); await Abgleichen(vonHand: false); });
+        _warten = new(Wartezeit, DispatcherPriority.Background, async (_, _) =>
+        {
+            if (_laeuft) return; // Der nächste Takt versucht es wieder.
+            _warten!.Stop();
+            await Abgleichen(vonHand: false);
+        });
         _warten.Stop();
-        datenbank.Geaendert += (_, _) => Dispatcher.UIThread.Post(() =>
+        datenbank.Geaendert += (_, a) => Dispatcher.UIThread.Post(() => Geaendert(a.Nebenbei));
+    }
+
+    private async void Geaendert(bool nebenbei)
+    {
+        if (_tresor.Zustand != Tresorzustand.Offen || _tresor.Aktueller?.HatSpeicherort != true) return;
+        Status = "Noch nicht synchronisiert";
+        // Ohne Verbindung oder bei vertagtem Konflikt soll nicht jede Änderung aufhalten, ebenso wenig, was die App von selbst ergänzt.
+        if (nebenbei || _konfliktVertagt || _nichtErreichbarGemeldet)
         {
             _warten.Stop();
-            if (_tresor.Aktueller?.HatSpeicherort == true) { Status = "Noch nicht synchronisiert"; _warten.Start(); }
-        });
+            _warten.Start();
+            return;
+        }
+        FensterZeigen();
+        if (_laeuft) _nochmal = true; // Der laufende Stand kennt diese Änderung vielleicht noch nicht.
+        else await Abgleichen(vonHand: false);
+    }
+
+    private void FensterZeigen()
+    {
+        if (FensterOffen) return;
+        _dialoge.Nebenbei(null);
+        (FensterText, FensterAbbrechbar, FensterOffen) = (Laufend, false, true);
+        NachGeduldAbbrechbar(++_fensternummer);
     }
 
     /// <summary>Nach dem Entsperren: Tagessicherung und erstes Synchronisieren.</summary>
     public async Task Beginnen()
     {
-        (_konfliktVertagt, _nichtErreichbarGemeldet) = (false, false);
+        (_konfliktVertagt, _nichtErreichbarGemeldet, _nochmal) = (false, false, false);
         Anzeigen("");
-        if (_tresor.Zustand == Tresorzustand.Offen && _tresor.Aktueller?.HatSpeicherort == true)
-        {
-            _fensternummer++;
-            _dialoge.Nebenbei(null);
-            (FensterText, FensterAbbrechbar, FensterOffen) = (Laufend, false, true);
-            NachGeduldAbbrechbar(_fensternummer);
-        }
+        if (_tresor.Zustand == Tresorzustand.Offen && _tresor.Aktueller?.HatSpeicherort == true) FensterZeigen();
         try
         {
             await SichernUndAbgleichen();
@@ -153,6 +173,7 @@ public sealed partial class Abgleichsteuerung : ObservableObject
             {
                 Anzeigen("Synchronisiert …");
                 // Ohne Netz soll nicht jede Buchung wieder dieselbe Meldung bringen.
+                if (vonHand) FensterZeigen();
                 if (!FensterOffen && (vonHand || !_nichtErreichbarGemeldet)) _dialoge.Nebenbei(Laufend, laeuft: true);
             }
             var abgleich = await _tresor.Abgleichen();
@@ -171,6 +192,7 @@ public sealed partial class Abgleichsteuerung : ObservableObject
             if (abgleich.FremdeKopien is { Count: > 0 } kopien && vonHand)
                 _dialoge.Melden("Im Speicherort liegen weitere Kopien, vermutlich von der Cloud oder von Syncthing: " + string.Join(", ", kopien));
         }
+        catch (FachlicherFehler) when (_nochmal) { } // Zwischendurch wurde gespeichert, gleich folgt ein neuer Lauf.
         catch (FachlicherFehler e)
         {
             Anzeigen("Synchronisieren fehlgeschlagen", achtung: true);
@@ -189,6 +211,13 @@ public sealed partial class Abgleichsteuerung : ObservableObject
             _dialoge.Melden($"Das Synchronisieren hat nicht geklappt ({e.GetType().Name}). Auf diesem Gerät ist alles gespeichert.", fehler: true);
         }
         finally { _laeuft = false; }
+
+        if (_nochmal && _tresor.Zustand == Tresorzustand.Offen)
+        {
+            _nochmal = false;
+            await Abgleichen(vonHand: false);
+        }
+        (_nochmal, FensterOffen) = (false, false);
     }
 
     private async Task KonfliktKlaeren(Abgleich abgleich)
@@ -205,6 +234,7 @@ public sealed partial class Abgleichsteuerung : ObservableObject
             _konfliktVertagt = true;
             return;
         }
+        FensterZeigen();
         await _tresor.KonfliktLoesen(wahl == 0 ? Konfliktwahl.EigenenBehalten : Konfliktwahl.AnderenUebernehmen);
         _konfliktVertagt = false;
         Abgeglichen(wahl == 0 ? Abgleichergebnis.Hochgeladen : Abgleichergebnis.Heruntergeladen);
@@ -218,9 +248,11 @@ public sealed partial class Abgleichsteuerung : ObservableObject
             Melden("Nicht synchronisiert: Am Speicherort fehlt die Datei. In den Einstellungen kannst du sie mit „Jetzt synchronisieren“ neu anlegen.");
             return;
         }
+        FensterOffen = false;
         _dialoge.Nebenbei(null);
         if (await _dialoge.Bestaetigen("Datei fehlt am Speicherort", "Dort lag schon einmal ein Stand, jetzt nicht mehr. Vielleicht ist der Ordner noch nicht vollständig übertragen. Soll der Stand dieses Geräts neu angelegt werden?", "Neu anlegen"))
         {
+            FensterZeigen();
             await _tresor.Abgleichen(verschwundenenNeuAnlegen: true);
             Abgeglichen(Abgleichergebnis.Hochgeladen);
         }
@@ -230,7 +262,7 @@ public sealed partial class Abgleichsteuerung : ObservableObject
     {
         _nichtErreichbarGemeldet = false;
         Anzeigen($"Synchronisiert um {_uhr.GetLocalNow():HH:mm}");
-        Melden(Erfolg(ergebnis));
+        if (!_nochmal) Melden(Erfolg(ergebnis));
     }
 
     private async void NachGeduldAbbrechbar(int nummer)

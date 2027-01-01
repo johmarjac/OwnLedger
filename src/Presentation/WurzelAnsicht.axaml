@@ -2,7 +2,8 @@
              xmlns:p="using:OwnLedger.Presentation" xmlns:g="using:OwnLedger.Presentation.Grundlage"
              x:Class="OwnLedger.Presentation.WurzelAnsicht" x:DataType="p:WurzelModell" Background="{DynamicResource Grund}">
   <Panel>
-    <ContentControl Content="{Binding Inhalt}" />
+    <!-- Beim Synchronisieren auch für die Tastatur gesperrt, nicht nur verdeckt. -->
+    <ContentControl Content="{Binding Inhalt}" IsEnabled="{Binding !Synchronisierung.FensterOffen}" />
 
     <Border IsVisible="{Binding Synchronisierung.FensterOffen}" Background="#99000000">
       <Border Classes="karte" MaxWidth="460" Margin="20" VerticalAlignment="Center">
