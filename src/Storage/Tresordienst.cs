@@ -211,7 +211,7 @@ public sealed class Tresordienst(
         var ort = await anbieter.Oeffnen(LokalLesen(id).Speicherort ?? throw new InvalidOperationException("Kein Speicherort.")) ?? throw new FachlicherFehler("Der Speicherort ist nicht erreichbar.");
         using var ablage = new Zwischenablage(Ordner(id));
         var (vorne, datei) = await FremdenStandLesen(ort, ablage, bekannt: null);
-        if (vorne is null) throw new FachlicherFehler("Der andere Stand ist nicht mehr da. Bitte gleiche noch einmal ab.");
+        if (vorne is null) throw new FachlicherFehler("Der andere Stand ist nicht mehr da. Bitte synchronisiere noch einmal.");
         if (wahl == Konfliktwahl.EigenenBehalten)
         {
             StandPruefen(vorne);
@@ -319,12 +319,12 @@ public sealed class Tresordienst(
             if (jetzt is not null && await Standdatei.AnfangLesen(jetzt) is { } vorne && vorne.Stand.Id != vorgaenger)
             {
                 await ort.Loeschen(neudatei);
-                throw new FachlicherFehler("Während des Abgleichs hat ein anderes Gerät gespeichert. Bitte gleiche noch einmal ab.");
+                throw new FachlicherFehler("Während des Synchronisierens hat ein anderes Gerät gespeichert. Bitte synchronisiere noch einmal.");
             }
         await ort.Umbenennen(neudatei, Hauptdatei);
         await using (var jetzt = await ort.Lesen(Hauptdatei))
             if (jetzt is null || (await Standdatei.AnfangLesen(jetzt))?.Stand.Id != stand.Id)
-                throw new FachlicherFehler("Gleichzeitig hat ein anderes Gerät gespeichert. Bitte gleiche noch einmal ab.");
+                throw new FachlicherFehler("Gleichzeitig hat ein anderes Gerät gespeichert. Bitte synchronisiere noch einmal.");
         if (alterVersuch is { } rest) await ort.Loeschen($"{Neuanfang}{rest:N}.dbx");
         LokalSchreiben(id, LokalLesen(id) with { Grundlage = stand, Grundlagensumme = eigene.Summe, Versuch = null, Versuchssumme = null, LetzterAbgleich = uhr.GetUtcNow() });
     }
@@ -358,7 +358,7 @@ public sealed class Tresordienst(
         {
             // Seit der Sicherung wurde etwas gebucht. Das darf nicht verloren gehen.
             datenbank.Oeffnen(pfad, _schluessel!, Geraet);
-            throw new FachlicherFehler("Während des Abgleichs wurde etwas gespeichert. Es wurde nichts ersetzt, bitte gleiche noch einmal ab.");
+            throw new FachlicherFehler("Während des Synchronisierens wurde etwas gespeichert. Es wurde nichts ersetzt, bitte synchronisiere noch einmal.");
         }
         File.Move(pfad, alt, overwrite: true);
         File.Move(neu, pfad);

@@ -17,7 +17,7 @@
         <Button Classes="accent breit" Content="Neu anfangen" Command="{Binding AnlegenZeigenCommand}" />
         <Button Classes="breit" Content="Aus OneDrive holen" Command="{Binding AusOneDriveCommand}" IsVisible="{Binding OneDriveVerfuegbar}" />
         <Button Classes="breit" Content="Aus einem Ordner holen" Command="{Binding AusOrdnerCommand}" />
-        <TextBlock Classes="hinweis klein" Text="Für ein weiteres Gerät: der Ordner, den du auf dem ersten Gerät für den Abgleich gewählt hast." />
+        <TextBlock Classes="hinweis klein" Text="Für ein weiteres Gerät: der Ordner, den du auf dem ersten Gerät zum Synchronisieren gewählt hast." />
         <Button Classes="breit" Content="Exportdatei einlesen" Command="{Binding AusDateiCommand}" />
         <Button Classes="leise breit" Content="Zurück" Command="{Binding ZurueckGehenCommand}" IsVisible="{Binding HatTresore}" />
       </StackPanel>

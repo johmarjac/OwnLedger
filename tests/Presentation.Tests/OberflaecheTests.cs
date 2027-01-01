@@ -230,7 +230,7 @@ public partial class OberflaecheTests
         sperre.Passwort = Passwort;
         await sperre.EntsperrenCommand.ExecuteAsync(null);
         var abgleich = b.GetRequiredService<Abgleichsteuerung>();
-        await Warten(() => abgleich.Status.StartsWith("Abgeglichen", StringComparison.Ordinal));
+        await Warten(() => abgleich.Status.StartsWith("Synchronisiert um", StringComparison.Ordinal));
 
         a.GetRequiredService<Datenbank>().Schreiben(x => x.Protokollieren("angelegt", "test", 1, "von A"));
         await tresorA.Abgleichen();
@@ -324,6 +324,58 @@ public partial class OberflaecheTests
         await trennen;
         Assert.False(seite.HatSpeicherort);
         Assert.False(oneDrive.Angemeldet);
+        fenster.Close();
+    }
+
+    [AvaloniaFact]
+    public async Task SynchronisierenIstImmerZuSehen()
+    {
+        var ordner = Directory.CreateTempSubdirectory("ownledger").FullName;
+        using var dienste = Testaufbau.Verdrahten();
+        var wurzel = dienste.GetRequiredService<WurzelModell>();
+        var fenster = new Window { Width = 390, Height = 800, Content = new WurzelAnsicht { DataContext = wurzel } };
+        fenster.Show();
+        await Einrichten(dienste);
+        var (sperre, sync) = (dienste.GetRequiredService<SperrModell>(), wurzel.Synchronisierung);
+        Assert.False(sync.FensterOffen); // Ohne Speicherort gibt es nichts zu zeigen.
+        await dienste.GetRequiredService<ITresordienst>().SpeicherortSetzen(ordner);
+
+        await wurzel.Sperren();
+        Assert.Equal("Erfolgreich synchronisiert: deine Änderungen sind in deinem Ordner.", wurzel.Dialog.Meldung);
+        Bild(fenster, "sync-gesperrt");
+
+        // Nach dem Entsperren ein Fenster, das erst den Verlauf und dann das Ergebnis zeigt.
+        List<string> verlauf = [];
+        sync.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(sync.FensterText)) verlauf.Add(sync.FensterText); };
+        sperre.Passwort = Passwort;
+        await sperre.EntsperrenCommand.ExecuteAsync(null);
+        await Warten(() => sync.FensterFertig);
+        Assert.Equal(["Synchronisiere mit deinem Ordner …", "Erfolgreich mit deinem Ordner synchronisiert, alles ist aktuell."], verlauf);
+        Assert.Null(wurzel.Dialog.Meldung);
+        Bild(fenster, "sync-fertig");
+        (sync.FensterText, sync.FensterFertig, sync.FensterOffen) = (verlauf[0], false, true);
+        Bild(fenster, "sync-laeuft");
+        Assert.Equal("Im Hintergrund fortsetzen", sync.FensterKnopf);
+        Assert.True(wurzel.KannZurueck);
+        Assert.True(await wurzel.Zurueck());
+        Assert.False(sync.FensterOffen);
+
+        await sync.Abgleichen(vonHand: false);
+        Assert.Contains("alles ist aktuell", wurzel.Dialog.Meldung);
+        Bild(fenster, "sync-meldung");
+
+        // Ohne Verbindung steht es einmal da, nicht nach jeder Buchung.
+        Directory.Delete(ordner, true);
+        await sync.Abgleichen(vonHand: false);
+        Assert.Contains("nicht erreichbar", wurzel.Dialog.Meldung);
+        wurzel.Dialog.Meldung = null;
+        await sync.Abgleichen(vonHand: false);
+        Assert.Null(wurzel.Dialog.Meldung);
+
+        // Einen Fehler, den man noch liest, verdrängt das Synchronisieren nicht.
+        wurzel.Dialog.Melden("Wichtig", fehler: true);
+        await sync.Abgleichen(vonHand: true);
+        Assert.Equal("Wichtig", wurzel.Dialog.Meldung);
         fenster.Close();
     }
 

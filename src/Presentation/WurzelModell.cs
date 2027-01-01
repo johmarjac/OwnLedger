@@ -41,6 +41,7 @@ public sealed partial class WurzelModell : ObservableObject
     }
 
     public Dialogmodell Dialog { get; }
+    public Abgleichsteuerung Synchronisierung => _haupt.Abgleich;
     public Autosperre Autosperre { get; }
 
     public bool Schmal { set => _haupt.Schmal = value; }
@@ -76,19 +77,25 @@ public sealed partial class WurzelModell : ObservableObject
 
     private async Task AbgleichenUndSperren()
     {
-        // Zuerst verdecken, dann in Ruhe abgleichen und schließen.
+        // Zuerst verdecken, dann in Ruhe synchronisieren und schließen.
         Dialog.Zurueck();
         Dialog.Meldung = null;
         _sperre.Neu();
         Inhalt = _sperre;
-        // Gesperrt wird immer, auch wenn der letzte Abgleich scheitert.
+        // Gesperrt wird immer, auch wenn das letzte Synchronisieren scheitert.
         try { await _haupt.Abgleich.Beenden(); }
         finally { await _tresor.Sperren(); }
     }
 
     /// <summary>Zurück-Taste von Android. False heißt: die App darf in den Hintergrund.</summary>
-    public async Task<bool> Zurueck() => Dialog.Zurueck() || (Inhalt == _sperre ? _sperre.Zurueck() : await _haupt.Zurueck());
+    public async Task<bool> Zurueck()
+    {
+        if (Dialog.Zurueck()) return true;
+        if (!Synchronisierung.FensterOffen) return Inhalt == _sperre ? _sperre.Zurueck() : await _haupt.Zurueck();
+        Synchronisierung.FensterSchliessen();
+        return true;
+    }
 
     /// <summary>Muss sofort entscheidbar sein, bevor die Zurück-Geste endet.</summary>
-    public bool KannZurueck => Dialog.Offen || (Inhalt == _sperre ? _sperre.IstAnlegen || _sperre.IstWiederherstellen || (_sperre.IstWillkommen && _sperre.HatTresore) : _haupt.Aktuell != _haupt.Leiste.FirstOrDefault() || _haupt.KannZurueck);
+    public bool KannZurueck => Dialog.Offen || Synchronisierung.FensterOffen || (Inhalt == _sperre ? _sperre.IstAnlegen || _sperre.IstWiederherstellen || (_sperre.IstWillkommen && _sperre.HatTresore) : _haupt.Aktuell != _haupt.Leiste.FirstOrDefault() || _haupt.KannZurueck);
 }

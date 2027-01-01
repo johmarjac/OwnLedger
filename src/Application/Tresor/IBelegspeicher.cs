@@ -24,6 +24,6 @@ public interface IBelegspeicher
     void Loeschen(Guid id);
 }
 
-public sealed class BelegFehltException() : FachlicherFehler("Die Belegdatei fehlt auf diesem Gerät. Ein Abgleich mit dem Speicherort holt sie zurück, falls sie dort liegt.");
+public sealed class BelegFehltException() : FachlicherFehler("Die Belegdatei fehlt auf diesem Gerät. Synchronisieren holt sie zurück, falls sie am Speicherort liegt.");
 
 public sealed class BelegBeschaedigtException() : FachlicherFehler("Die Belegdatei ist beschädigt oder wurde verändert.");

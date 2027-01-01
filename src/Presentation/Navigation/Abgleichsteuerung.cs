@@ -7,7 +7,10 @@ using OwnLedger.Presentation.Grundlage;
 
 namespace OwnLedger.Presentation.Navigation;
 
-/// <summary>Gleicht nach dem Öffnen, kurz nach Änderungen und vor dem Sperren ab und fragt bei Konflikten nach.</summary>
+/// <summary>
+/// Synchronisiert nach dem Öffnen, kurz nach Änderungen und vor dem Sperren und fragt bei Konflikten nach.
+/// Jeder Lauf ist zu sehen: nach dem Öffnen als Fenster, sonst als Meldung.
+/// </summary>
 public sealed partial class Abgleichsteuerung : ObservableObject
 {
     private static readonly TimeSpan Wartezeit = TimeSpan.FromSeconds(20);
@@ -18,10 +21,25 @@ public sealed partial class Abgleichsteuerung : ObservableObject
     private readonly DispatcherTimer _warten;
     private bool _laeuft;
     private bool _konfliktVertagt;
+    private bool _nichtErreichbarGemeldet;
+    private int _fensternummer;
+    private bool _mitOneDrive;
 
     [ObservableProperty] private string _status = "";
     [ObservableProperty] private bool _brauchtAufmerksamkeit;
     [ObservableProperty] private bool _sichtbar;
+
+    /// <summary>Das Fenster nach dem Entsperren.</summary>
+    [ObservableProperty] private bool _fensterOffen;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(FensterKnopf))] private bool _fensterFertig;
+    [ObservableProperty] private string _fensterText = "";
+    public string FensterKnopf => FensterFertig ? "Weiter" : "Im Hintergrund fortsetzen";
+
+    /// <summary>Gemerkt, weil der Tresor schon wieder zu sein kann, wenn das Ergebnis kommt.</summary>
+    private bool MitOneDrive => _mitOneDrive = _tresor.Aktueller?.NutztOneDrive ?? _mitOneDrive;
+    /// <summary>Passt hinter „mit“, „aus“ und „in“.</summary>
+    private string Ort => MitOneDrive ? "OneDrive" : "deinem Ordner";
+    private string Laufend => $"Synchronisiere mit {Ort} …";
 
     public Abgleichsteuerung(ITresordienst tresor, IDatenbank datenbank, IDialoge dialoge, TimeProvider uhr)
     {
@@ -31,15 +49,33 @@ public sealed partial class Abgleichsteuerung : ObservableObject
         datenbank.Geaendert += (_, _) => Dispatcher.UIThread.Post(() =>
         {
             _warten.Stop();
-            if (_tresor.Aktueller?.HatSpeicherort == true) { Status = "Noch nicht abgeglichen"; _warten.Start(); }
+            if (_tresor.Aktueller?.HatSpeicherort == true) { Status = "Noch nicht synchronisiert"; _warten.Start(); }
         });
     }
 
-    /// <summary>Nach dem Entsperren: Tagessicherung und erster Abgleich.</summary>
+    /// <summary>Nach dem Entsperren: Tagessicherung und erstes Synchronisieren.</summary>
     public async Task Beginnen()
     {
-        _konfliktVertagt = false;
+        (_konfliktVertagt, _nichtErreichbarGemeldet) = (false, false);
         Anzeigen("");
+        if (_tresor.Zustand == Tresorzustand.Offen && _tresor.Aktueller?.HatSpeicherort == true)
+        {
+            _fensternummer++;
+            _dialoge.Nebenbei(null);
+            (FensterText, FensterFertig, FensterOffen) = (Laufend, false, true);
+        }
+        try
+        {
+            await SichernUndAbgleichen();
+        }
+        finally
+        {
+            if (!FensterFertig) FensterOffen = false;
+        }
+    }
+
+    private async Task SichernUndAbgleichen()
+    {
         try
         {
             if (_tresor.Sicherungen().FirstOrDefault(s => s.Anlass == "automatisch") is not { } letzte || _uhr.GetUtcNow() - letzte.Zeit > TimeSpan.FromHours(20))
@@ -50,16 +86,56 @@ public sealed partial class Abgleichsteuerung : ObservableObject
         await Abgleichen(vonHand: false);
     }
 
-    /// <summary>Vor dem Sperren: ein letzter Versuch, ohne Rückfragen.</summary>
+    /// <summary>Nur das Fenster verschwindet, das Synchronisieren läuft weiter.</summary>
+    [RelayCommand]
+    public void FensterSchliessen()
+    {
+        if (!FensterOffen) return;
+        FensterOffen = false;
+        if (!FensterFertig) _dialoge.Nebenbei(Laufend, laeuft: true);
+    }
+
+    /// <summary>Vor dem Sperren: ein letzter Versuch, ohne Rückfragen. Die Meldungen stehen schon auf der Sperrseite.</summary>
     public async Task Beenden()
     {
         _warten.Stop();
-        if (_tresor.Zustand != Tresorzustand.Offen || _konfliktVertagt || _laeuft) return;
-        try { await _tresor.Abgleichen(); }
-        catch (FachlicherFehler) { }
-        catch (InvalidOperationException) when (_tresor.Zustand != Tresorzustand.Offen) { }
-        catch (Exception e) { Fehlerprotokoll.Fehler("Abgleich vor dem Sperren", e); }
+        FensterOffen = false;
+        if (_tresor.Zustand != Tresorzustand.Offen || _tresor.Aktueller?.HatSpeicherort != true || _laeuft) return;
+        if (_konfliktVertagt)
+        {
+            _dialoge.Nebenbei("Noch nicht synchronisiert: Es gibt zwei verschiedene Stände. Nach dem Entsperren kannst du wählen.");
+            return;
+        }
+        const string gescheitert = "Das Synchronisieren hat nicht geklappt. Auf diesem Gerät ist alles gespeichert, nach dem Entsperren folgt ein neuer Versuch.";
+        _dialoge.Nebenbei(Laufend, laeuft: true);
+        try
+        {
+            var ergebnis = (await _tresor.Abgleichen()).Ergebnis;
+            _dialoge.Nebenbei(ergebnis switch
+            {
+                Abgleichergebnis.NichtErreichbar => NichtErreichbar,
+                Abgleichergebnis.Konflikt => "Noch nicht synchronisiert: Es gibt zwei verschiedene Stände. Nach dem Entsperren kannst du wählen.",
+                Abgleichergebnis.Verschwunden => "Nicht synchronisiert: Am Speicherort fehlt die Datei.",
+                _ => Erfolg(ergebnis),
+            });
+        }
+        catch (FachlicherFehler e) { _dialoge.Melden(gescheitert + " " + e.Message, fehler: true); }
+        catch (InvalidOperationException) when (_tresor.Zustand != Tresorzustand.Offen) { _dialoge.Nebenbei(null); }
+        catch (Exception e)
+        {
+            Fehlerprotokoll.Fehler("Synchronisieren vor dem Sperren", e);
+            _dialoge.Melden(gescheitert, fehler: true);
+        }
     }
+
+    private string NichtErreichbar => (MitOneDrive ? "OneDrive" : "Dein Ordner") + " ist nicht erreichbar. Auf diesem Gerät ist alles gespeichert, synchronisiert wird später.";
+
+    private string Erfolg(Abgleichergebnis ergebnis) => ergebnis switch
+    {
+        Abgleichergebnis.Heruntergeladen => $"Erfolgreich synchronisiert: neuester Stand aus {Ort} geladen.",
+        Abgleichergebnis.Hochgeladen => $"Erfolgreich synchronisiert: deine Änderungen sind in {Ort}.",
+        _ => $"Erfolgreich mit {Ort} synchronisiert, alles ist aktuell.",
+    };
 
     [RelayCommand]
     private Task JetztAbgleichen() => Abgleichen(vonHand: true);
@@ -71,34 +147,44 @@ public sealed partial class Abgleichsteuerung : ObservableObject
         _warten.Stop();
         try
         {
-            if (_tresor.Aktueller?.HatSpeicherort == true) Anzeigen("Gleicht ab …");
+            if (_tresor.Aktueller?.HatSpeicherort == true)
+            {
+                Anzeigen("Synchronisiert …");
+                // Ohne Netz soll nicht jede Buchung wieder dieselbe Meldung bringen.
+                if (!FensterOffen && (vonHand || !_nichtErreichbarGemeldet)) _dialoge.Nebenbei(Laufend, laeuft: true);
+            }
             var abgleich = await _tresor.Abgleichen();
             switch (abgleich.Ergebnis)
             {
                 case Abgleichergebnis.KeinSpeicherort: Anzeigen(""); break;
-                case Abgleichergebnis.NichtErreichbar: Anzeigen("Speicherort nicht erreichbar", achtung: vonHand); break;
+                case Abgleichergebnis.NichtErreichbar:
+                    Anzeigen("Speicherort nicht erreichbar", achtung: vonHand);
+                    if (vonHand || !_nichtErreichbarGemeldet) Melden(NichtErreichbar);
+                    _nichtErreichbarGemeldet = true;
+                    break;
                 case Abgleichergebnis.Konflikt: await KonfliktKlaeren(abgleich); break;
                 case Abgleichergebnis.Verschwunden: await VerschwundenKlaeren(vonHand); break;
-                default: Abgeglichen(); break;
+                default: Abgeglichen(abgleich.Ergebnis); break;
             }
             if (abgleich.FremdeKopien is { Count: > 0 } kopien && vonHand)
-                _dialoge.Melden("Im Speicherort liegen weitere Kopien, vermutlich vom Cloud- oder Syncthing-Abgleich: " + string.Join(", ", kopien));
+                _dialoge.Melden("Im Speicherort liegen weitere Kopien, vermutlich von der Cloud oder von Syncthing: " + string.Join(", ", kopien));
         }
         catch (FachlicherFehler e)
         {
-            Anzeigen("Abgleich fehlgeschlagen", achtung: true);
+            Anzeigen("Synchronisieren fehlgeschlagen", achtung: true);
             _dialoge.Melden(e.Message, fehler: true);
         }
         catch (InvalidOperationException) when (_tresor.Zustand != Tresorzustand.Offen)
         {
             // Zwischendurch gesperrt.
+            _dialoge.Nebenbei(null);
         }
         catch (Exception e)
         {
-            // Der Abgleich läuft oft von selbst im Hintergrund. Was dort schiefgeht, darf nie mehr als den Abgleich treffen.
-            Fehlerprotokoll.Fehler("Abgleich", e);
-            Anzeigen("Abgleich fehlgeschlagen", achtung: true);
-            _dialoge.Melden($"Der Abgleich hat nicht geklappt ({e.GetType().Name}). Auf diesem Gerät ist alles gespeichert.", fehler: true);
+            // Synchronisiert wird oft von selbst im Hintergrund. Was dort schiefgeht, darf nie mehr als das Synchronisieren treffen.
+            Fehlerprotokoll.Fehler("Synchronisieren", e);
+            Anzeigen("Synchronisieren fehlgeschlagen", achtung: true);
+            _dialoge.Melden($"Das Synchronisieren hat nicht geklappt ({e.GetType().Name}). Auf diesem Gerät ist alles gespeichert.", fehler: true);
         }
         finally { _laeuft = false; }
     }
@@ -106,6 +192,8 @@ public sealed partial class Abgleichsteuerung : ObservableObject
     private async Task KonfliktKlaeren(Abgleich abgleich)
     {
         Anzeigen("Zwei verschiedene Stände", achtung: true);
+        FensterOffen = false;
+        _dialoge.Nebenbei(null);
         string Zeit(Stand s) => $"{s.Zeit.ToLocalTime():dd.MM.yyyy HH:mm} Uhr auf „{s.Geraet}“";
         var wahl = await _dialoge.Waehlen("Zwei verschiedene Stände",
             $"Auf diesem Gerät und am Speicherort wurde unabhängig voneinander gearbeitet. Bitte entscheide, womit du weiterarbeitest. Der andere Stand bleibt als Sicherung erhalten.\n\nDieses Gerät: {Zeit(abgleich.Eigener!)}\nSpeicherort: {Zeit(abgleich.Anderer!)}",
@@ -117,21 +205,49 @@ public sealed partial class Abgleichsteuerung : ObservableObject
         }
         await _tresor.KonfliktLoesen(wahl == 0 ? Konfliktwahl.EigenenBehalten : Konfliktwahl.AnderenUebernehmen);
         _konfliktVertagt = false;
-        Abgeglichen();
+        Abgeglichen(wahl == 0 ? Abgleichergebnis.Hochgeladen : Abgleichergebnis.Heruntergeladen);
     }
 
     private async Task VerschwundenKlaeren(bool vonHand)
     {
         Anzeigen("Am Speicherort fehlt die Datei", achtung: true);
-        if (!vonHand) return;
+        if (!vonHand)
+        {
+            Melden("Nicht synchronisiert: Am Speicherort fehlt die Datei. In den Einstellungen kannst du sie mit „Jetzt synchronisieren“ neu anlegen.");
+            return;
+        }
+        _dialoge.Nebenbei(null);
         if (await _dialoge.Bestaetigen("Datei fehlt am Speicherort", "Dort lag schon einmal ein Stand, jetzt nicht mehr. Vielleicht ist der Ordner noch nicht vollständig übertragen. Soll der Stand dieses Geräts neu angelegt werden?", "Neu anlegen"))
         {
             await _tresor.Abgleichen(verschwundenenNeuAnlegen: true);
-            Abgeglichen();
+            Abgeglichen(Abgleichergebnis.Hochgeladen);
         }
     }
 
-    private void Abgeglichen() => Anzeigen($"Abgeglichen um {_uhr.GetLocalNow():HH:mm}");
+    private void Abgeglichen(Abgleichergebnis ergebnis)
+    {
+        _nichtErreichbarGemeldet = false;
+        Anzeigen($"Synchronisiert um {_uhr.GetLocalNow():HH:mm}");
+        if (!FensterOffen) _dialoge.Nebenbei(Erfolg(ergebnis));
+        else
+        {
+            (FensterText, FensterFertig) = (Erfolg(ergebnis), true);
+            FensterBaldSchliessen();
+        }
+    }
+
+    private async void FensterBaldSchliessen()
+    {
+        var nummer = _fensternummer;
+        await Task.Delay(2000);
+        if (nummer == _fensternummer) FensterOffen = false;
+    }
+
+    private void Melden(string text)
+    {
+        FensterOffen = false;
+        _dialoge.Nebenbei(text);
+    }
 
     private void Anzeigen(string status, bool achtung = false) =>
         (Status, BrauchtAufmerksamkeit, Sichtbar) = (status, achtung, _tresor.Aktueller?.HatSpeicherort == true);

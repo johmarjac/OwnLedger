@@ -45,13 +45,15 @@ Was mehr als 800 € netto kostet und länger als ein Jahr genutzt wird, buchst 
 
 In den Einstellungen einen Ordner wählen, den Syncthing, eine Cloud oder ein Netzlaufwerk überträgt. Auf dem zweiten Gerät denselben Ordner öffnen. Immer nur auf einem Gerät gleichzeitig arbeiten. Gibt es trotzdem zwei Stände, bleiben beide erhalten und die App fragt nach.
 
-**Mit OneDrive:** In den Einstellungen „Mit OneDrive verbinden“ und im Browser bei Microsoft anmelden. Auf dem zweiten Gerät beim Start „Aus OneDrive holen“, dann mit dem gewohnten Passwort öffnen. OwnLedger sieht nur seinen eigenen Ordner in deinem OneDrive, nicht deine anderen Dateien. Die Dateien sind verschlüsselt, Microsoft sieht aber den Namen des Tresors, die Größe und den Zeitpunkt. „Abgleich beenden“ löscht die Anmeldung vom Gerät, wenn kein anderer Tresor sie braucht. Den Zugriff ganz entziehen kannst du in deinem Microsoft-Konto.
+**Wann synchronisiert wird:** nach dem Entsperren, etwa 20 Sekunden nach der letzten Änderung, beim Wechsel in eine andere App (Android), beim Sperren und mit „Jetzt synchronisieren“ in den Einstellungen. Nach dem Entsperren zeigt ein Fenster den Verlauf, sonst eine Meldung am unteren Rand. Ohne Netz arbeitest du normal weiter, synchronisiert wird später.
+
+**Mit OneDrive:** In den Einstellungen „Mit OneDrive verbinden“ und im Browser bei Microsoft anmelden. Auf dem zweiten Gerät beim Start „Aus OneDrive holen“, dann mit dem gewohnten Passwort öffnen. OwnLedger sieht nur seinen eigenen Ordner in deinem OneDrive, nicht deine anderen Dateien. Die Dateien sind verschlüsselt, Microsoft sieht aber den Namen des Tresors, die Größe und den Zeitpunkt. „Synchronisieren beenden“ löscht die Anmeldung vom Gerät, wenn kein anderer Tresor sie braucht. Den Zugriff ganz entziehen kannst du in deinem Microsoft-Konto.
 
 **Wenn etwas nicht klappt:** In den Einstellungen unter „Fehlerprotokoll“ kannst du technische Angaben ansehen, kopieren oder als Datei speichern und einer Fehlermeldung beilegen. Beträge, Namen und Passwörter stehen nicht darin. Auf der Sperrseite geht es auch ohne offenen Tresor.
 
 Nutze für einen Tresor auf allen Geräten denselben Weg: entweder überall „Mit OneDrive verbinden“ oder überall einen Ordner.
 
-**Andere Clouds auf Android:** Viele Cloud-Apps bieten in der Ordnerauswahl keine Ordner an. Dann hilft ein Ordner auf dem Gerät, den eine Abgleich-App überträgt. Ohne Cloud geht es mit Syncthing.
+**Andere Clouds auf Android:** Viele Cloud-Apps bieten in der Ordnerauswahl keine Ordner an. Dann hilft ein Ordner auf dem Gerät, den eine Synchronisier-App überträgt. Ohne Cloud geht es mit Syncthing.
 
 ## Sicherung
 

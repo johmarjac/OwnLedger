@@ -18,6 +18,9 @@ public interface IDialoge
     Task WaehrendDessen(string titel, string text, Func<CancellationToken, Task> arbeit);
 
     void Melden(string text, bool fehler = false);
+
+    /// <summary>Meldung ohne Zutun des Benutzers. Sie verdrängt keinen Fehler, den er vielleicht noch liest. Mit <paramref name="laeuft"/> bleibt sie bis zur nächsten stehen, null räumt den Platz.</summary>
+    void Nebenbei(string? text, bool laeuft = false);
 }
 
 public sealed partial class Dialogmodell : ObservableObject, IDialoge
@@ -68,6 +71,17 @@ public sealed partial class Dialogmodell : ObservableObject, IDialoge
         if (await Task.WhenAny(dialog, laufend) == laufend) Schliessen(null);
         else await abbruch.CancelAsync();
         await laufend;
+    }
+
+    public void Nebenbei(string? text, bool laeuft = false)
+    {
+        if (Meldung is not null && MeldungIstFehler) return;
+        if (text is not null && !laeuft) Melden(text);
+        else
+        {
+            _meldungsnummer++;
+            (Meldung, MeldungIstFehler) = (text, false);
+        }
     }
 
     public async void Melden(string text, bool fehler = false)

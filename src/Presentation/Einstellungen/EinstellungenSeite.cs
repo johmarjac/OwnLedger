@@ -73,7 +73,7 @@ public sealed partial class EinstellungenSeite(
         Tresorname = aktueller.Name;
         HatSpeicherort = aktueller.HatSpeicherort;
         NutztOneDrive = aktueller.NutztOneDrive;
-        LetzterAbgleich = aktueller.LetzterAbgleich is { } z ? $"Zuletzt abgeglichen am {z.ToLocalTime():dd.MM.yyyy} um {z.ToLocalTime():HH:mm} Uhr." : "Noch nicht abgeglichen.";
+        LetzterAbgleich = aktueller.LetzterAbgleich is { } z ? $"Zuletzt synchronisiert am {z.ToLocalTime():dd.MM.yyyy} um {z.ToLocalTime():HH:mm} Uhr." : "Noch nicht synchronisiert.";
         Sicherungen = [.. tresor.Sicherungen().Select(s => new Sicherungszeile(s.Datei, s.Zeit.ToLocalTime().ToString("dd.MM.yyyy HH:mm", CultureInfo.InvariantCulture), Anlasstext(s.Anlass), $"{Math.Max(1, s.Groesse / 1024):N0} KB"))];
         Module = [.. module.Alle.Select(m => new Modulschalter(m, module))];
         OnPropertyChanged(nameof(Biometrie));
@@ -99,7 +99,7 @@ public sealed partial class EinstellungenSeite(
         if (await Dialoge.Eingeben("Neues Passwort wiederholen", "Zur Sicherheit noch einmal.", "Ändern", passwort: true) is not { } nochmal) return;
         if (neu != nochmal) throw new FachlicherFehler("Die beiden Passwörter sind verschieden. Das alte Passwort gilt weiter.");
         await tresor.PasswortAendern(neu);
-        Dialoge.Melden("Das neue Passwort gilt ab jetzt. Auf anderen Geräten gilt es nach dem nächsten Abgleich.");
+        Dialoge.Melden("Das neue Passwort gilt ab jetzt. Auf anderen Geräten gilt es nach dem nächsten Synchronisieren.");
     });
 
     [RelayCommand]
@@ -131,7 +131,7 @@ public sealed partial class EinstellungenSeite(
     [RelayCommand]
     private Task SpeicherortWaehlen() => Ausfuehren(async () =>
     {
-        if (await fenster.OrdnerWaehlen("Ordner für den Abgleich wählen") is not { } kennung) return;
+        if (await fenster.OrdnerWaehlen("Ordner zum Synchronisieren wählen") is not { } kennung) return;
         await tresor.SpeicherortSetzen(kennung);
         await abgleich.Abgleichen(vonHand: true);
         Laden();
@@ -163,7 +163,7 @@ public sealed partial class EinstellungenSeite(
     [RelayCommand]
     private Task SpeicherortTrennen() => Ausfuehren(async () =>
     {
-        if (!await Dialoge.Bestaetigen("Abgleich beenden?", "Die Daten bleiben auf diesem Gerät und am Speicherort. Sie werden nur nicht mehr abgeglichen.", "Beenden")) return;
+        if (!await Dialoge.Bestaetigen("Synchronisieren beenden?", "Die Daten bleiben auf diesem Gerät und am Speicherort. Sie werden nur nicht mehr synchronisiert.", "Beenden")) return;
         await tresor.SpeicherortSetzen(null);
         // Die Anmeldung gilt für alle Tresore auf dem Gerät und geht erst mit dem letzten.
         if (tresor.Vorhandene().All(t => !t.NutztOneDrive)) oneDrive.Abmelden();
@@ -264,7 +264,7 @@ public sealed partial class EinstellungenSeite(
         "automatisch" => "Automatisch",
         "manuell" => "Von Hand",
         "konflikt" => "Anderer Stand aus einem Konflikt",
-        "vor-abgleich" => "Vor dem Abgleich",
+        "vor-abgleich" => "Vor dem Synchronisieren",
         "vor-wiederherstellung" => "Vor dem Einspielen",
         "import" => "Aus einer Exportdatei",
         _ => anlass,
