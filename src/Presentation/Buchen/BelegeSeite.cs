@@ -87,13 +87,28 @@ public sealed partial class BelegAnsehen : Unterseite
     [ObservableProperty] private string _notiz;
     [ObservableProperty] private IReadOnlyList<Bitmap> _bilder = [];
     [ObservableProperty] private string? _hinweis;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(Erkannt))] private Belegangaben? _angaben;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(KannERechnungBuchen))] private ERechnungModell? _eRechnung;
 
     public BelegAnsehen(Buchungsdienste dienste, Beleg beleg) : base(dienste.Dialoge)
     {
         (_d, _beleg, _name, _datum, _notiz) = (dienste, beleg, beleg.Name, Anzeige.AlsZeit(beleg.Datum), beleg.Notiz);
         Vorschau = Laden();
+        Erkennung = OhneBuchung ? Erkennen() : Task.CompletedTask;
     }
+
+    /// <summary>Endet, wenn die Angaben aus dem Beleg gelesen sind.</summary>
+    public Task Erkennung { get; }
+
+    /// <summary>Was „Ausgabe buchen“ übernehmen wird.</summary>
+    public string Erkannt => Angaben switch
+    {
+        null => "Der Beleg wird gelesen …",
+        { Leer: true } => "",
+        var a => "Erkannt: " + string.Join(", ", new[] { a.Betrag is { } b ? Anzeige.Euro(b) : "", a.Datum is { } d ? Anzeige.Datum(d) : "", a.Lieferant }.Where(t => t.Length > 0)) + ". Bitte vergleiche das beim Buchen mit dem Beleg.",
+    };
+
+    private async Task Erkennen() => Angaben = await _d.Erkennen(_beleg);
 
     /// <summary>Endet, wenn die Vorschau fertig geladen ist.</summary>
     public Task Vorschau { get; }
@@ -147,7 +162,9 @@ public sealed partial class BelegAnsehen : Unterseite
     private Task Buchen(Buchungsart art) => Ausfuehren(() =>
     {
         if (Ungespeichert) _d.Belege.Beschreiben(_beleg.Id, Name, Anzeige.AlsTag(Datum), Notiz);
-        Wechseln(_d.Neu(art, _beleg with { Name = Name, Datum = Anzeige.AlsTag(Datum) }));
+        var form = _d.Neu(art, _beleg with { Name = Name, Datum = Anzeige.AlsTag(Datum) });
+        form.Vorschlagen(form.Belege[0], Angaben);
+        Wechseln(form);
     });
 
     [RelayCommand]

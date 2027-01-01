@@ -264,6 +264,21 @@ public class BankTests
         await new Belegtexte(gesperrt, t.Belege, geraet).Erschliessen();
     }
 
+    [Fact]
+    public async Task BelegtexteBehaltenIhreZeilen()
+    {
+        using var t = new Testbuch();
+        var geraet = new Lesegeraet();
+        var texte = new Belegtexte(t.Datenbank, t.Belege, geraet);
+        var rechnung = t.Belege.Aufnehmen("rechnung.pdf", AuszugPdfTests.Pdf(["Druckerei Maier GmbH", "Rechnungsdatum|04.03.2026", "Netto|100,00 €", "Gesamtbetrag|119,00 €"]));
+        Assert.Equal("Druckerei Maier GmbH\nRechnungsdatum 04.03.2026\nNetto 100,00 €\nGesamtbetrag 119,00 €", await texte.Zeilen(rechnung));
+        var foto = t.Belege.Aufnehmen("IMG_1.jpg", [0xFF, 0xD8, 0xFF, 0xE0, 1]);
+        Assert.Equal("", await texte.Zeilen(foto));
+        geraet.ErkenntText = true;
+        Assert.Equal("Baumarkt 5 Schrauben", await new Belegtexte(t.Datenbank, t.Belege, geraet).Zeilen(foto));
+        Assert.Equal("", await new Belegtexte(t.Datenbank, t.Belege, geraet).Zeilen(t.Belege.Aufnehmen("leer.xml", "<?xml version=\"1.0\"?><a/>"u8.ToArray())));
+    }
+
     private sealed class AusZip(ZipArchive zip) : XmlResolver
     {
         public override object GetEntity(Uri uri, string? rolle, Type? typ) => zip.GetEntry(Path.GetFileName(uri.LocalPath))!.Open();

@@ -95,6 +95,8 @@ public sealed partial class BuchungBearbeiten : Unterseite
     private readonly IReadOnlyList<Kontakt> _kontakte;
     private readonly HashSet<Guid> _belegeVorher;
     private bool _geaendert;
+    private readonly List<string> _uebernommen = [];
+    private int _wirdGelesen;
 
     [ObservableProperty] private bool _bezahlt;
     [ObservableProperty] private DateTime? _datum;
@@ -107,6 +109,7 @@ public sealed partial class BuchungBearbeiten : Unterseite
     [ObservableProperty] private string _belegnummer;
     [ObservableProperty] private string _eurJahr;
     [ObservableProperty] private string _summe = "";
+    [ObservableProperty] private string _vorschlagstext = "";
 
     public BuchungBearbeiten(Buchungsdienste dienste, Buchung buchung, IReadOnlyList<Beleg> belege) : base(dienste.Dialoge)
     {
@@ -309,13 +312,66 @@ public sealed partial class BuchungBearbeiten : Unterseite
     {
         var frei = _d.Belege.Suchen(nurOhneBuchung: true).Where(b => Belege.All(v => v.Id != b.Id)).Take(12).ToList();
         if (frei.Count == 0) throw new FachlicherFehler("Es gibt keine Belege ohne Buchung.");
-        if (await Dialoge.Waehlen("Beleg auswählen", "Belege, die noch zu keiner Buchung gehören:", [.. frei.Select(b => b.Name)]) is { } wahl) Belege.Add(frei[wahl]);
+        if (await Dialoge.Waehlen("Beleg auswählen", "Belege, die noch zu keiner Buchung gehören:", [.. frei.Select(b => b.Name)]) is not { } wahl) return;
+        Belege.Add(frei[wahl]);
+        Vorschlagen(frei[wahl]);
     });
+
+    /// <summary>Endet, wenn der zuletzt angehängte Beleg gelesen ist.</summary>
+    public Task Vorschlag { get; private set; } = Task.CompletedTask;
+
+    /// <summary>Füllt leere Felder einer neuen Buchung aus dem Beleg. Was der Benutzer eingegeben hat, bleibt.</summary>
+    public void Vorschlagen(Beleg beleg, Belegangaben? bekannt = null)
+    {
+        if (IstNeu && IstBetrieblich && !SteuerVorgegeben) Vorschlag = NachBeleg(Vorschlag, beleg, bekannt);
+    }
+
+    private async Task NachBeleg(Task vorher, Beleg beleg, Belegangaben? bekannt)
+    {
+        if (bekannt is null)
+        {
+            _wirdGelesen++;
+            VorschlagZeigen();
+            // Nacheinander, damit bei mehreren Belegen der erste zählt.
+            await vorher;
+            bekannt = await _d.Erkennen(beleg);
+            _wirdGelesen--;
+        }
+        // Inzwischen kann der Beleg wieder entfernt worden sein.
+        if (Belege.Any(b => b.Id == beleg.Id)) Uebernehmen(beleg.Datum ?? bekannt.Datum, bekannt);
+        VorschlagZeigen();
+    }
+
+    private void Uebernehmen(DateOnly? belegtag, Belegangaben angaben)
+    {
+        if (angaben.Betrag is { } betrag && Positionen is [{ Betrag: "" } position])
+        {
+            position.Betrag = Anzeige.Eingabe(betrag);
+            _uebernommen.Add("Betrag");
+        }
+        if (belegtag is { } tag && Belegdatum is null)
+        {
+            Belegdatum = Anzeige.AlsZeit(tag);
+            // Bei einem Kontoumsatz steht der Tag der Zahlung schon fest.
+            if (_original.Betrag == Geldbetrag.Null && Anzeige.AlsTag(Datum) == _original.Datum) Datum = Belegdatum;
+            _uebernommen.Add("Datum");
+        }
+        if (IstAusgabe && angaben.Lieferant.Length > 0 && string.IsNullOrWhiteSpace(Kontakt))
+        {
+            Kontakt = angaben.Lieferant;
+            _uebernommen.Add("Lieferant");
+        }
+    }
+
+    private void VorschlagZeigen() => Vorschlagstext = _wirdGelesen > 0 ? "Der Beleg wird gelesen …"
+        : _uebernommen.Count == 0 ? ""
+        : $"Aus dem Beleg übernommen: {string.Join(", ", _uebernommen)}. Bitte vergleiche das mit dem Beleg{(_uebernommen.Contains("Datum") ? ", auch den Tag der Zahlung" : "")}.";
 
     private void BelegAufnehmen(string name, byte[] inhalt)
     {
         var beleg = _d.Belege.Aufnehmen(name, inhalt);
         if (Belege.All(b => b.Id != beleg.Id)) Belege.Add(beleg);
+        Vorschlagen(beleg);
         if (beleg.Buchungen.Count > 0 && !beleg.Buchungen.Contains(_original.Id)) Dialoge.Melden("Achtung: Dieser Beleg gehört schon zu einer anderen Buchung.", fehler: true);
     }
 

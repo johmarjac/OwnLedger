@@ -11,7 +11,7 @@ public class AuszugPdfTests
 {
     private static readonly double[] Spalten = [40, 150, 330, 410, 490];
 
-    private static byte[] Pdf(params string[][] seiten)
+    internal static byte[] Pdf(params string[][] seiten)
     {
         using var b = new PdfDocumentBuilder();
         // Die eingebauten PDF-Schriften kennen kein Eurozeichen.

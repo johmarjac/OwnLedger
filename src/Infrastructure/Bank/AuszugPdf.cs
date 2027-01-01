@@ -17,8 +17,8 @@ internal static partial class AuszugPdf
     private const int HoechstensSeiten = 500, HoechstensZusatzzeilen = 5;
     private const double Nah = 6;
 
-    private sealed record Wort(string Text, double Links, double Rechts);
-    private sealed record Zeile(double Hoehe, List<Wort> Worte)
+    internal sealed record Wort(string Text, double Links, double Rechts);
+    internal sealed record Zeile(double Hoehe, List<Wort> Worte)
     {
         public string Text => string.Join(' ', Worte.Select(w => w.Text));
     }
@@ -69,7 +69,7 @@ internal static partial class AuszugPdf
                 (u.Betrag.Zahl * u.Vorzeichen!.Value).ToString("0.00", CultureInfo.InvariantCulture), u.Betrag.Waehrung, u.Ausgefuehrt ? "" : "Ausstehend"])], hinweis.Trim());
     }
 
-    private static List<Zeile> Zeilen(Page seite)
+    internal static List<Zeile> Zeilen(Page seite)
     {
         var zeilen = new List<Zeile>();
         foreach (var w in seite.GetWords().Where(w => !string.IsNullOrWhiteSpace(w.Text)).OrderByDescending(w => w.Letters[0].StartBaseLine.Y))

@@ -11,7 +11,7 @@ using OwnLedger.Presentation.Grundlage;
 namespace OwnLedger.Presentation.Buchen;
 
 /// <summary>Was die Buchungsseiten gemeinsam brauchen, und der Weg zu einem neuen Formular.</summary>
-public sealed record Buchungsdienste(IBuchungen Buchungen, IStammdaten Stammdaten, IBelege Belege, IGeraet Geraet, IFensterdienst Fenster, IDialoge Dialoge, TimeProvider Uhr, IERechnungsleser Leser)
+public sealed record Buchungsdienste(IBuchungen Buchungen, IStammdaten Stammdaten, IBelege Belege, IGeraet Geraet, IFensterdienst Fenster, IDialoge Dialoge, TimeProvider Uhr, IERechnungsleser Leser, IBelegtexte Texte)
 {
     public DateOnly Heute => DateOnly.FromDateTime(Uhr.GetLocalNow().Date);
 
@@ -24,6 +24,20 @@ public sealed record Buchungsdienste(IBuchungen Buchungen, IStammdaten Stammdate
             : new Position(null, null, default, Steuerfall.Ohne, 0, default);
         var tag = belege.Select(b => b.Datum).FirstOrDefault(d => d is not null) ?? Heute;
         return new(this, new Buchung(0, art, tag, "", [leer], Stammdaten.Geldkonten().FirstOrDefault(k => k.Aktiv)?.Id), belege);
+    }
+
+    /// <summary>Liest Betrag, Datum und Lieferant aus einem Beleg. Scheitert nie, dann fehlen die Angaben eben.</summary>
+    public async Task<Belegangaben> Erkennen(Beleg beleg)
+    {
+        try
+        {
+            var text = await Texte.Zeilen(beleg);
+            if (text.Length == 0) return Belegangaben.Keine;
+            var (u, namen) = (Stammdaten.Unternehmen(), Stammdaten.Kontakte().Where(k => k.Aktiv && k.IstLieferant).Select(k => k.Name).ToList());
+            return await Task.Run(() => Belegangaben.Lesen(text, Heute, namen, u.Name, u.Inhaber));
+        }
+        // Zum Beispiel, weil der Tresor inzwischen gesperrt ist.
+        catch (Exception) { return Belegangaben.Keine; }
     }
 
     public ERechnung? ERechnung(Beleg beleg) => beleg.IstPdf || beleg.IstXml ? Leser.Lesen(Belege.Inhalt(beleg)) : null;

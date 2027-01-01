@@ -7,6 +7,7 @@
       <Border Classes="karte" IsVisible="{Binding OhneBuchung}">
         <StackPanel Spacing="8">
           <TextBlock Text="Dieser Beleg gehört noch zu keiner Buchung." TextWrapping="Wrap" />
+          <TextBlock Classes="hinweis" Text="{Binding Erkannt}" IsVisible="{Binding Erkannt, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" TextWrapping="Wrap" />
           <WrapPanel ItemSpacing="8" LineSpacing="8">
             <Button Classes="accent" Content="Ausgabe buchen" Command="{Binding BuchenCommand}" CommandParameter="{x:Static db:Buchungsart.Ausgabe}" />
             <Button Content="Einnahme buchen" Command="{Binding BuchenCommand}" CommandParameter="{x:Static db:Buchungsart.Einnahme}" />

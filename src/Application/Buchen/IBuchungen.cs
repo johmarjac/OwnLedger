@@ -85,4 +85,7 @@ public interface IBelegtexte
 
     /// <summary>Text eines Belegs, leer wenn noch keiner bekannt ist.</summary>
     string Text(Guid beleg);
+
+    /// <summary>Text eines Belegs mit den Zeilen, wie sie auf dem Beleg stehen. Wartet, falls er gerade noch gelesen wird. Leer, wenn dieses Gerät ihn nicht lesen kann.</summary>
+    Task<string> Zeilen(Beleg beleg);
 }

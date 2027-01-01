@@ -105,7 +105,7 @@ internal static partial class Prueferindex
         "kontakt" => "Kunden und Lieferanten",
         "steuerstatus" => "Besteuerung des Unternehmens mit Gültigkeitsbeginn",
         "beleg" => "Verzeichnis der Belege, die Dateien liegen im Ordner belege",
-        "beleg_text" => "Aus den Belegen gelesener Text, nur für die Suche",
+        "beleg_text" => "Aus den Belegen gelesener Text, für Suche und Vorschläge",
         "beleg_buchung" => "Zuordnung der Belege zu Buchungen",
         "rechnung" => "Ausgangsrechnungen, Inhalt als JSON",
         "angebot" => "Angebote, Inhalt als JSON",

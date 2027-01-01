@@ -5,6 +5,7 @@
   <ScrollViewer>
     <StackPanel Classes="inhalt">
       <Border Classes="karte hinweis" IsVisible="{Binding Hinweis, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"><TextBlock Text="{Binding Hinweis}" TextWrapping="Wrap" /></Border>
+      <Border Classes="karte hinweis" IsVisible="{Binding Vorschlagstext, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"><TextBlock Text="{Binding Vorschlagstext}" TextWrapping="Wrap" /></Border>
       <Border Classes="karte" IsEnabled="{Binding Bearbeitbar}">
         <StackPanel Spacing="4">
           <CheckBox Content="Schon bezahlt" IsChecked="{Binding Bezahlt}" IsVisible="{Binding IstAusgabe}" />

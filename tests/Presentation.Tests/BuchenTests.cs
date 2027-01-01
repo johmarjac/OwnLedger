@@ -246,6 +246,65 @@ public partial class OberflaecheTests
         fenster.Close();
     }
 
+    private sealed class Texte(Func<Task<string>> lesen) : IBelegtexte
+    {
+        public Task Erschliessen() => Task.CompletedTask;
+        public string Text(Guid beleg) => "";
+        public Task<string> Zeilen(Beleg beleg) => lesen();
+    }
+
+    [AvaloniaFact]
+    public async Task BelegFuelltNurLeereFelder()
+    {
+        var auswahl = new TestFenster();
+        auswahl.Dateien.Add(new("rechnung.pdf", "%PDF-1.7 x"u8.ToArray()));
+        using var dienste = await Eingerichtet(Besteuerung.Regelbesteuerung, auswahl);
+        const string text = "Druckerei Maier GmbH\nRechnungsdatum 04.12.2025\nGesamtbetrag 119,00 €";
+        var d = dienste.GetRequiredService<Buchungsdienste>() with { Texte = new Texte(() => Task.FromResult(text)) };
+
+        // Aus der Belegansicht gebucht.
+        var ansehen = new BelegAnsehen(d, d.Belege.Aufnehmen("rechnung.pdf", "%PDF-1.7 x"u8.ToArray()));
+        await ansehen.Erkennung;
+        Assert.StartsWith("Erkannt: 119,00 €, 04.12.2025, Druckerei Maier GmbH.", ansehen.Erkannt);
+        var seite = Seite<BelegeSeite>(dienste);
+        seite.Unterseite = ansehen;
+        ansehen.BuchenCommand.Execute(Buchungsart.Ausgabe);
+        var form = Assert.IsType<BuchungBearbeiten>(seite.Unterseite);
+        Assert.Equal(("119,00", "Druckerei Maier GmbH", new DateTime(2025, 12, 4)), (form.Positionen[0].Betrag, form.Kontakt, form.Datum));
+        form = d.Neu(Buchungsart.Ausgabe);
+
+        // An eine leere Buchung angehängt.
+        await form.BelegAusDateiCommand.ExecuteAsync(null);
+        await form.Vorschlag;
+        Assert.Equal(("119,00", "19,00", "Druckerei Maier GmbH", new DateTime(2025, 12, 4), new DateTime(2025, 12, 4)), (form.Positionen[0].Betrag, form.Positionen[0].Steuer, form.Kontakt, form.Datum, form.Belegdatum));
+        Assert.Contains("Betrag, Datum, Lieferant", form.Vorschlagstext);
+
+        // Eigene Eingaben bleiben, auch wenn sie erst während des Lesens kommen.
+        var gelesen = new TaskCompletionSource<string>();
+        d = d with { Texte = new Texte(() => gelesen.Task) };
+        form = d.Neu(Buchungsart.Ausgabe);
+        await form.BelegAusDateiCommand.ExecuteAsync(null);
+        Assert.Contains("wird gelesen", form.Vorschlagstext);
+        (form.Positionen[0].Betrag, form.Datum) = ("50,00", new(2025, 12, 20));
+        gelesen.SetResult(text);
+        await form.Vorschlag;
+        Assert.Equal(("50,00", new DateTime(2025, 12, 20), new DateTime(2025, 12, 4)), (form.Positionen[0].Betrag, form.Datum, form.Belegdatum));
+        Assert.Contains("übernommen: Datum, Lieferant.", form.Vorschlagstext);
+
+        // Auf einem Beleg zu einer Einnahme steht oben das eigene Unternehmen, nicht der Kunde.
+        form = d.Neu(Buchungsart.Einnahme);
+        await form.BelegAusDateiCommand.ExecuteAsync(null);
+        await form.Vorschlag;
+        Assert.Equal(("119,00", ""), (form.Positionen[0].Betrag, form.Kontakt));
+
+        // Gestörtes Lesen hält niemanden auf.
+        d = d with { Texte = new Texte(() => throw new InvalidOperationException()) };
+        form = d.Neu(Buchungsart.Ausgabe);
+        await form.BelegAusDateiCommand.ExecuteAsync(null);
+        await form.Vorschlag;
+        Assert.Equal(("", ""), (form.Positionen[0].Betrag, form.Vorschlagstext));
+    }
+
     [AvaloniaFact]
     public async Task BelegZurueckFuehrtZurBuchungMitAllenEingaben()
     {
