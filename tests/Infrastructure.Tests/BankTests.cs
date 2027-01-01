@@ -64,6 +64,21 @@ public class BankTests
         Assert.Equal("Text", import.Offene().Single().Umsatz.Zweck);
     }
 
+    /// <summary>Gebühren stehen hier neben dem Betrag. Übersieht der Import sie, stimmt der Kontostand nicht.</summary>
+    [Theory]
+    [InlineData("Type,Product,Started Date,Completed Date,Description,Amount,Fee,Currency,State,Balance\nTOPUP,Pro,2026-03-14 10:00:00,2026-03-15 09:00:00,Payment from Erika,100.00,1.50,EUR,COMPLETED,98.50\nCARD_PAYMENT,Pro,2026-03-15 10:00:00,2026-03-16 09:00:00,Hosting,-10.00,0.00,EUR,COMPLETED,88.50\nCARD_PAYMENT,Pro,2026-03-16 10:00:00,,Offen,-5.00,0.00,EUR,PENDING,\nCARD_PAYMENT,Pro,2026-03-16 10:00:00,2026-03-16 11:00:00,Zurück,-7.00,0.00,EUR,REVERTED,\nEXCHANGE,Pro,2026-03-16 10:00:00,2026-03-16 11:00:00,Dollar,20.00,0.00,USD,COMPLETED,20.00\n", 3)]
+    [InlineData("\"Datum\",\"Uhrzeit\",\"Name\",\"Typ\",\"Status\",\"Währung\",\"Brutto\",\"Gebühr\",\"Netto\",\"Betreff\"\n\"15.03.2026\",\"10:00\",\"Payment from Erika\",\"Zahlung\",\"Abgeschlossen\",\"EUR\",\"100,00\",\"-1,50\",\"98,50\",\"Spiel\"\n\"16.03.2026\",\"10:00\",\"Hosting\",\"Zahlung\",\"Abgeschlossen\",\"EUR\",\"-10,00\",\"0,00\",\"-10,00\",\"Server\"\n\"16.03.2026\",\"10:00\",\"Max\",\"Zahlung\",\"Ausstehend\",\"EUR\",\"5,00\",\"0,00\",\"5,00\",\"Spiel\"\n", 1)]
+    public void GebuehrenVonZahlungsdienstenWerdenEigeneUmsaetze(string datei, int uebersprungen)
+    {
+        using var t = new Testbuch();
+        var import = Import(t, out _);
+        var tabelle = import.Lesen(Utf8(datei));
+        var zuordnung = import.Zuordnung(tabelle);
+        var umsaetze = import.Umwandeln(tabelle, zuordnung);
+        Assert.Equal([(new DateOnly(2026, 3, 15), 10000L, "Payment from Erika"), (new DateOnly(2026, 3, 15), -150L, "Gebühr"), (new DateOnly(2026, 3, 16), -1000L, "Hosting")], umsaetze.Select(u => (u.Tag, u.Betrag.Cent, u.Partner)));
+        Assert.Equal(uebersprungen, import.Uebersprungen(tabelle, zuordnung));
+    }
+
     private static string Ntry(string betrag, string richtung, string details, string mehr = "") =>
         $"<Ntry><Amt Ccy=\"EUR\">{betrag}</Amt><CdtDbtInd>{richtung}</CdtDbtInd>{(mehr.Contains("<Sts>") ? "" : "<Sts><Cd>BOOK</Cd></Sts>")}{mehr}<BookgDt><Dt>2026-03-15</Dt></BookgDt>{details}<AddtlNtryInf>SEPA</AddtlNtryInf></Ntry>";
 

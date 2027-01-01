@@ -156,6 +156,8 @@ public sealed partial class CsvEinlesen : Unterseite
     [ObservableProperty] private Auswahl<int?> _partner;
     [ObservableProperty] private Auswahl<int?> _iban;
     [ObservableProperty] private Auswahl<int?> _zweck;
+    [ObservableProperty] private Auswahl<int?> _gebuehr;
+    private readonly Spaltenzuordnung _geraten;
     [ObservableProperty] private IReadOnlyList<Umsatzzeile> _beispiele = [];
     [ObservableProperty] private string _zusammenfassung = "";
     [ObservableProperty] private bool _lesbar;
@@ -167,8 +169,8 @@ public sealed partial class CsvEinlesen : Unterseite
         _konto = Konten[0];
         Spalten = [new(null, "Nicht vorhanden"), .. tabelle.Spalten.Select((s, i) => new Auswahl<int?>(i, s.Length > 0 ? s : $"Spalte {i + 1}"))];
         Auswahl<int?> spalte(int? nr) => Spalten.FirstOrDefault(s => s.Wert == nr) ?? Spalten[0];
-        var z = bank.Zuordnung(tabelle);
-        (_tag, _betrag, _kennzeichen, _ausgang, _eingang, _partner, _iban, _zweck) = (spalte(z.Tag), spalte(z.Betrag), spalte(z.Kennzeichen), spalte(z.Ausgang), spalte(z.Eingang), spalte(z.Partner), spalte(z.Iban), spalte(z.Zweck));
+        var z = _geraten = bank.Zuordnung(tabelle);
+        (_tag, _betrag, _kennzeichen, _ausgang, _eingang, _partner, _iban, _zweck, _gebuehr) = (spalte(z.Tag), spalte(z.Betrag), spalte(z.Kennzeichen), spalte(z.Ausgang), spalte(z.Eingang), spalte(z.Partner), spalte(z.Iban), spalte(z.Zweck), spalte(z.Gebuehr));
         Vorschau();
     }
 
@@ -179,10 +181,10 @@ public sealed partial class CsvEinlesen : Unterseite
     protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs e)
     {
         base.OnPropertyChanged(e);
-        if (e.PropertyName is nameof(Tag) or nameof(Betrag) or nameof(Kennzeichen) or nameof(Ausgang) or nameof(Eingang) or nameof(Partner) or nameof(Iban) or nameof(Zweck)) Vorschau();
+        if (e.PropertyName is nameof(Tag) or nameof(Betrag) or nameof(Kennzeichen) or nameof(Ausgang) or nameof(Eingang) or nameof(Partner) or nameof(Iban) or nameof(Zweck) or nameof(Gebuehr)) Vorschau();
     }
 
-    private Spaltenzuordnung Zuordnung() => new(Tag?.Wert, Betrag?.Wert, Kennzeichen?.Wert, Ausgang?.Wert, Eingang?.Wert, Partner?.Wert, Iban?.Wert, Zweck?.Wert);
+    private Spaltenzuordnung Zuordnung() => new(Tag?.Wert, Betrag?.Wert, Kennzeichen?.Wert, Ausgang?.Wert, Eingang?.Wert, Partner?.Wert, Iban?.Wert, Zweck?.Wert, Gebuehr?.Wert, _geraten.Waehrung, _geraten.Status);
 
     private void Vorschau()
     {
@@ -193,6 +195,7 @@ public sealed partial class CsvEinlesen : Unterseite
             Beispiele = [.. alle.Take(3).Select(u => new Umsatzzeile(new(0, 0, u, null), ""))];
             Zusammenfassung = alle.Count == 0 ? "Mit dieser Zuordnung sind keine Umsätze zu erkennen." :
                 $"{alle.Count} Umsätze vom {Anzeige.Datum(alle.Min(u => u.Tag))} bis {Anzeige.Datum(alle.Max(u => u.Tag))}. Eingänge {Anzeige.Euro(new(alle.Where(u => u.Betrag.Cent > 0).Sum(u => u.Betrag.Cent)))}, Ausgänge {Anzeige.Euro(new(alle.Where(u => u.Betrag.Cent < 0).Sum(u => u.Betrag.Cent)))}.";
+            if (_bank.Uebersprungen(_tabelle, Zuordnung()) is > 0 and var n) Zusammenfassung += $" {n} {(n == 1 ? "Zeile zählt" : "Zeilen zählen")} nicht, weil sie in fremder Währung oder nicht ausgeführt {(n == 1 ? "ist" : "sind")}.";
         }
         catch (FachlicherFehler e) { (Lesbar, Beispiele, Zusammenfassung) = (false, [], e.Message); }
     }

@@ -41,17 +41,23 @@ internal static class Kontoauszug
             foreach (var w in woerter) if (namen.FindIndex(n => n.StartsWith(w, StringComparison.Ordinal)) is >= 0 and var i) return i;
             return null;
         }
+        int? genau(params string[] woerter) => woerter.Select(w => namen.IndexOf(w)).Where(i => i >= 0).Select(i => (int?)i).FirstOrDefault();
+        var gebuehr = genau("gebühr", "gebühren", "gebuehr", "entgelt", "fee", "fees");
         var ausgang = finde("soll", "belastung", "ausgang", "lastschrift");
         var eingang = finde("haben", "gutschrift", "eingang");
-        var betrag = finde("betrag", "umsatz", "netto", "amount");
+        // Steht die Gebühr daneben, zählt der volle Betrag. „Netto“ hätte sie schon abgezogen.
+        var betrag = (gebuehr is null ? null : genau("brutto", "gross")) ?? finde("betrag", "umsatz", "netto", "amount");
         var kennzeichen = finde("soll/haben", "s/h", "+/-");
         if (kennzeichen is not null && ausgang == kennzeichen) ausgang = null;
         if (betrag is not null) (ausgang, eingang) = (null, null);
         if (eingang == ausgang) eingang = null;
-        return new(finde("buchungstag", "buchungsdatum", "buchung", "datum", "valuta", "wertstellung", "date"), betrag, betrag is null ? null : kennzeichen, ausgang, eingang,
-            finde("name zahlungsbeteiligter", "beguenstigter/zahlungspflichtiger", "begünstigter/zahlungspflichtiger", "auftraggeber/empfänger", "auftraggeber / begünstigter", "zahlungsempfänger*in", "zahlungsempfänger", "empfänger", "auftraggeber", "begünstigter", "beguenstigter", "gegenpartei", "partner name", "name", "payee"),
+        // Revolut nennt den Zahlungspartner nur in der Beschreibung.
+        var abschluss = genau("completed date", "datum des abschlusses", "abschlussdatum");
+        return new(abschluss ?? finde("buchungstag", "buchungsdatum", "buchung", "datum", "valuta", "wertstellung", "date"), betrag, betrag is null ? null : kennzeichen, ausgang, eingang,
+            finde("name zahlungsbeteiligter", "beguenstigter/zahlungspflichtiger", "begünstigter/zahlungspflichtiger", "auftraggeber/empfänger", "auftraggeber / begünstigter", "zahlungsempfänger*in", "zahlungsempfänger", "empfänger", "auftraggeber", "begünstigter", "beguenstigter", "gegenpartei", "partner name", "name", "payee") ?? (abschluss is null ? null : genau("description", "beschreibung")),
             finde("iban zahlungsbeteiligter", "kontonummer/iban", "gegenkonto iban", "partner iban", "iban", "kontonummer"),
-            finde("verwendungszweck", "zweck", "buchungstext", "beschreibung", "betreff", "payment reference", "reference"));
+            finde("verwendungszweck", "zweck", "buchungstext", "beschreibung", "betreff", "payment reference", "reference", "description"),
+            gebuehr, genau("währung", "waehrung", "currency"), genau("status", "state"));
     }
 
     public static IReadOnlyList<Kontoumsatz> Umwandeln(CsvTabelle t, Spaltenzuordnung z)
@@ -60,10 +66,13 @@ internal static class Kontoauszug
         var tage = t.Zeilen.Select(r => Feld(r, z.Tag)).ToList();
         var umsaetze = new List<Kontoumsatz>();
         // Punkt oder Komma als Dezimalzeichen gilt für die ganze Datei, sonst wäre „1.234“ zweideutig.
-        var punkt = Dezimalpunkt(t.Zeilen.SelectMany(r => new[] { Feld(r, z.Betrag), Feld(r, z.Ausgang), Feld(r, z.Eingang) }));
+        var punkt = Dezimalpunkt(t.Zeilen.SelectMany(r => new[] { Feld(r, z.Betrag), Feld(r, z.Ausgang), Feld(r, z.Eingang), Feld(r, z.Gebuehr) }));
+        // PayPal schreibt Gebühren mit Minus und Erstattungen mit Plus, Revolut Gebühren ohne Vorzeichen.
+        var gebuehrMitVorzeichen = t.Zeilen.Any(r => Zahl(Feld(r, z.Gebuehr)).Contains('-'));
         for (var nr = 0; nr < t.Zeilen.Count; nr++)
         {
             var r = t.Zeilen[nr];
+            if (!Zaehlt(r, z)) continue;
             var betraege = new[] { Feld(r, z.Betrag), Feld(r, z.Ausgang), Feld(r, z.Eingang) };
             if (tage[nr].Length == 0 || betraege.All(b => b.Length == 0)) continue;
             FachlicherFehler fehler(string was) => new($"Zeile {nr + 1}: {was} ist nicht lesbar. Bitte prüfe die Zuordnung der Spalten.");
@@ -72,10 +81,20 @@ internal static class Kontoauszug
             var betrag = lesen(betraege[0]);
             if (z.Kennzeichen is not null) betrag = Feld(r, z.Kennzeichen).ToUpperInvariant() is "S" or "SOLL" or "-" ? -Math.Abs(betrag) : Math.Abs(betrag);
             betrag += Math.Abs(lesen(betraege[2])) - Math.Abs(lesen(betraege[1]));
-            if (betrag != 0) umsaetze.Add(new(tag, Geldbetrag.AusEuro(betrag), Feld(r, z.Partner), Domain.Stammdaten.Pruefziffern.OhneLeerzeichen(Feld(r, z.Iban)), Feld(r, z.Zweck)));
+            var (partner, zweck) = (Feld(r, z.Partner), Feld(r, z.Zweck));
+            if (betrag != 0) umsaetze.Add(new(tag, Geldbetrag.AusEuro(betrag), partner, Domain.Stammdaten.Pruefziffern.OhneLeerzeichen(Feld(r, z.Iban)), zweck));
+            var gebuehr = lesen(Feld(r, z.Gebuehr));
+            // Immer derselbe Partner, damit die App die Kategorie vom letzten Mal vorschlagen kann.
+            if (gebuehr != 0) umsaetze.Add(new(tag, Geldbetrag.AusEuro(gebuehrMitVorzeichen ? gebuehr : -gebuehr), "Gebühr", "", partner.Length > 0 ? partner : zweck));
         }
         return umsaetze;
     }
+
+    private static readonly string[] NichtAusgefuehrt = ["pending", "reverted", "declined", "failed", "canceled", "cancelled", "denied", "ausstehend", "rückgängig gemacht", "abgelehnt", "fehlgeschlagen", "storniert", "abgebrochen", "nicht abgeschlossen"];
+
+    /// <summary>False bei fremder Währung und bei Zahlungen, die nicht oder noch nicht ausgeführt sind.</summary>
+    public static bool Zaehlt(IReadOnlyList<string> zeile, Spaltenzuordnung z) =>
+        Feld(zeile, z.Waehrung).ToUpperInvariant() is "" or "EUR" or "EURO" or "€" && !NichtAusgefuehrt.Contains(Feld(zeile, z.Status).ToLowerInvariant());
 
     private static string Feld(IReadOnlyList<string> zeile, int? spalte) => spalte is { } i && i < zeile.Count ? string.Join(' ', zeile[i].Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)) : "";
 

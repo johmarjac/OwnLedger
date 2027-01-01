@@ -7,7 +7,9 @@ namespace OwnLedger.Application.Bank;
 public sealed record CsvTabelle(IReadOnlyList<string> Spalten, IReadOnlyList<IReadOnlyList<string>> Zeilen);
 
 /// <summary>Welche Spalte was enthält. Entweder ein Betrag mit Vorzeichen, ein Betrag mit Soll/Haben-Kennzeichen oder getrennte Spalten für Aus- und Eingang.</summary>
-public sealed record Spaltenzuordnung(int? Tag = null, int? Betrag = null, int? Kennzeichen = null, int? Ausgang = null, int? Eingang = null, int? Partner = null, int? Iban = null, int? Zweck = null)
+/// <param name="Gebuehr">Zahlungsdienste nennen ihre Gebühr oft getrennt vom Betrag. Sie wird ein eigener Umsatz.</param>
+public sealed record Spaltenzuordnung(int? Tag = null, int? Betrag = null, int? Kennzeichen = null, int? Ausgang = null, int? Eingang = null, int? Partner = null, int? Iban = null, int? Zweck = null,
+    int? Gebuehr = null, int? Waehrung = null, int? Status = null)
 {
     public bool Vollstaendig => Tag is not null && (Betrag is not null || Ausgang is not null || Eingang is not null);
 }
@@ -35,6 +37,9 @@ public interface IBankimport
 
     /// <summary>Wandelt um. Zeilen ohne Datum und Betrag, etwa Summen, fallen weg. Unlesbares wirft einen fachlichen Fehler mit Zeilenangabe.</summary>
     IReadOnlyList<Kontoumsatz> Umwandeln(CsvTabelle tabelle, Spaltenzuordnung zuordnung);
+
+    /// <summary>Anzahl der Zeilen, die nicht zählen: fremde Währung, noch nicht ausgeführt oder abgebrochen.</summary>
+    int Uebersprungen(CsvTabelle tabelle, Spaltenzuordnung zuordnung);
 
     /// <summary>Legt neue Umsätze ab. Schon eingelesene werden erkannt, auch wenn sich die Zeiträume zweier Dateien überschneiden.</summary>
     Einleseergebnis Einlesen(long geldkontoId, CsvTabelle tabelle, Spaltenzuordnung zuordnung);

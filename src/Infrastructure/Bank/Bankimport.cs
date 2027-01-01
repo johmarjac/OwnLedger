@@ -24,6 +24,8 @@ public sealed class Bankimport(Datenbank datenbank, IBuchungen buchungen, IRechn
 
     public IReadOnlyList<Kontoumsatz> Umwandeln(CsvTabelle t, Spaltenzuordnung z) => Kontoauszug.Umwandeln(t, z);
 
+    public int Uebersprungen(CsvTabelle t, Spaltenzuordnung z) => t.Zeilen.Count(r => !Kontoauszug.Zaehlt(r, z));
+
     public Einleseergebnis Einlesen(long konto, CsvTabelle t, Spaltenzuordnung z)
     {
         var umsaetze = Kontoauszug.Umwandeln(t, z);
