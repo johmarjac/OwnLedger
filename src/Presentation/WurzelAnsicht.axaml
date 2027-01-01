@@ -8,11 +8,9 @@
       <Border Classes="karte" MaxWidth="460" Margin="20" VerticalAlignment="Center">
         <StackPanel Spacing="16">
           <TextBlock Classes="titel" Text="Synchronisieren" />
-          <ProgressBar IsIndeterminate="True" IsVisible="{Binding !Synchronisierung.FensterFertig}" />
-          <PathIcon Width="44" Height="44" Foreground="{DynamicResource Akzent}" IsVisible="{Binding Synchronisierung.FensterFertig}"
-                    Data="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z M10.6 16.6 6.2 12.2 7.6 10.8 10.6 13.8 16.6 7.8 18 9.2z" />
+          <ProgressBar IsIndeterminate="True" />
           <TextBlock Text="{Binding Synchronisierung.FensterText}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-          <Button Classes="leise breit" Content="{Binding Synchronisierung.FensterKnopf}" Command="{Binding Synchronisierung.FensterSchliessenCommand}" />
+          <Button Classes="leise breit" Content="Im Hintergrund fortsetzen" Command="{Binding Synchronisierung.FensterSchliessenCommand}" IsVisible="{Binding Synchronisierung.FensterAbbrechbar}" />
         </StackPanel>
       </Border>
     </Border>

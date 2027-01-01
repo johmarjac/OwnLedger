@@ -357,19 +357,25 @@ public partial class OberflaecheTests
         Assert.Equal("Erfolgreich synchronisiert: deine Änderungen sind in deinem Ordner.", wurzel.Dialog.Meldung);
         Bild(fenster, "sync-gesperrt");
 
-        // Nach dem Entsperren ein Fenster, das erst den Verlauf und dann das Ergebnis zeigt.
-        List<string> verlauf = [];
-        sync.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(sync.FensterText)) verlauf.Add(sync.FensterText); };
+        // Nach dem Entsperren ein Fenster, das mit dem Synchronisieren verschwindet. Das Ergebnis steht dann als Meldung da.
+        List<bool> fensterOffen = [];
+        sync.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(sync.FensterOffen)) fensterOffen.Add(sync.FensterOffen); };
         sperre.Passwort = Passwort;
         await sperre.EntsperrenCommand.ExecuteAsync(null);
-        await Warten(() => sync.FensterFertig);
-        Assert.Equal(["Synchronisiere mit deinem Ordner …", "Erfolgreich mit deinem Ordner synchronisiert, alles ist aktuell."], verlauf);
-        Assert.Null(wurzel.Dialog.Meldung);
-        Bild(fenster, "sync-fertig");
-        (sync.FensterText, sync.FensterFertig, sync.FensterOffen) = (verlauf[0], false, true);
+        await Warten(() => fensterOffen.Count == 2);
+        Assert.Equal([true, false], fensterOffen);
+        Assert.Equal("Synchronisiere mit deinem Ordner …", sync.FensterText);
+        Assert.Equal("Erfolgreich mit deinem Ordner synchronisiert, alles ist aktuell.", wurzel.Dialog.Meldung);
+
+        // Solange es läuft, geht nichts anderes, auch nicht mit der Zurück-Taste. Erst wenn es hängt, gibt es einen Ausweg.
+        wurzel.Dialog.Meldung = null;
+        sync.FensterOffen = true;
         Bild(fenster, "sync-laeuft");
-        Assert.Equal("Im Hintergrund fortsetzen", sync.FensterKnopf);
         Assert.True(wurzel.KannZurueck);
+        Assert.True(await wurzel.Zurueck());
+        Assert.True(sync.FensterOffen);
+        sync.FensterAbbrechbar = true;
+        Bild(fenster, "sync-haengt");
         Assert.True(await wurzel.Zurueck());
         Assert.False(sync.FensterOffen);
 

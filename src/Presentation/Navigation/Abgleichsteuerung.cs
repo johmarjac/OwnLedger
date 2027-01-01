@@ -14,6 +14,7 @@ namespace OwnLedger.Presentation.Navigation;
 public sealed partial class Abgleichsteuerung : ObservableObject
 {
     private static readonly TimeSpan Wartezeit = TimeSpan.FromSeconds(20);
+    private static readonly TimeSpan Geduld = TimeSpan.FromSeconds(15);
 
     private readonly ITresordienst _tresor;
     private readonly IDialoge _dialoge;
@@ -29,11 +30,11 @@ public sealed partial class Abgleichsteuerung : ObservableObject
     [ObservableProperty] private bool _brauchtAufmerksamkeit;
     [ObservableProperty] private bool _sichtbar;
 
-    /// <summary>Das Fenster nach dem Entsperren.</summary>
+    /// <summary>Das Fenster nach dem Entsperren. Es sperrt die Bedienung, solange synchronisiert wird, und keinen Moment länger.</summary>
     [ObservableProperty] private bool _fensterOffen;
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(FensterKnopf))] private bool _fensterFertig;
     [ObservableProperty] private string _fensterText = "";
-    public string FensterKnopf => FensterFertig ? "Weiter" : "Im Hintergrund fortsetzen";
+    /// <summary>Hängt die Verbindung, darf der Benutzer nicht minutenlang festsitzen.</summary>
+    [ObservableProperty] private bool _fensterAbbrechbar;
 
     /// <summary>Gemerkt, weil der Tresor schon wieder zu sein kann, wenn das Ergebnis kommt.</summary>
     private bool MitOneDrive => _mitOneDrive = _tresor.Aktueller?.NutztOneDrive ?? _mitOneDrive;
@@ -62,7 +63,8 @@ public sealed partial class Abgleichsteuerung : ObservableObject
         {
             _fensternummer++;
             _dialoge.Nebenbei(null);
-            (FensterText, FensterFertig, FensterOffen) = (Laufend, false, true);
+            (FensterText, FensterAbbrechbar, FensterOffen) = (Laufend, false, true);
+            NachGeduldAbbrechbar(_fensternummer);
         }
         try
         {
@@ -70,7 +72,7 @@ public sealed partial class Abgleichsteuerung : ObservableObject
         }
         finally
         {
-            if (!FensterFertig) FensterOffen = false;
+            FensterOffen = false;
         }
     }
 
@@ -90,9 +92,9 @@ public sealed partial class Abgleichsteuerung : ObservableObject
     [RelayCommand]
     public void FensterSchliessen()
     {
-        if (!FensterOffen) return;
+        if (!FensterOffen || !FensterAbbrechbar) return;
         FensterOffen = false;
-        if (!FensterFertig) _dialoge.Nebenbei(Laufend, laeuft: true);
+        _dialoge.Nebenbei(Laufend, laeuft: true);
     }
 
     /// <summary>Vor dem Sperren: ein letzter Versuch, ohne Rückfragen. Die Meldungen stehen schon auf der Sperrseite.</summary>
@@ -228,19 +230,13 @@ public sealed partial class Abgleichsteuerung : ObservableObject
     {
         _nichtErreichbarGemeldet = false;
         Anzeigen($"Synchronisiert um {_uhr.GetLocalNow():HH:mm}");
-        if (!FensterOffen) _dialoge.Nebenbei(Erfolg(ergebnis));
-        else
-        {
-            (FensterText, FensterFertig) = (Erfolg(ergebnis), true);
-            FensterBaldSchliessen();
-        }
+        Melden(Erfolg(ergebnis));
     }
 
-    private async void FensterBaldSchliessen()
+    private async void NachGeduldAbbrechbar(int nummer)
     {
-        var nummer = _fensternummer;
-        await Task.Delay(2000);
-        if (nummer == _fensternummer) FensterOffen = false;
+        await Task.Delay(Geduld);
+        if (nummer == _fensternummer) FensterAbbrechbar = true;
     }
 
     private void Melden(string text)
