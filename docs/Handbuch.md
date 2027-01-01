@@ -45,6 +45,8 @@ Was mehr als 800 € netto kostet und länger als ein Jahr genutzt wird, buchst 
 
 In den Einstellungen einen Ordner wählen, den Syncthing, eine Cloud oder ein Netzlaufwerk überträgt. Auf dem zweiten Gerät denselben Ordner öffnen. Immer nur auf einem Gerät gleichzeitig arbeiten. Gibt es trotzdem zwei Stände, bleiben beide erhalten und die App fragt nach.
 
+**OneDrive und Android:** Unter Windows wählst du einfach einen Ordner in deinem OneDrive-Ordner. Auf Android taucht OneDrive in der Ordnerauswahl nicht auf, weil die OneDrive-App anderen Apps keine ganzen Ordner freigibt. Lege dort einen Ordner auf dem Gerät an, etwa `Dokumente/OwnLedger`, lass ihn von einer Abgleich-App in beide Richtungen mit OneDrive abgleichen und wähle diesen Ordner in OwnLedger. Ohne Cloud geht es mit Syncthing. Warte vor dem Gerätewechsel, bis die Abgleich-App fertig ist.
+
 ## Sicherung
 
 Die App legt täglich eine Sicherung auf dem Gerät an. Gegen Verlust des Geräts hilft nur „Als Datei exportieren“ an einen anderen Ort. Der Vollexport ist für andere Programme gedacht und **nicht verschlüsselt**.
