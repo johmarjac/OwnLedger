@@ -5,6 +5,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
 using Microsoft.Extensions.DependencyInjection;
 using OwnLedger.Application.Auswertungen;
+using OwnLedger.Application.Bank;
 using OwnLedger.Application.Buchen;
 using OwnLedger.Application.Rechnungen;
 using OwnLedger.Application.Stammdaten;
@@ -52,16 +53,28 @@ public partial class OberflaecheTests
         await wurzel.Sperren();
         await wurzel.DateiEmpfangen(datei);
         Assert.Same(sperre, wurzel.Inhalt);
-        Assert.Contains("entsperrt", dienste.GetRequiredService<Dialogmodell>().Meldung);
+        Assert.Contains("entsperrt", sperre.Hinweis);
         sperre.Passwort = Passwort;
         await sperre.EntsperrenCommand.ExecuteAsync(null);
         Assert.IsType<CsvEinlesen>(haupt.Inhalt);
+        Assert.Null(sperre.Hinweis);
 
         // Beim nächsten Entsperren kommt sie nicht noch einmal.
         await wurzel.Sperren();
         sperre.Passwort = Passwort;
         await sperre.EntsperrenCommand.ExecuteAsync(null);
         Assert.IsNotType<CsvEinlesen>(haupt.Inhalt);
+    }
+
+    [Theory]
+    [InlineData("Hosting", "Hosting", "Hosting", "")]
+    [InlineData("Gebühr", "Hosting", "Gebühr", "Hosting")]
+    [InlineData("", "Server", "Server", "")]
+    [InlineData("", "", "Ohne Angabe", "")]
+    public void UmsatzzeileNenntNichtsDoppelt(string partner, string zweck, string oben, string darunter)
+    {
+        var zeile = new Umsatzzeile(new Bankumsatz(1, 1, new(new(2026, 12, 15), new(-1010), partner, "", zweck), null), "Bank");
+        Assert.Equal((oben, darunter), (zeile.Partner, zeile.Zweck));
     }
 
     [AvaloniaFact]

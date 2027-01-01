@@ -14,6 +14,9 @@ public sealed record Belegzeile(Beleg Beleg)
     public string Name => Beleg.Name;
     public string Zusatz => (Beleg.Datum is { } d ? Anzeige.Datum(d) : "Aufgenommen " + Anzeige.Datum(DateOnly.FromDateTime(Beleg.Hinzugefuegt.LocalDateTime))) + (Beleg.Notiz.Length > 0 ? ", " + Beleg.Notiz : "");
     public bool OhneBuchung => Beleg.Buchungen.Count == 0 && !Beleg.IstRechnung;
+
+    /// <summary>Diesen Text liest die Vorlesefunktion des Geräts.</summary>
+    public override string ToString() => Anzeige.Vorlesen(Name, Zusatz, OhneBuchung ? "ohne Buchung" : "");
 }
 
 public sealed partial class BelegeSeite(Buchungsdienste dienste) : Seite(dienste.Dialoge)

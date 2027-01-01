@@ -11,7 +11,11 @@ public sealed record Unternehmen(
 public sealed record Kontakt(
     long Id, string Name, bool IstKunde, bool IstLieferant,
     string Zusatz = "", string Strasse = "", string Plz = "", string Ort = "", string Land = "DE",
-    string UstId = "", string Email = "", string Telefon = "", string Kaeuferreferenz = "", string Notiz = "", bool Aktiv = true);
+    string UstId = "", string Email = "", string Telefon = "", string Kaeuferreferenz = "", string Notiz = "", bool Aktiv = true)
+{
+    /// <summary>Diesen Text liest die Vorlesefunktion des Geräts.</summary>
+    public override string ToString() => Name;
+}
 
 public enum Buchungsrichtung { Einnahme, Ausgabe }
 
@@ -19,7 +23,11 @@ public enum Buchungsrichtung { Einnahme, Ausgabe }
 /// <param name="Vorsteuer">Ob gezahlte Umsatzsteuer grundsätzlich als Vorsteuer abziehbar ist.</param>
 public sealed record Kategorie(
     long Id, string Name, Buchungsrichtung Richtung, EurPosten Posten, Steuerfall Steuerfall = Steuerfall.Steuerpflichtig,
-    decimal Satz = 19, int AbzugProzent = 100, bool Vorsteuer = true, bool Aktiv = true);
+    decimal Satz = 19, int AbzugProzent = 100, bool Vorsteuer = true, bool Aktiv = true)
+{
+    /// <summary>Diesen Text liest die Vorlesefunktion des Geräts.</summary>
+    public override string ToString() => Name;
+}
 
 public sealed record Geschaeftsbereich(long Id, string Name, bool Aktiv = true);
 

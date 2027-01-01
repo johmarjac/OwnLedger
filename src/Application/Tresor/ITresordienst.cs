@@ -1,7 +1,11 @@
 namespace OwnLedger.Application.Tresor;
 
 /// <summary>Ein Tresor, der auf diesem Gerät liegt.</summary>
-public sealed record Tresoreintrag(Guid Id, string Name, bool HatSpeicherort, DateTimeOffset? LetzterAbgleich, bool NutztOneDrive = false);
+public sealed record Tresoreintrag(Guid Id, string Name, bool HatSpeicherort, DateTimeOffset? LetzterAbgleich, bool NutztOneDrive = false)
+{
+    /// <summary>Diesen Text liest die Vorlesefunktion des Geräts.</summary>
+    public override string ToString() => Name;
+}
 
 /// <summary>Ein gespeicherter Stand der Buchhaltung.</summary>
 public sealed record Stand(Guid Id, Guid? Vorgaenger, DateTimeOffset Zeit, string Geraet);

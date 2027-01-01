@@ -15,6 +15,9 @@ public abstract partial class Seite(IDialoge dialoge) : Modell(dialoge), ISeite
 
     /// <summary>Lädt die Daten neu, beim Anzeigen und nach Änderungen.</summary>
     public virtual void Laden() { }
+
+    /// <summary>Diesen Text liest die Vorlesefunktion des Geräts.</summary>
+    public override string ToString() => Titel;
 }
 
 public abstract partial class Unterseite(IDialoge dialoge) : Modell(dialoge)

@@ -16,6 +16,9 @@ public sealed record Angebotszeile(Angebotsstand Stand, DateOnly Heute)
     public string Betrag => Anzeige.Euro(A.Brutto);
     public string Status => Stand.Status(Heute).Name();
     public bool Dringend => Stand.Status(Heute) == Angebotsstatus.Abgelaufen;
+
+    /// <summary>Diesen Text liest die Vorlesefunktion des Geräts.</summary>
+    public override string ToString() => Anzeige.Vorlesen(Titel, Zusatz, Betrag, Status);
 }
 
 public sealed partial class Angebotsliste(Rechnungsdienste dienste) : Unterseite(dienste.Buchen.Dialoge)

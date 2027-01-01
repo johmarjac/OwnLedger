@@ -12,6 +12,9 @@ public sealed record Kontaktzeile(Kontakt Kontakt)
 {
     public string Name => Kontakt.Name;
     public string Zusatz => string.Join(", ", new[] { Kontakt.IstKunde ? "Kunde" : "", Kontakt.IstLieferant ? "Lieferant" : "", Kontakt.Ort, Kontakt.Aktiv ? "" : "stillgelegt" }.Where(t => t.Length > 0));
+
+    /// <summary>Diesen Text liest die Vorlesefunktion des Geräts.</summary>
+    public override string ToString() => Anzeige.Vorlesen(Name, Zusatz);
 }
 
 public sealed partial class KontakteSeite(Buchungsdienste dienste) : Seite(dienste.Dialoge)

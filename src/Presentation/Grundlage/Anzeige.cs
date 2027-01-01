@@ -1,5 +1,6 @@
 using System.Globalization;
 using Avalonia.Data.Converters;
+using OwnLedger.Application.Buchen;
 using OwnLedger.Domain;
 using OwnLedger.Domain.Buchen;
 using OwnLedger.Domain.Rechnungen;
@@ -21,6 +22,9 @@ public static class Anzeige
     public static readonly IValueConverter Betrag = new FuncValueConverter<Geldbetrag, string>(Euro);
     public static readonly IValueConverter Tag = new FuncValueConverter<DateOnly?, string>(d => d is { } t ? Datum(t) : "");
 
+    public static readonly IValueConverter Buchung = new FuncValueConverter<Buchungszeile?, string>(b => b is null ? "" : Vorlesen(b.Text, Datum(b.Tag), b.Kategorie, b.Konto, Euro(b.Wirkung),
+        b.Bezahlt ? "" : "offen", b.IstStorno ? "Storno" : "", b.Storniert ? "storniert" : "", b.Belege > 0 ? "mit Beleg" : "", b.Fest ? "festgeschrieben" : ""));
+
     public static string Euro(Geldbetrag b) => b.Euro.ToString("N2", Deutsch).Replace("-", "\u2212") + " €";
     public static string Datum(DateOnly d) => d.ToString("dd.MM.yyyy", Deutsch);
     public static string Eingabe(Geldbetrag b) => b.Euro.ToString("0.00", Deutsch);
@@ -39,6 +43,9 @@ public static class Anzeige
         return decimal.TryParse(t, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint | NumberStyles.AllowThousands, Deutsch, out var wert)
             && Math.Abs(wert) < 1_000_000_000m && decimal.Round(wert, 2) == wert ? Geldbetrag.AusEuro(wert) : null;
     }
+
+    /// <summary>Fasst eine Listenzeile für die Vorlesefunktion zusammen. Leeres fällt weg.</summary>
+    public static string Vorlesen(params string[] teile) => string.Join(", ", teile.Where(t => t.Length > 0));
 
     public static decimal? ZahlLesen(string? text) =>
         decimal.TryParse((text ?? "").Replace("%", "").Trim().Replace('.', ','), NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, Deutsch, out var wert) ? wert : null;

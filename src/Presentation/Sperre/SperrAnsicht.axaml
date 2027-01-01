@@ -10,6 +10,8 @@
         <TextBlock Text="OwnLedger" FontSize="28" FontWeight="Bold" HorizontalAlignment="Center" />
       </StackPanel>
 
+      <TextBlock Classes="hinweis" Text="{Binding Hinweis}" IsVisible="{Binding Hinweis, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" TextAlignment="Center" AutomationProperties.LiveSetting="Polite" />
+
       <StackPanel Spacing="12" IsVisible="{Binding IstWillkommen}">
         <TextBlock Classes="hinweis" TextAlignment="Center" Text="Deine Buchhaltung, verschlüsselt auf deinem Gerät. Ohne Konto und ohne Cloud." />
         <Button Classes="accent breit" Content="Neu anfangen" Command="{Binding AnlegenZeigenCommand}" />

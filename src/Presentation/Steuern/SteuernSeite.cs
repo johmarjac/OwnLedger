@@ -14,7 +14,11 @@ namespace OwnLedger.Presentation.Steuern;
 public enum Steueransicht { Eur, Umsatzsteuer, Zusammenfassend }
 
 /// <param name="Formular">Zeile oder Kennzahl im amtlichen Formular, leer wenn für das Jahr nicht hinterlegt.</param>
-public sealed record Steuerzeile(string Name, string Formular, string Betrag, string Zusatz, Func<Herkunft> Herkunft);
+public sealed record Steuerzeile(string Name, string Formular, string Betrag, string Zusatz, Func<Herkunft> Herkunft)
+{
+    /// <summary>Diesen Text liest die Vorlesefunktion des Geräts.</summary>
+    public override string ToString() => Anzeige.Vorlesen(Name, Formular, Betrag, Zusatz);
+}
 
 public sealed record Steuergruppenliste(string Titel, IReadOnlyList<Steuerzeile> Zeilen);
 
@@ -172,7 +176,11 @@ public sealed partial class SteuernSeite(IAuswertungen auswertungen, IDatev date
     });
 }
 
-public sealed record Herkunftszeile(string Text, string Tag, string Betrag, long? BuchungId, long? RechnungId, long? AnlageId = null);
+public sealed record Herkunftszeile(string Text, string Tag, string Betrag, long? BuchungId, long? RechnungId, long? AnlageId = null)
+{
+    /// <summary>Diesen Text liest die Vorlesefunktion des Geräts.</summary>
+    public override string ToString() => Anzeige.Vorlesen(Text, Tag, Betrag);
+}
 
 /// <summary>Aus welchen Buchungen und Rechnungen sich ein Betrag zusammensetzt.</summary>
 public sealed partial class Herkunft(Buchungsdienste buchen, Rechnungsdienste rechnungen, IAnlagen anlagen, string titel, IReadOnlyList<Herkunftszeile> zeilen) : Unterseite(buchen.Dialoge)

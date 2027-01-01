@@ -19,7 +19,7 @@
         <ItemsControl.ItemTemplate><DataTemplate x:DataType="st:Steuergruppenliste">
           <StackPanel Spacing="8"><TextBlock Classes="titel" Text="{Binding Titel}" Margin="4,0" />
           <Border Classes="karte"><ItemsControl ItemsSource="{Binding Zeilen}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="st:Steuerzeile">
-            <Button Classes="leise eintrag" HorizontalContentAlignment="Stretch" Command="{Binding $parent[st:SteuernAnsicht].((st:SteuernSeite)DataContext).OeffnenCommand}" CommandParameter="{Binding}">
+            <Button Classes="leise eintrag" HorizontalContentAlignment="Stretch" Command="{Binding $parent[st:SteuernAnsicht].((st:SteuernSeite)DataContext).OeffnenCommand}" CommandParameter="{Binding}" AutomationProperties.Name="{Binding}">
               <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                 <StackPanel Spacing="2"><TextBlock Text="{Binding Name}" TextWrapping="Wrap" FontWeight="Normal" /><TextBlock Classes="hinweis klein" Text="{Binding Formular}" FontWeight="Normal" IsVisible="{Binding Formular, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" /></StackPanel>
                 <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center"><TextBlock Text="{Binding Betrag}" HorizontalAlignment="Right" FontWeight="SemiBold" /><TextBlock Classes="hinweis klein" Text="{Binding Zusatz}" FontWeight="Normal" HorizontalAlignment="Right" IsVisible="{Binding Zusatz, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" /></StackPanel>

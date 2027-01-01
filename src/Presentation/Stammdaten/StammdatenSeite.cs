@@ -15,6 +15,9 @@ namespace OwnLedger.Presentation.Stammdaten;
 public sealed record Eintrag(string Name, string Zusatz, Func<Unterseite> Oeffnen, bool Aktiv = true)
 {
     public double Deckkraft => Aktiv ? 1 : 0.55;
+
+    /// <summary>Diesen Text liest die Vorlesefunktion des Geräts.</summary>
+    public override string ToString() => Anzeige.Vorlesen(Name, Zusatz);
 }
 
 public sealed partial class StammdatenSeite(Buchungsdienste dienste, Rechnungsdienste rechnungen) : Seite(dienste.Dialoge)

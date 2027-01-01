@@ -16,7 +16,8 @@ namespace OwnLedger.Presentation.Bank;
 public sealed record Umsatzzeile(Bankumsatz Umsatz, string Konto)
 {
     public string Partner => Umsatz.Umsatz.Partner.Length > 0 ? Umsatz.Umsatz.Partner : Umsatz.Umsatz.Zweck.Length > 0 ? Umsatz.Umsatz.Zweck : "Ohne Angabe";
-    public string Zweck => Umsatz.Umsatz.Partner.Length > 0 ? Umsatz.Umsatz.Zweck : "";
+    /// <summary>Leer, wenn er schon als Partner dasteht. Revolut etwa hat für beides nur eine Spalte.</summary>
+    public string Zweck => Umsatz.Umsatz.Zweck == Partner ? "" : Umsatz.Umsatz.Zweck;
     public string Betrag => Anzeige.Euro(Umsatz.Umsatz.Betrag);
     public string Tag => $"{Anzeige.Datum(Umsatz.Umsatz.Tag)}  {Konto}";
     public bool HatVorschlag => Umsatz.Vorschlag is not null;

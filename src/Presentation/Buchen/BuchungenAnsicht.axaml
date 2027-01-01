@@ -33,6 +33,7 @@
     <Panel>
       <TextBlock Classes="hinweis" Text="Keine Buchungen in dieser Auswahl." IsVisible="{Binding Leer}" HorizontalAlignment="Center" Margin="0,40" />
       <ListBox Classes="liste" ItemsSource="{Binding Zeilen}" IsVisible="{Binding !Leer}" SelectedItem="{Binding Gewaehlt}">
+        <ListBox.Styles><Style Selector="ListBoxItem" x:DataType="a:Buchungszeile"><Setter Property="AutomationProperties.Name" Value="{Binding ., Converter={x:Static g:Anzeige.Buchung}}" /></Style></ListBox.Styles>
         <ListBox.ItemTemplate><DataTemplate x:DataType="a:Buchungszeile">
           <DockPanel>
             <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center" Spacing="2" Margin="12,0,0,0">

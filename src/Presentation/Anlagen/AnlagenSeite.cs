@@ -11,7 +11,11 @@ using OwnLedger.Presentation.Navigation;
 
 namespace OwnLedger.Presentation.Anlagen;
 
-public sealed record Anlagenanzeige(Anlage Anlage, string Name, string Buchwert, string Zusatz, string Abschreibung);
+public sealed record Anlagenanzeige(Anlage Anlage, string Name, string Buchwert, string Zusatz, string Abschreibung)
+{
+    /// <summary>Diesen Text liest die Vorlesefunktion des Geräts.</summary>
+    public override string ToString() => Anzeige.Vorlesen(Name, Zusatz, Buchwert, Abschreibung);
+}
 
 public sealed record Kaufzeile(Buchung Buchung, string Text, string Betrag, string Tag);
 

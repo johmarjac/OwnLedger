@@ -5,7 +5,7 @@
     <Border Name="Leiste" Classes="leiste">
       <DockPanel>
         <StackPanel Classes="fuss" DockPanel.Dock="Bottom" Spacing="4" Margin="8,8,8,14">
-          <Button Classes="leise nav" IsVisible="{Binding Abgleich.Sichtbar}" Command="{Binding Abgleich.JetztAbgleichenCommand}">
+          <Button Classes="leise nav" IsVisible="{Binding Abgleich.Sichtbar}" Command="{Binding Abgleich.JetztAbgleichenCommand}" AutomationProperties.Name="{Binding Abgleich.Status}">
             <TextBlock Classes="klein" Text="{Binding Abgleich.Status}" TextWrapping="Wrap" Classes.fehler="{Binding Abgleich.BrauchtAufmerksamkeit}" />
           </Button>
           <Button Classes="leise nav" Content="Sperren" Command="{Binding $parent[p:WurzelAnsicht].((p:WurzelModell)DataContext).SperrenCommand}" />

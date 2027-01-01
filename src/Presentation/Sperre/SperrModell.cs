@@ -36,6 +36,9 @@ public sealed partial class SperrModell : Modell
     /// <summary>Fehler zu den Eingaben, direkt beim Formular.</summary>
     [ObservableProperty] private string? _fehler;
 
+    /// <summary>Steht auf der Sperrseite, bis der Tresor offen ist.</summary>
+    [ObservableProperty] private string? _hinweis;
+
     public SperrModell(ITresordienst tresor, IGeraet geraet, IFensterdienst fenster, IGeraeteEinstellungen einstellungen, IOneDrive oneDrive, Fehlerprotokoll protokoll, IDialoge dialoge) : base(dialoge)
     {
         (_tresor, _geraet, _fenster, _einstellungen, _oneDrive, _protokoll) = (tresor, geraet, fenster, einstellungen, oneDrive, protokoll);

@@ -39,6 +39,9 @@ public sealed record Rechnungszeile(Rechnungsstand Stand, DateOnly Heute)
     public string Betrag => Anzeige.Euro(R.Brutto);
     public string Status => R.IstStorno ? "Stornorechnung" : Zustand.Name();
     public bool Dringend => Zustand == Rechnungsstatus.Ueberfaellig;
+
+    /// <summary>Diesen Text liest die Vorlesefunktion des Geräts.</summary>
+    public override string ToString() => Anzeige.Vorlesen(Titel, Zusatz, Betrag, Status);
 }
 
 public sealed partial class RechnungenSeite(Rechnungsdienste dienste) : Seite(dienste.Buchen.Dialoge)
