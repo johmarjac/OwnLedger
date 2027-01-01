@@ -44,7 +44,8 @@ public partial class OberflaecheTests
         private readonly Dictionary<Guid, byte[]> _schluessel = [];
         public bool Abbrechen { get; set; }
         public string Name => "Testgerät";
-        public Task<string?> BiometrieHindernis() => Task.FromResult<string?>(null);
+        public bool Gestoert { get; set; }
+        public Task<string?> BiometrieHindernis() => Gestoert ? throw new UnauthorizedAccessException() : Task.FromResult<string?>(null);
         public bool HatSchluessel(Guid tresor) => _schluessel.ContainsKey(tresor);
         public Task SchluesselHinterlegen(Guid tresor, byte[] schluessel) { _schluessel[tresor] = [.. schluessel]; return Task.CompletedTask; }
         public Task<byte[]?> SchluesselHolen(Guid tresor) => Task.FromResult<byte[]?>(Abbrechen ? null : [.. _schluessel[tresor]]);
@@ -133,6 +134,17 @@ public partial class OberflaecheTests
         Assert.NotNull(sperre.Fehler);
         Assert.Equal("", sperre.Passwort);
         Assert.Same(sperre, wurzel.Inhalt);
+
+        geraet.Gestoert = true;
+        var seite = dienste.GetServices<ISeite>().OfType<EinstellungenSeite>().Single();
+        await wurzel.Starten();
+        seite.Laden();
+        Assert.False(seite.BiometrieMoeglich);
+        Assert.NotNull(seite.BiometrieHinweis);
+        geraet.Gestoert = false;
+        seite.Laden();
+        Assert.True(seite.BiometrieMoeglich);
+        await wurzel.Sperren();
 
         geraet.Abbrechen = true;
         await wurzel.Starten();

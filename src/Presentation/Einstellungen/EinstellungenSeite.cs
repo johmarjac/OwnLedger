@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -72,7 +73,13 @@ public sealed partial class EinstellungenSeite(
         Sicherungen = [.. tresor.Sicherungen().Select(s => new Sicherungszeile(s.Datei, s.Zeit.ToLocalTime().ToString("dd.MM.yyyy HH:mm", CultureInfo.InvariantCulture), Anlasstext(s.Anlass), $"{Math.Max(1, s.Groesse / 1024):N0} KB"))];
         Module = [.. module.Alle.Select(m => new Modulschalter(m, module))];
         OnPropertyChanged(nameof(Biometrie));
-        BiometrieHinweis = await geraet.BiometrieHindernis();
+        // Kein Ausfuehren: Eine Störung hier darf weder die Seite sperren noch die App beenden.
+        try { BiometrieHinweis = await geraet.BiometrieHindernis(); }
+        catch (Exception e)
+        {
+            Trace.TraceError($"{e.GetType().Name} in {nameof(EinstellungenSeite)}\n{e.StackTrace}");
+            BiometrieHinweis = "Biometrie ist gerade nicht verfügbar.";
+        }
         BiometrieMoeglich = BiometrieHinweis is null;
     }
 

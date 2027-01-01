@@ -1,8 +1,10 @@
+using System.Diagnostics;
 using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using OwnLedger.Application;
 using OwnLedger.Presentation.Einstellungen;
@@ -27,6 +29,13 @@ public class App(IServiceProvider dienste) : Avalonia.Application
         Fensterdienst = dienste.GetRequiredService<Fensterdienst>();
         dienste.GetRequiredService<IGeraeteEinstellungen>().Schreiben("geraet.name", dienste.GetRequiredService<IGeraet>().Name);
         dienste.GetRequiredService<Designwahl>().Anwenden();
+        // Letztes Netz: Ein übersehener Fehler in der Oberfläche soll sichtbar sein, aber nicht die Eingaben kosten.
+        Dispatcher.UIThread.UnhandledException += (_, e) =>
+        {
+            Trace.TraceError($"{e.Exception.GetType().Name}\n{e.Exception.StackTrace}");
+            dienste.GetRequiredService<IDialoge>().Melden($"Hier ist ein Fehler aufgetreten ({e.Exception.GetType().Name}). Bitte melde ihn.", fehler: true);
+            e.Handled = true;
+        };
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             var fenster = new Window { Title = "OwnLedger", Width = 1100, Height = 750, MinWidth = 360, MinHeight = 500, Content = NeueAnsicht() };
