@@ -84,6 +84,10 @@ public sealed partial class HauptModell : Modell
         if (bank is not null && await Freimachen(bank)) await bank.Einlesen(datei);
     }
 
+    /// <summary>Fragt nach, falls irgendwo noch etwas ungespeichert ist.</summary>
+    public async Task<bool> EingabenVerwerfen() =>
+        Seiten.OfType<Seite>().All(s => s.Unterseite is not { Ungespeichert: true }) || await Dialoge.Bestaetigen("Eingaben verwerfen?", "Es gibt Änderungen, die noch nicht gespeichert sind. Für das Update schließt sich OwnLedger.", "Verwerfen");
+
     private async Task<bool> Freimachen(Seite seite)
     {
         if (seite.Unterseite is { Ungespeichert: true } && !await Dialoge.Bestaetigen("Eingaben verwerfen?", $"Unter „{seite.Titel}“ sind Änderungen noch nicht gespeichert.", "Verwerfen")) return false;

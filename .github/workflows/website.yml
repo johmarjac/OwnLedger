@@ -1,0 +1,37 @@
+name: Website
+
+# Nach jeder Veröffentlichung stößt werkzeuge/veroeffentlichen.ps1 den Ablauf an, damit die Seite die neueste Version anbietet.
+on:
+  push:
+    branches: [main]
+    paths: [website/**, werkzeuge/website.sh, .github/workflows/website.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: website
+  cancel-in-progress: false
+
+jobs:
+  veroeffentlichen:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.seite.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - run: bash werkzeuge/website.sh _site
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+      - id: seite
+        uses: actions/deploy-pages@v5

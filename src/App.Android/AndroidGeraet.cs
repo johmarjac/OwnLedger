@@ -25,6 +25,17 @@ public sealed class AndroidGeraet(Datenordner ordner) : IGeraet
     public string Name => Build.Model ?? "Android";
     public bool HatKamera => global::Android.App.Application.Context.PackageManager!.HasSystemFeature(global::Android.Content.PM.PackageManager.FeatureCameraAny!);
 
+    public string Updateart => "android.apk";
+
+    public async Task<bool> UpdateErlauben()
+    {
+        var verwaltung = global::Android.App.Application.Context.PackageManager!;
+        if (!verwaltung.CanRequestPackageInstalls()) await Aktivitaet.ErlaubnisFragen();
+        return verwaltung.CanRequestPackageInstalls();
+    }
+
+    public Task UpdateInstallieren(string datei, bool neuStarten) => Installation.Starten(datei);
+
     public async Task<byte[]?> FotoAufnehmen()
     {
         var fotos = Path.Combine(Aktivitaet.CacheDir!.AbsolutePath, "fotos");

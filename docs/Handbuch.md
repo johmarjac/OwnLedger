@@ -56,6 +56,15 @@ Nutze für einen Tresor auf allen Geräten denselben Weg: entweder überall „M
 
 **Andere Clouds auf Android:** Viele Cloud-Apps bieten in der Ordnerauswahl keine Ordner an. Dann hilft ein Ordner auf dem Gerät, den eine Synchronisier-App überträgt. Ohne Cloud geht es mit Syncthing.
 
+## Updates
+
+Einmal am Tag sucht OwnLedger nach einer neuen Version. Abschalten und von Hand suchen kannst du in den Einstellungen unter „Updates“.
+
+- **Windows:** Das Update wird im Hintergrund geladen und eingesetzt, wenn du OwnLedger beendest. Mit „Jetzt installieren“ geht es sofort, das Programm startet dann neu. Der Dateiname bleibt, auch wenn darin noch die alte Version steht. Das Programm muss in einem Ordner liegen, in dem du schreiben darfst.
+- **Android:** OwnLedger fragt vor dem Download. Beim ersten Mal musst du erlauben, dass OwnLedger Apps installieren darf. Während der Installation schließt sich die App, öffne sie danach wieder.
+
+Ältere Versionen als 0.7.0 können das noch nicht, dort installierst du einmal von Hand.
+
 ## Sicherung
 
 Die App legt täglich eine Sicherung auf dem Gerät an. Gegen Verlust des Geräts hilft nur „Als Datei exportieren“ an einen anderen Ort. Der Vollexport ist für andere Programme gedacht und **nicht verschlüsselt**.

@@ -49,7 +49,8 @@ public class MainActivity : AvaloniaMainActivity
     private const string Csv = "text/csv", CsvAlt = "text/comma-separated-values", CsvApp = "application/csv", Xml = "text/xml", XmlApp = "application/xml",
         Excel = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", ExcelAlt = "application/vnd.ms-excel", Pdf = "application/pdf";
 
-    private const int FotoAnfrage = 4711;
+    private const int FotoAnfrage = 4711, ErlaubnisAnfrage = 4712;
+    private static TaskCompletionSource? _erlaubnis;
     private static TaskCompletionSource<Uri>? _rueckkehr;
     private static TaskCompletionSource<bool>? _foto;
 
@@ -130,6 +131,15 @@ public class MainActivity : AvaloniaMainActivity
         ? absicht.GetParcelableExtra(Intent.ExtraStream, Java.Lang.Class.FromType(typeof(global::Android.Net.Uri))) as global::Android.Net.Uri
         : absicht.GetParcelableExtra(Intent.ExtraStream) as global::Android.Net.Uri;
 
+    /// <summary>Öffnet die Systemseite „Unbekannte Apps installieren“ und wartet auf die Rückkehr.</summary>
+    public Task ErlaubnisFragen()
+    {
+        _erlaubnis?.TrySetResult();
+        var erlaubnis = _erlaubnis = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        StartActivityForResult(new Intent(global::Android.Provider.Settings.ActionManageUnknownAppSources, global::Android.Net.Uri.Parse("package:" + PackageName)), ErlaubnisAnfrage);
+        return erlaubnis.Task;
+    }
+
     public Task<bool> KameraStarten(Intent absicht)
     {
         _foto?.TrySetResult(false);
@@ -141,6 +151,7 @@ public class MainActivity : AvaloniaMainActivity
     protected override void OnActivityResult(int requestCode, Result resultCode, Intent? data)
     {
         if (requestCode == FotoAnfrage) _foto?.TrySetResult(resultCode == Result.Ok);
+        else if (requestCode == ErlaubnisAnfrage) _erlaubnis?.TrySetResult();
         else base.OnActivityResult(requestCode, resultCode, data);
     }
 }

@@ -19,6 +19,8 @@ public static class Dienste
         dienste.TryAddSingleton(new OneDriveZugang(OneDriveZugang.Registriert));
         dienste.AddSingleton<OneDriveKonto>();
         dienste.TryAddSingleton<IOneDrive>(d => d.GetRequiredService<OneDriveKonto>());
+        dienste.TryAddSingleton(Updatequelle.GitHub);
+        dienste.TryAddSingleton<IUpdates, Updates>();
         dienste.AddSingleton<ISpeicherortAnbieter, Speicherorte>();
         dienste.AddSingleton<ITresordienst, Tresordienst>();
         return dienste;

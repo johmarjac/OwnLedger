@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>OwnLedger – freie Buchhaltung für Selbstständige</title>
+<meta name="description" content="Kostenlose, quelloffene Buchhaltung für Selbstständige und Kleinunternehmen in Deutschland. Für Windows und Android, verschlüsselt auf deinem Gerät, ohne Konto.">
+<link rel="icon" href="symbol.png">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<header class="band tief kopf">
+  <a class="marke" href="./"><img src="symbol.png" alt="" width="38" height="38">OwnLedger</a>
+  <a href="#funktionen">Funktionen</a><a href="#sicherheit">Sicherheit</a><a href="#download">Download</a><a href="https://github.com/johmarjac/OwnLedger">Quellcode</a>
+</header>
+<main>
+<section class="band tief held">
+  <div class="stapel">
+    <h1>Deine Buchhaltung bleibt bei dir</h1>
+    <p>OwnLedger ist eine freie Buchhaltung für Selbstständige und Kleinunternehmen in Deutschland. Sie läuft auf Windows und Android, verschlüsselt auf deinem Gerät und ohne Konto.</p>
+    <div class="knoepfe">
+      <a class="knopf" href="{{EXE}}">Für Windows laden<small>Version {{VERSION}}, {{EXE_MB}} MB</small></a>
+      <a class="knopf zwei" href="{{APK}}">Für Android laden<small>Version {{VERSION}}, {{APK_MB}} MB</small></a>
+    </div>
+  </div>
+  <div class="buehne">
+    <img class="pc" src="bilder/steuern.png" width="1100" height="750" alt="OwnLedger unter Windows: Einnahmenüberschussrechnung mit Gewinn, Einnahmen und Ausgaben">
+    <img class="handy" src="bilder/rechnung.png" width="390" height="800" alt="OwnLedger auf Android: eine überfällige Rechnung mit Teilzahlung und Mahnung">
+  </div>
+</section>
+<section class="band test" aria-label="Hinweis zur Testversion"><p><strong>Testversion.</strong> Die Steuerlogik hat noch niemand fachkundig geprüft, und eine unabhängige Sicherheitsprüfung fehlt. Nutze OwnLedger zum Ausprobieren und noch nicht als einzige Buchhaltung.</p></section>
+
+<section class="band" id="funktionen">
+  <h2>Vom Beleg bis zur Steuererklärung</h2>
+  <div class="liste">
+    <div><h3>Einnahmen und Ausgaben</h3><p>Mit Belegen, Kategorien, privaten Anteilen und Wiederholungen. Für Kleinunternehmer und Regelbesteuerung.</p></div>
+    <div><h3>Belege auslesen</h3><p>Foto oder PDF anhängen. OwnLedger schlägt Betrag, Datum und Lieferant vor und findet jeden Beleg über seinen Text wieder.</p></div>
+    <div><h3>Rechnungen und E-Rechnung</h3><p>Als PDF mit ZUGFeRD oder als XRechnung. Dazu Angebote, Teilzahlungen, Storno und Mahnungen.</p></div>
+    <div><h3>Kontoauszüge einlesen</h3><p>CAMT.053, CSV, Excel oder PDF. OwnLedger schlägt vor, welcher Umsatz zu welcher Buchung oder Rechnung gehört.</p></div>
+    <div><h3>EÜR und Umsatzsteuer</h3><p>Mit den Zeilen und Kennzahlen der Formulare. Jeder Betrag lässt sich bis zur Buchung verfolgen. Eintragen musst du sie selbst in ELSTER.</p></div>
+    <div><h3>Übergabe ohne Umwege</h3><p>DATEV-Export mit SKR03 und SKR04, Anlagenverzeichnis, Export für die Betriebsprüfung und Vollexport in offenen Formaten.</p></div>
+  </div>
+  <div class="handys">
+    <figure><img loading="lazy" src="bilder/buchungen.png" width="390" height="800" alt="Liste der Buchungen"><figcaption>Buchungen</figcaption></figure>
+    <figure><img loading="lazy" src="bilder/bank.png" width="390" height="800" alt="Kontoumsätze mit Vorschlägen"><figcaption>Kontoumsätze zuordnen</figcaption></figure>
+    <figure><img loading="lazy" src="bilder/euer.png" width="390" height="800" alt="Einnahmenüberschussrechnung"><figcaption>Einnahmenüberschussrechnung</figcaption></figure>
+    <figure><img loading="lazy" src="bilder/anlagen-dunkel.png" width="390" height="800" alt="Anlagenverzeichnis im dunklen Design"><figcaption>Anlagen, hier im dunklen Design</figcaption></figure>
+  </div>
+  <p class="leise" style="margin-top:18px;font-size:15px">Die Bilder zeigen erfundene Beispieldaten.</p>
+</section>
+
+<section class="band flaeche" id="sicherheit">
+  <div class="zwei-spalten">
+    <div class="stapel">
+      <h2>Ohne dein Passwort bleibt alles unlesbar</h2>
+      <p>Datenbank und Belege liegen verschlüsselt auf deinem Gerät. Es gibt keine Telemetrie, keine Werbung und keinen Server, auf dem deine Zahlen landen.</p>
+      <p>Verlierst du Passwort und Wiederherstellungsschlüssel, kann dir niemand helfen. Notiere den Schlüssel deshalb beim Einrichten.</p>
+      <p><a href="https://github.com/johmarjac/OwnLedger/blob/main/SECURITY.md">Wie der Schutz aufgebaut ist und wo er endet</a></p>
+    </div>
+    <ul>
+      <li><strong>Mehrere Geräte:</strong> Synchronisieren geht über deinen eigenen Ordner oder dein OneDrive. Übertragen werden nur verschlüsselte Dateien.</li>
+      <li><strong>Texterkennung:</strong> Belege liest das Gerät selbst, ohne Internet.</li>
+      <li><strong>Updates:</strong> Einmal am Tag fragt die App bei GitHub nach einer neuen Version. Das kannst du abschalten. Installiert wird nur, was vom Entwickler unterschrieben ist.</li>
+      <li><strong>Quelloffen:</strong> Der gesamte Code steht unter der GPLv3, jeder kann ihn prüfen.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="band" id="download">
+  <h2>Version {{VERSION}} laden und loslegen</h2>
+  <div class="zwei-spalten" style="margin-top:34px">
+    <div class="stapel">
+      <h3>Windows 10 und 11</h3>
+      <div class="knoepfe"><a class="knopf" href="{{EXE}}">OwnLedger für Windows<small>{{EXE_MB}} MB, 64 Bit</small></a></div>
+      <ol>
+        <li>Lege die Datei in einen eigenen Ordner, zum Beispiel in deinem Benutzerordner.</li>
+        <li>Starte sie. Eine Installation ist nicht nötig.</li>
+        <li>Warnt Windows vor einem unbekannten Herausgeber, wähle „Weitere Informationen“ und „Trotzdem ausführen“. Die Warnung kommt, weil das Programm kein gekauftes Zertifikat hat.</li>
+      </ol>
+      <p class="leise" style="font-size:14px">SHA-256: <code>{{EXE_SHA}}</code></p>
+    </div>
+    <div class="stapel">
+      <h3>Android 11 und neuer</h3>
+      <div class="knoepfe"><a class="knopf" href="{{APK}}">OwnLedger für Android<small>{{APK_MB}} MB, 64 Bit (ARM)</small></a></div>
+      <ol>
+        <li>Lade die APK auf dein Handy und öffne sie.</li>
+        <li>Erlaube deinem Browser einmalig, Apps zu installieren.</li>
+        <li>Öffne OwnLedger und lege einen Tresor an.</li>
+      </ol>
+      <p class="leise" style="font-size:14px">SHA-256: <code>{{APK_SHA}}</code></p>
+    </div>
+  </div>
+  <p style="margin-top:34px">Neue Versionen findet OwnLedger danach selbst. <a href="https://github.com/johmarjac/OwnLedger/blob/main/docs/Handbuch.md">Zum Handbuch</a>, <a href="https://github.com/johmarjac/OwnLedger/releases">alle Versionen und Änderungen</a>, <a href="https://github.com/johmarjac/OwnLedger/issues">Fehler melden</a>.</p>
+</section>
+</main>
+<footer class="band tief fuss"><span>OwnLedger, freie Software ohne Gewähr</span><a href="datenschutz.html">Datenschutz</a><a href="https://github.com/johmarjac/OwnLedger/blob/main/LICENSE">Lizenz (GPLv3)</a><a href="https://github.com/johmarjac/OwnLedger">GitHub</a></footer>
+</body>
+</html>

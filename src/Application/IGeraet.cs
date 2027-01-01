@@ -43,6 +43,18 @@ public interface IGeraet
 
     /// <exception cref="System.Security.Cryptography.CryptographicException">Der Schlüssel passt nicht mehr.</exception>
     byte[] Entschuetzen(byte[] geschuetzt) => throw new NotSupportedException();
+
+    /// <summary>Endung der Datei, mit der sich die App auf diesem Gerät selbst aktualisiert, oder null, wenn sie das nicht kann.</summary>
+    string? Updateart => null;
+
+    /// <summary>Lässt sich ein Update unbemerkt einsetzen, während das Programm endet?</summary>
+    bool UpdateBeimBeenden => false;
+
+    /// <summary>Holt die Erlaubnis zum Installieren, falls das System eine verlangt.</summary>
+    Task<bool> UpdateErlauben() => Task.FromResult(true);
+
+    /// <summary>Installiert eine geprüfte Datei. Auf Android endet die App dabei.</summary>
+    Task UpdateInstallieren(string datei, bool neuStarten) => throw new NotSupportedException();
 }
 
 /// <summary>Gerät ohne Biometrie und Kamera.</summary>

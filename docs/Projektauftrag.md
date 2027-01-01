@@ -135,7 +135,7 @@ Aus Sekundärquellen zusammengetragen. Vor der Umsetzung am Gesetzestext prüfen
 ## 6. Verbindliche Regeln
 
 1. Keine Branchenannahmen im Kern.
-2. Kein Konto, keine Cloud-Pflicht, keine Telemetrie. Voll nutzbar ohne Internet. Verbindungen nur für den Abgleich über OneDrive, und nur nach Anmeldung durch den Benutzer.
+2. Kein Konto, keine Cloud-Pflicht, keine Telemetrie. Voll nutzbar ohne Internet. Verbindungen nur für den Abgleich über OneDrive nach Anmeldung durch den Benutzer und für die Suche nach Updates, die sich abschalten lässt.
 3. Keine kostenpflichtigen oder GPL-unverträglichen Abhängigkeiten.
 4. Keine eigene Kryptografie.
 5. Keine Passwörter, Schlüssel oder Geschäftsdaten in Logs.

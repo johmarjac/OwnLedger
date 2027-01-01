@@ -65,6 +65,7 @@ try {
     Test-Erfolg 'Der Android-Build'
     $erwartet = (& "$jdk\bin\keytool.exe" -exportcert -keystore $schluessel -alias ownledger -storepass:env OWNLEDGER_KENNWORT -rfc 2>$null) -join "`n"
     Test-Erfolg 'Das Lesen des Zertifikats'
+    $signierer = [System.Security.Cryptography.X509Certificates.X509CertificateLoader]::LoadPkcs12FromFile($schluessel, $env:OWNLEDGER_KENNWORT)
 }
 finally { Remove-Item Env:OWNLEDGER_KENNWORT -ErrorAction Ignore }
 $apk = "$aus\OwnLedger-$version-android.apk"
@@ -93,11 +94,25 @@ if ($dateiversion -notlike "$version*") { throw "Die EXE trägt die Version $dat
 "EXE $dateiversion"
 $pruefsummen = "$aus\SHA256SUMS"
 Get-Item $apk, $exe | ForEach-Object { "$((Get-FileHash $_).Hash.ToLowerInvariant())  $($_.Name)" } | Set-Content $pruefsummen
+# Die App installiert nur Updates, deren Prüfsummen mit diesem Schlüssel unterschrieben sind.
+$pss = [System.Security.Cryptography.RSASignaturePadding]::Pss
+$sha = [System.Security.Cryptography.HashAlgorithmName]::SHA256
+$privat = [System.Security.Cryptography.X509Certificates.RSACertificateExtensions]::GetRSAPrivateKey($signierer)
+$unterschrift = "$pruefsummen.sig"
+[Convert]::ToBase64String($privat.SignData([IO.File]::ReadAllBytes($pruefsummen), $sha, $pss)) | Set-Content $unterschrift
+$privat.Dispose(); $signierer.Dispose()
+if ((Get-Content src\Storage\Updates.cs -Raw) -notmatch '"(MII[A-Za-z0-9+/=]{300,})"') { throw 'Der öffentliche Schlüssel für Updates fehlt im Quelltext.' }
+$pruefer = [System.Security.Cryptography.RSA]::Create()
+$gelesen = 0
+$pruefer.ImportSubjectPublicKeyInfo([Convert]::FromBase64String($Matches[1]), [ref]$gelesen)
+if (-not $pruefer.VerifyData([IO.File]::ReadAllBytes($pruefsummen), [Convert]::FromBase64String((Get-Content $unterschrift)), $sha, $pss)) { throw 'Die App würde dieses Update ablehnen: Der Schlüssel im Quelltext passt nicht.' }
 if ($NurBauen) { "Fertig, nicht veröffentlicht: $aus"; return }
 
 'Veröffentlichen …'
 # Solange die Hauptversion 0 ist, gilt alles als Vorabversion.
 $vorab = $version.StartsWith('0.') ? @('--prerelease') : @()
-gh release create $tag $apk $exe $pruefsummen --target (git rev-parse HEAD) --title "OwnLedger $version" --notes-file $Notizen @vorab
+gh release create $tag $apk $exe $pruefsummen $unterschrift --target (git rev-parse HEAD) --title "OwnLedger $version" --notes-file $Notizen @vorab
 Test-Erfolg 'Das Anlegen des Release'
+gh workflow run website.yml --ref main
+Test-Erfolg 'Das Aktualisieren der Website'
 git fetch -q --tags

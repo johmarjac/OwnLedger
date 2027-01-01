@@ -45,12 +45,14 @@ public class App(IServiceProvider dienste) : Avalonia.Application
             var fenster = new Window { Title = Programmversion.Voll, Width = 1100, Height = 750, MinWidth = 360, MinHeight = 500, Content = NeueAnsicht() };
             fenster.Closing += VorDemSchliessen;
             desktop.MainWindow = fenster;
+            dienste.GetRequiredService<Updatesteuerung>().Beenden = () => desktop.Shutdown();
         }
         else if (ApplicationLifetime is IActivityApplicationLifetime android)
             android.MainViewFactory = NeueAnsicht;
         if (ApplicationLifetime is IControlledApplicationLifetime ende)
             ende.Exit += (_, _) =>
             {
+                dienste.GetRequiredService<Updatesteuerung>().BeimBeenden();
                 Trace.Listeners.Remove(protokoll);
                 (dienste as IDisposable)?.Dispose();
             };

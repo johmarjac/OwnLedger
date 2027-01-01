@@ -30,7 +30,7 @@ public sealed partial class Modulschalter(IModul modul, Modulverwaltung verwaltu
 
 public sealed partial class EinstellungenSeite(
     Designwahl designwahl, Autosperre autosperre, ITresordienst tresor, IAenderungsprotokoll protokoll, IDatenbank datenbank,
-    IGeraet geraet, IFensterdienst fenster, Modulverwaltung module, Abgleichsteuerung abgleich, IVollexport vollexport, IOneDrive oneDrive, Fehlerprotokoll fehlerprotokoll, IDialoge dialoge) : Seite(dialoge)
+    IGeraet geraet, IFensterdienst fenster, Modulverwaltung module, Abgleichsteuerung abgleich, IVollexport vollexport, IOneDrive oneDrive, Fehlerprotokoll fehlerprotokoll, Updatesteuerung updates, IDialoge dialoge) : Seite(dialoge)
 {
     public override string Titel => "Einstellungen";
     public override string Symbol => "M3 6h10v2H3z M17 6h4v2h-4z M14 4h2v6h-2z M3 16h4v2H3z M11 16h10v2H11z M8 14h2v6H8z";
@@ -63,6 +63,18 @@ public sealed partial class EinstellungenSeite(
         get => Sperrzeiten.FirstOrDefault(s => s.Wert == autosperre.Minuten) ?? Sperrzeiten[1];
         set { if (value is not null && value.Wert != autosperre.Minuten) Setzen(() => autosperre.Minuten = value.Wert); }
     }
+
+    public Updatesteuerung Updates => updates;
+
+    public bool UpdatesAutomatisch
+    {
+        get => updates.Automatisch;
+        set { if (value != updates.Automatisch) Setzen(() => updates.Automatisch = value); }
+    }
+
+    [RelayCommand] private Task UpdatesSuchen() => Ausfuehren(async () => { await updates.Suchen(); });
+
+    [RelayCommand] private Task UpdateInstallieren() => Ausfuehren(updates.Installieren);
 
     public bool OneDriveVerfuegbar => oneDrive.Verfuegbar;
 
@@ -273,6 +285,7 @@ public sealed partial class EinstellungenSeite(
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Dialoge.Melden("Die Einstellung konnte nicht gespeichert werden.", fehler: true); }
         OnPropertyChanged(nameof(Design));
         OnPropertyChanged(nameof(Sperrzeit));
+        OnPropertyChanged(nameof(UpdatesAutomatisch));
     }
 
     private static string Anlasstext(string anlass) => anlass switch

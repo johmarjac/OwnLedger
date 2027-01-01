@@ -2,6 +2,8 @@
 
 Android nimmt ein Update nur an, wenn es mit demselben Schlüssel signiert ist wie die installierte App. Geht der Schlüssel oder sein Kennwort verloren, sind keine Updates mehr möglich: Alle müssten ihre Daten exportieren, die App deinstallieren und neu installieren.
 
+Mit demselben Schlüssel unterschreibt `werkzeuge/veroeffentlichen.ps1` die Prüfsummen (`SHA256SUMS.sig`). Nur so nehmen Windows- und Android-App ein Update an. Der öffentliche Teil steht in `src/Storage/Updates.cs`.
+
 **Schlüssel und Kennwort gehören nie ins Repository, in ein Issue oder in einen Chat.**
 
 ## Was wo liegt

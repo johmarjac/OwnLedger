@@ -1,0 +1,56 @@
+@font-face{font-family:Inter;src:url(schrift/Inter-Regular.ttf);font-weight:400;font-display:swap}
+@font-face{font-family:Inter;src:url(schrift/Inter-SemiBold.ttf);font-weight:600 700;font-display:swap}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1517);--flaeche:light-dark(#d9efec,#16302e);--ink:light-dark(#101618,#f1f5f5);--leise:light-dark(#4a585c,#a9b9bd);--rand:light-dark(#c9d5d5,#2c383c);--akzent:light-dark(#0f766e,#4fd1c0);--auf:light-dark(#fff,#06302b);--tief:#0a4f4a}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+img{display:block;max-width:100%;height:auto}
+a{color:var(--akzent)}
+:focus-visible{outline:3px solid #f2be6b;outline-offset:3px}
+h1,h2,h3{line-height:1.12;margin:0;font-weight:600;text-wrap:balance}
+h1{font-size:clamp(34px,4.6vw,54px);letter-spacing:-.02em}
+h2{font-size:clamp(27px,3.2vw,38px);letter-spacing:-.015em}
+h3{font-size:20px}
+p{margin:0;max-width:66ch}
+.band{padding:clamp(40px,6vw,84px) max(5vw,16px,calc((100vw - 1200px)/2))}
+.stapel{display:grid;gap:16px;align-content:start}
+.tief{background:var(--tief);color:#fff}
+.tief a{color:#fff}
+.flaeche{background:var(--flaeche)}
+.kopf{display:flex;flex-wrap:wrap;align-items:center;gap:6px 26px;padding-block:18px}
+.kopf a{text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
+.kopf a:hover{text-decoration:underline}
+.kopf .marke{font-weight:600;font-size:20px;gap:10px;margin-right:auto}
+.marke img{width:38px;border-radius:9px}
+.held{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(28px,4vw,64px);align-items:center;padding-top:clamp(16px,3vw,40px);padding-bottom:0;overflow:clip}
+.held .stapel{padding-bottom:clamp(36px,5vw,72px);gap:22px}
+.held p{color:#d5ebe8;font-size:19px}
+.buehne{position:relative;align-self:end;padding-left:9%}
+.buehne .pc{border-radius:12px 12px 0 0;box-shadow:0 24px 60px #0006}
+.buehne .handy{position:absolute;left:0;bottom:-46px;width:29%;border:6px solid #101618;border-bottom:0;border-radius:24px 24px 0 0;box-shadow:0 18px 40px #0007}
+.knoepfe{display:flex;flex-wrap:wrap;gap:12px}
+.knopf{display:inline-flex;flex-direction:column;justify-content:center;min-height:56px;padding:9px 22px;border-radius:12px;background:var(--akzent);color:var(--auf);text-decoration:none;font-weight:600;line-height:1.25}
+.knopf small{font-weight:400;font-size:14px}
+.knopf:hover{filter:brightness(1.08)}
+.tief .knopf{background:#fff;color:#0a4f4a}
+.tief .knopf.zwei{background:#0000;color:#fff;box-shadow:inset 0 0 0 2px #8fc9c2}
+.test{background:#f2be6b;color:#2b1a00;padding-block:16px}
+.test p{max-width:none}
+.test a{color:inherit}
+.liste{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:34px 44px;margin-top:38px}
+.liste p{color:var(--leise);margin-top:6px}
+.handys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(14px,2.4vw,32px);margin:38px 0 0}
+.handys figure{margin:0}
+.handys img{border-radius:18px;border:1px solid var(--rand)}
+.handys figcaption{margin-top:10px;font-size:15px}
+.zwei-spalten{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,5vw,72px)}
+ul,ol{margin:0;padding-left:1.25em;display:grid;gap:10px;max-width:66ch}
+code{font-size:13px;overflow-wrap:anywhere}
+.leise{color:var(--leise)}
+.text{max-width:820px;margin-inline:auto;display:grid;gap:18px}
+.text h2{font-size:24px;margin-top:16px}
+.fuss{display:flex;flex-wrap:wrap;gap:8px 26px;padding-block:30px;font-size:15px}
+.fuss a{display:inline-flex;min-height:44px;align-items:center}
+.fuss span{margin-right:auto;align-self:center}
+@media(max-width:860px){.held,.zwei-spalten{grid-template-columns:minmax(0,1fr)}.held .stapel{padding-bottom:0}.liste{grid-template-columns:repeat(2,minmax(0,1fr))}.handys{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:min(66vw,250px);overflow-x:auto;padding-bottom:12px}}
+@media(max-width:560px){.liste{grid-template-columns:minmax(0,1fr);gap:24px}.knopf{width:100%}.kopf{gap:0 16px;font-size:16px}.kopf .marke{width:100%}}

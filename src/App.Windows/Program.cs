@@ -13,6 +13,7 @@ internal static class Program
     [STAThread]
     public static void Main(string[] args)
     {
+        if (Environment.ProcessPath is { } programm) _ = Task.Run(() => Programmtausch.Aufraeumen(programm));
         using var dienste = Verdrahten();
         AppBuilder.Configure(() => new Presentation.App(dienste)).UsePlatformDetect().WithInterFont().LogToTrace()
             .StartWithClassicDesktopLifetime(args);

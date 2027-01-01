@@ -120,6 +120,18 @@
           <TextBox Text="{Binding Protokolltext, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" FontSize="11" MaxHeight="320" IsVisible="{Binding Protokolltext, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" AutomationProperties.Name="Fehlerprotokoll" />
         </StackPanel>
       </Border>
+      <Border Classes="karte" IsVisible="{Binding Updates.Moeglich}">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="titel" Text="Updates" />
+          <CheckBox Content="Automatisch nach Updates suchen" IsChecked="{Binding UpdatesAutomatisch}" />
+          <TextBlock Classes="hinweis" Text="{Binding Updates.Status}" TextWrapping="Wrap" IsVisible="{Binding Updates.Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          <WrapPanel ItemSpacing="8" LineSpacing="8">
+            <Button Classes="accent" Content="Jetzt installieren" Command="{Binding UpdateInstallierenCommand}" IsVisible="{Binding Updates.Verfuegbar}" />
+            <Button Content="Jetzt suchen" Command="{Binding UpdatesSuchenCommand}" />
+          </WrapPanel>
+          <TextBlock Classes="hinweis klein" Text="Einmal am Tag fragt OwnLedger bei GitHub nach der neuesten Version. Deine Daten werden dabei nicht übertragen, GitHub sieht nur deine IP-Adresse." TextWrapping="Wrap" />
+        </StackPanel>
+      </Border>
       <TextBlock Classes="hinweis klein" Text="{Binding Version}" Margin="4,0" />
       <Button Classes="leise" Content="Lizenzen speichern" Command="{Binding LizenzenCommand}" />
     </StackPanel>

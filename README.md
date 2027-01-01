@@ -17,6 +17,10 @@ Freie Buchhaltung für Selbstständige und Kleinunternehmen in Deutschland. Läu
 - Zusammenfassende Meldung, DATEV-Export mit SKR03 und SKR04, Export für die Betriebsprüfung und Vorlage für die Verfahrensdokumentation
 - Alles verschlüsselt auf dem Gerät. Synchronisieren über einen eigenen Ordner oder direkt über OneDrive, verschlüsselte Sicherung, Vollexport in offenen Formaten
 
+- Findet und installiert neue Versionen selbst, abschaltbar
+
+Website mit Download: <https://johmarjac.github.io/OwnLedger/>. Sie liegt in `website/` und wird bei jeder Änderung und nach jeder Veröffentlichung neu gebaut.
+
 Anleitung: [docs/Handbuch.md](docs/Handbuch.md). Sicherheit und Meldung von Lücken: [SECURITY.md](SECURITY.md).
 
 ## Aufbau

@@ -2,6 +2,7 @@
 using System.Security.Cryptography;
 using Avalonia.Controls.ApplicationLifetimes;
 using OwnLedger.Application;
+using OwnLedger.Storage;
 using OwnLedger.Storage.OneDrive;
 using System.Runtime.InteropServices.WindowsRuntime;
 using Windows.Data.Pdf;
@@ -108,6 +109,20 @@ internal sealed class WindowsGeraet(Datenordner ordner) : IGeraet
 
     public byte[] Schuetzen(byte[] klartext) => ProtectedData.Protect(klartext, null, DataProtectionScope.CurrentUser);
     public byte[] Entschuetzen(byte[] geschuetzt) => ProtectedData.Unprotect(geschuetzt, null, DataProtectionScope.CurrentUser);
+
+    /// <summary>Nur die veröffentlichte Einzeldatei ersetzt sich selbst, nicht der Stand aus der Entwicklung.</summary>
+    private static string? Programm => Environment.ProcessPath is { } p && !File.Exists(Path.ChangeExtension(p, ".dll")) && !Path.GetFileNameWithoutExtension(p).Equals("dotnet", StringComparison.OrdinalIgnoreCase) ? p : null;
+
+    public string? Updateart => Programm is null ? null : "windows.exe";
+    public bool UpdateBeimBeenden => true;
+
+    public Task UpdateInstallieren(string datei, bool neuStarten)
+    {
+        var programm = Programm ?? throw new NotSupportedException();
+        Programmtausch.Tauschen(programm, datei);
+        if (neuStarten) System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(programm) { UseShellExecute = false })?.Dispose();
+        return Task.CompletedTask;
+    }
 
     private string Ablage(Guid tresor) => Path.Combine(ordner.Pfad, $"hello-{tresor:N}.bin");
 

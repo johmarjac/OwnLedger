@@ -19,7 +19,7 @@ public sealed partial class WurzelModell : ObservableObject
 
     [ObservableProperty] private object _inhalt;
 
-    public WurzelModell(ITresordienst tresor, HauptModell haupt, SperrModell sperre, Dialogmodell dialog, Autosperre autosperre)
+    public WurzelModell(ITresordienst tresor, HauptModell haupt, SperrModell sperre, Dialogmodell dialog, Autosperre autosperre, Updatesteuerung updates)
     {
         (_tresor, _haupt, _sperre, Dialog, Autosperre) = (tresor, haupt, sperre, dialog, autosperre);
         _inhalt = sperre;
@@ -30,6 +30,14 @@ public sealed partial class WurzelModell : ObservableObject
             autosperre.Aktivitaet();
             await UebergebeneDateiOeffnen();
             await haupt.Abgleich.Beginnen();
+            await updates.Beginnen();
+        };
+        updates.Vorbereiten = async () =>
+        {
+            if (!Offen) return true;
+            if (!await haupt.EingabenVerwerfen()) return false;
+            await Sperren();
+            return true;
         };
         autosperre.Abgelaufen += async (_, _) => await Sperren();
         tresor.ZustandGeaendert += (_, _) => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
