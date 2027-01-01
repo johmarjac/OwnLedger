@@ -45,7 +45,11 @@ Was mehr als 800 € netto kostet und länger als ein Jahr genutzt wird, buchst 
 
 In den Einstellungen einen Ordner wählen, den Syncthing, eine Cloud oder ein Netzlaufwerk überträgt. Auf dem zweiten Gerät denselben Ordner öffnen. Immer nur auf einem Gerät gleichzeitig arbeiten. Gibt es trotzdem zwei Stände, bleiben beide erhalten und die App fragt nach.
 
-**OneDrive und Android:** Unter Windows wählst du einfach einen Ordner in deinem OneDrive-Ordner. Auf Android taucht OneDrive in der Ordnerauswahl nicht auf, weil die OneDrive-App anderen Apps keine ganzen Ordner freigibt. Lege dort einen Ordner auf dem Gerät an, etwa `Dokumente/OwnLedger`, lass ihn von einer Abgleich-App in beide Richtungen mit OneDrive abgleichen und wähle diesen Ordner in OwnLedger. Ohne Cloud geht es mit Syncthing. Warte vor dem Gerätewechsel, bis die Abgleich-App fertig ist.
+**Mit OneDrive:** In den Einstellungen „Mit OneDrive verbinden“ und im Browser bei Microsoft anmelden. Auf dem zweiten Gerät beim Start „Aus OneDrive holen“, dann mit dem gewohnten Passwort öffnen. OwnLedger sieht nur seinen eigenen Ordner in deinem OneDrive, nicht deine anderen Dateien. Die Dateien sind verschlüsselt, Microsoft sieht aber den Namen des Tresors, die Größe und den Zeitpunkt. „Abgleich beenden“ löscht die Anmeldung vom Gerät, wenn kein anderer Tresor sie braucht. Den Zugriff ganz entziehen kannst du in deinem Microsoft-Konto.
+
+Nutze für einen Tresor auf allen Geräten denselben Weg: entweder überall „Mit OneDrive verbinden“ oder überall einen Ordner.
+
+**Andere Clouds auf Android:** Viele Cloud-Apps bieten in der Ordnerauswahl keine Ordner an. Dann hilft ein Ordner auf dem Gerät, den eine Abgleich-App überträgt. Ohne Cloud geht es mit Syncthing.
 
 ## Sicherung
 

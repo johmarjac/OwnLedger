@@ -14,6 +14,9 @@ public interface IDialoge
     /// <summary>Fragt einen Text ab. Null bei Abbruch.</summary>
     Task<string?> Eingeben(string titel, string text, string ja, bool passwort = false, string vorgabe = "");
 
+    /// <summary>Zeigt einen Hinweis, solange die Arbeit läuft. Abbrechen beendet sie mit einer <see cref="OperationCanceledException"/>.</summary>
+    Task WaehrendDessen(string titel, string text, Func<CancellationToken, Task> arbeit);
+
     void Melden(string text, bool fehler = false);
 }
 
@@ -55,6 +58,16 @@ public sealed partial class Dialogmodell : ObservableObject, IDialoge
         var eingabe = Eingabe;
         (Eingabe, MitEingabe, MitPasswort) = ("", false, false);
         return antwort == 0 ? eingabe : null;
+    }
+
+    public async Task WaehrendDessen(string titel, string text, Func<CancellationToken, Task> arbeit)
+    {
+        using var abbruch = new CancellationTokenSource();
+        var dialog = Waehlen(titel, text);
+        var laufend = arbeit(abbruch.Token);
+        if (await Task.WhenAny(dialog, laufend) == laufend) Schliessen(null);
+        else await abbruch.CancelAsync();
+        await laufend;
     }
 
     public async void Melden(string text, bool fehler = false)

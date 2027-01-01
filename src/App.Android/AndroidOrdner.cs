@@ -142,7 +142,7 @@ public sealed class AndroidOrdner(string kennung) : ISpeicherort
     }
 }
 
-public sealed class AndroidOrdnerAnbieter : ISpeicherortAnbieter
+public sealed class AndroidOrdnerAnbieter : IOrdnerAnbieter
 {
     public Task<ISpeicherort?> Oeffnen(string kennung) => Task.FromResult<ISpeicherort?>(new AndroidOrdner(kennung));
 }

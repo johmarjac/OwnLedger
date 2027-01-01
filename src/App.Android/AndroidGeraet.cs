@@ -174,6 +174,54 @@ public sealed class AndroidGeraet(Datenordner ordner) : IGeraet
         if (speicher.ContainsAlias(Alias(tresor))) speicher.DeleteEntry(Alias(tresor));
     }
 
+    public bool KannAnmelden => true;
+
+    public async Task<Uri> ImBrowserAnmelden(Func<string, Uri> adresse, CancellationToken abbruch)
+    {
+        // Ein Empfänger wie am PC ginge nicht: Android friert Apps im Hintergrund ein. Die Rückadresse weckt OwnLedger dagegen auf.
+        var antwort = MainActivity.AufRueckkehrWarten(abbruch);
+        try { Aktivitaet.StartActivity(new Intent(Intent.ActionView, global::Android.Net.Uri.Parse(adresse(MainActivity.Rueckadresse).AbsoluteUri))); }
+        catch (ActivityNotFoundException) { throw new FachlicherFehler("Auf diesem Gerät wurde kein Browser gefunden."); }
+        return await antwort;
+    }
+
+    public byte[] Schuetzen(byte[] klartext)
+    {
+        try
+        {
+            var chiffre = Cipher.GetInstance("AES/GCM/NoPadding")!;
+            chiffre.Init(Javax.Crypto.CipherMode.EncryptMode, Geraeteschluessel(anlegen: true));
+            var iv = chiffre.GetIV()!;
+            return [(byte)iv.Length, .. iv, .. chiffre.DoFinal(klartext)!];
+        }
+        catch (GeneralSecurityException) { throw new FachlicherFehler("Der geschützte Speicher des Geräts hat die Anmeldung nicht angenommen."); }
+    }
+
+    public byte[] Entschuetzen(byte[] geschuetzt)
+    {
+        try
+        {
+            if (geschuetzt.Length < 2 || geschuetzt.Length < 1 + geschuetzt[0] || Geraeteschluessel(anlegen: false) is not { } schluessel) throw new System.Security.Cryptography.CryptographicException();
+            var ende = 1 + geschuetzt[0];
+            var chiffre = Cipher.GetInstance("AES/GCM/NoPadding")!;
+            chiffre.Init(Javax.Crypto.CipherMode.DecryptMode, schluessel, new GCMParameterSpec(128, geschuetzt[1..ende]));
+            return chiffre.DoFinal(geschuetzt[ende..])!;
+        }
+        catch (GeneralSecurityException e) { throw new System.Security.Cryptography.CryptographicException("Schlüssel passt nicht.", e); }
+    }
+
+    private static IKey? Geraeteschluessel(bool anlegen)
+    {
+        const string alias = "geraet";
+        var speicher = KeyStore.GetInstance(Speicher)!;
+        speicher.Load(null);
+        if (speicher.GetKey(alias, null) is { } vorhanden || !anlegen) return speicher.GetKey(alias, null);
+        var erzeuger = KeyGenerator.GetInstance(KeyProperties.KeyAlgorithmAes, Speicher)!;
+        erzeuger.Init(new KeyGenParameterSpec.Builder(alias, KeyStorePurpose.Encrypt | KeyStorePurpose.Decrypt)
+            .SetBlockModes(KeyProperties.BlockModeGcm)!.SetEncryptionPaddings(KeyProperties.EncryptionPaddingNone)!.SetKeySize(256)!.Build());
+        return erzeuger.GenerateKey();
+    }
+
     private string Ablage(Guid tresor) => Path.Combine(ordner.Pfad, $"biometrie-{tresor:N}.bin");
 
     private static string Alias(Guid tresor) => $"tresor-{tresor:N}";

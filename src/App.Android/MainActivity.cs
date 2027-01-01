@@ -28,7 +28,7 @@ public class Oberflaeche() : Presentation.App(Verdrahten())
         var dienste = new ServiceCollection();
         dienste.AddSingleton(new Datenordner(global::Android.App.Application.Context.FilesDir!.AbsolutePath));
         dienste.AddSingleton<IGeraet, AndroidGeraet>();
-        dienste.AddSingleton<ISpeicherortAnbieter, AndroidOrdnerAnbieter>();
+        dienste.AddSingleton<IOrdnerAnbieter, AndroidOrdnerAnbieter>();
         dienste.AddApplication().AddInfrastructure().AddSecurity().AddStorage().AddPresentation();
         return dienste.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
     }
@@ -36,9 +36,14 @@ public class Oberflaeche() : Presentation.App(Verdrahten())
 
 [Activity(Theme = "@style/OwnLedger", MainLauncher = true, Exported = true, LaunchMode = LaunchMode.SingleTask,
     ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.ScreenLayout | ConfigChanges.SmallestScreenSize | ConfigChanges.UiMode | ConfigChanges.Keyboard | ConfigChanges.KeyboardHidden)]
+[IntentFilter([Intent.ActionView], Categories = [Intent.CategoryDefault, Intent.CategoryBrowsable], DataScheme = "de.ownledger.app", DataHost = "anmeldung")]
 public class MainActivity : AvaloniaMainActivity
 {
+    /// <summary>Hierhin schickt der Browser nach der Anmeldung zurück. Steht genauso in der Registrierung bei Microsoft.</summary>
+    public const string Rueckadresse = "de.ownledger.app://anmeldung";
+
     private const int FotoAnfrage = 4711;
+    private static TaskCompletionSource<Uri>? _rueckkehr;
     private static TaskCompletionSource<bool>? _foto;
 
     public static MainActivity? Aktuell { get; private set; }
@@ -55,6 +60,20 @@ public class MainActivity : AvaloniaMainActivity
     {
         if (Aktuell == this) Aktuell = null;
         base.OnDestroy();
+    }
+
+    public static async Task<Uri> AufRueckkehrWarten(CancellationToken abbruch)
+    {
+        _rueckkehr?.TrySetCanceled();
+        var rueckkehr = _rueckkehr = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var _ = abbruch.Register(() => rueckkehr.TrySetCanceled());
+        return await rueckkehr.Task;
+    }
+
+    protected override void OnNewIntent(Intent? intent)
+    {
+        if (intent?.Action == Intent.ActionView && intent.DataString is { } adresse && adresse.StartsWith(Rueckadresse, StringComparison.Ordinal)) _rueckkehr?.TrySetResult(new Uri(adresse));
+        else base.OnNewIntent(intent);
     }
 
     public Task<bool> KameraStarten(Intent absicht)

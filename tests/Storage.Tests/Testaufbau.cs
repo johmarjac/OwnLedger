@@ -10,14 +10,14 @@ internal sealed class Testgeraet : IDisposable
 {
     public const string Passwort = "Testpasswort 1";
 
-    public Testgeraet(string name, ISpeicherort? ort = null, TimeProvider? uhr = null)
+    public Testgeraet(string name, ISpeicherort? ort = null, TimeProvider? uhr = null, ISpeicherortAnbieter? anbieter = null)
     {
         Ordner = Directory.CreateTempSubdirectory("ownledger").FullName;
         Belege = new Belegspeicher(new Verschluesselung());
         Datenbank = new Datenbank();
         var einstellungen = new GeraeteEinstellungen(new Datenordner(Ordner));
         einstellungen.Schreiben("geraet.name", name);
-        Tresor = new Tresordienst(new Datenordner(Ordner), new Schluesselverwaltung(new Argon2Aufwand(64, 1)), Datenbank, Belege, new Anbieter(ort), einstellungen, uhr ?? TimeProvider.System);
+        Tresor = new Tresordienst(new Datenordner(Ordner), new Schluesselverwaltung(new Argon2Aufwand(64, 1)), Datenbank, Belege, anbieter ?? new Anbieter(ort), einstellungen, uhr ?? TimeProvider.System);
     }
 
     public string Ordner { get; }

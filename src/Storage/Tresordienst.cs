@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using OwnLedger.Application;
 using OwnLedger.Application.Tresor;
+using OwnLedger.Storage.OneDrive;
 
 namespace OwnLedger.Storage;
 
@@ -562,7 +563,7 @@ public sealed class Tresordienst(
     private Tresoreintrag Eintrag(Guid id)
     {
         var lokal = LokalLesen(id);
-        return new(id, lokal.Name, lokal.Speicherort is not null, lokal.LetzterAbgleich);
+        return new(id, lokal.Name, lokal.Speicherort is not null, lokal.LetzterAbgleich, lokal.Speicherort?.StartsWith(OneDriveKonto.Vorsatz, StringComparison.Ordinal) == true);
     }
 
     private Lokalstand LokalLesen(Guid id)

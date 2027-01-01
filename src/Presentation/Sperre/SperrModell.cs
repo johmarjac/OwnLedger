@@ -15,6 +15,7 @@ public sealed partial class SperrModell : Modell
     private readonly IGeraet _geraet;
     private readonly IFensterdienst _fenster;
     private readonly IGeraeteEinstellungen _einstellungen;
+    private readonly IOneDrive _oneDrive;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IstWillkommen), nameof(IstAnlegen), nameof(IstSchluessel), nameof(IstEntsperren), nameof(IstWiederherstellen))]
@@ -34,15 +35,16 @@ public sealed partial class SperrModell : Modell
     /// <summary>Fehler zu den Eingaben, direkt beim Formular.</summary>
     [ObservableProperty] private string? _fehler;
 
-    public SperrModell(ITresordienst tresor, IGeraet geraet, IFensterdienst fenster, IGeraeteEinstellungen einstellungen, IDialoge dialoge) : base(dialoge)
+    public SperrModell(ITresordienst tresor, IGeraet geraet, IFensterdienst fenster, IGeraeteEinstellungen einstellungen, IOneDrive oneDrive, IDialoge dialoge) : base(dialoge)
     {
-        (_tresor, _geraet, _fenster, _einstellungen) = (tresor, geraet, fenster, einstellungen);
+        (_tresor, _geraet, _fenster, _einstellungen, _oneDrive) = (tresor, geraet, fenster, einstellungen, oneDrive);
         Neu();
     }
 
     /// <summary>Einrichtung ist abgeschlossen oder der Tresor wurde entsperrt.</summary>
     public event EventHandler? Fertig;
 
+    public bool OneDriveVerfuegbar => _oneDrive.Verfuegbar;
     public bool IstWillkommen => Ansicht == Sperransicht.Willkommen;
     public bool IstAnlegen => Ansicht == Sperransicht.Anlegen;
     public bool IstSchluessel => Ansicht == Sperransicht.Schluessel;
@@ -152,6 +154,16 @@ public sealed partial class SperrModell : Modell
     {
         if (await _fenster.OrdnerWaehlen("Ordner mit dem Tresor wählen") is not { } kennung) return;
         Hinzugefuegt(await _tresor.VomSpeicherortHolen(kennung));
+    });
+
+    [RelayCommand]
+    private Task AusOneDrive() => MitFehlertext(async () =>
+    {
+        await Anmeldung.Zeigen(Dialoge, _oneDrive);
+        var ordner = await _oneDrive.Ordner();
+        if (ordner.Count == 0) throw new FachlicherFehler("In diesem OneDrive liegt noch kein Tresor. Verbinde zuerst auf dem anderen Gerät in den Einstellungen mit OneDrive.");
+        var wahl = ordner.Count == 1 ? 0 : await Dialoge.Waehlen("Welcher Tresor?", "In deinem OneDrive liegen mehrere.", [.. ordner]);
+        if (wahl is { } nr) Hinzugefuegt(await _tresor.VomSpeicherortHolen(_oneDrive.Kennung(ordner[nr])));
     });
 
     [RelayCommand]

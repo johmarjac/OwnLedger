@@ -46,6 +46,7 @@ Eine kostenlose, quelloffene Buchhaltung für Selbstständige, Freiberufler und 
 - Zusammenfassende Meldung, Mahnungen, CAMT.053, umgesetzt
 - Prüferexport und Vorlage für die Verfahrensdokumentation, umgesetzt
 - OCR und Volltextsuche in Belegen, lokal auf dem Gerät, umgesetzt, unter Windows noch ungeprüft
+- Abgleich direkt über OneDrive, freiwillig, auf ausdrücklichen Wunsch. Umgesetzt, braucht noch die Registrierung bei Microsoft (docs/OneDrive.md)
 
 ### Später
 
@@ -134,7 +135,7 @@ Aus Sekundärquellen zusammengetragen. Vor der Umsetzung am Gesetzestext prüfen
 ## 6. Verbindliche Regeln
 
 1. Keine Branchenannahmen im Kern.
-2. Kein Konto, keine Cloud-Pflicht, keine Telemetrie. Voll nutzbar ohne Internet.
+2. Kein Konto, keine Cloud-Pflicht, keine Telemetrie. Voll nutzbar ohne Internet. Verbindungen nur für den Abgleich über OneDrive, und nur nach Anmeldung durch den Benutzer.
 3. Keine kostenpflichtigen oder GPL-unverträglichen Abhängigkeiten.
 4. Keine eigene Kryptografie.
 5. Keine Passwörter, Schlüssel oder Geschäftsdaten in Logs.

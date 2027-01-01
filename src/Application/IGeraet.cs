@@ -30,6 +30,19 @@ public interface IGeraet
 
     /// <summary>Liest gedruckten Text aus einem Bild, ohne es zu versenden. Null, wenn es nicht geht.</summary>
     Task<string?> TextErkennen(byte[] bild);
+
+    /// <summary>Kann das Gerät eine Anmeldung im Browser öffnen, ihre Antwort empfangen und Geheimnisse geschützt ablegen?</summary>
+    bool KannAnmelden => false;
+
+    /// <summary>Öffnet den Browser und wartet, bis er zur App zurückkehrt.</summary>
+    /// <param name="adresse">Baut aus der Rückadresse dieses Geräts die Adresse der Anmeldung.</param>
+    Task<Uri> ImBrowserAnmelden(Func<string, Uri> adresse, CancellationToken abbruch) => throw new NotSupportedException();
+
+    /// <summary>Verschlüsselt mit einem Schlüssel, der dieses Gerät nicht verlässt.</summary>
+    byte[] Schuetzen(byte[] klartext) => throw new NotSupportedException();
+
+    /// <exception cref="System.Security.Cryptography.CryptographicException">Der Schlüssel passt nicht mehr.</exception>
+    byte[] Entschuetzen(byte[] geschuetzt) => throw new NotSupportedException();
 }
 
 /// <summary>Gerät ohne Biometrie und Kamera.</summary>

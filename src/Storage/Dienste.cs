@@ -2,6 +2,7 @@ using OwnLedger.Application;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using OwnLedger.Application.Tresor;
+using OwnLedger.Storage.OneDrive;
 
 namespace OwnLedger.Storage;
 
@@ -14,7 +15,11 @@ public static class Dienste
         dienste.TryAddSingleton(TimeProvider.System);
         dienste.AddSingleton<Belegspeicher>();
         dienste.AddSingleton<IBelegspeicher>(d => d.GetRequiredService<Belegspeicher>());
-        dienste.TryAddSingleton<ISpeicherortAnbieter, DateiordnerAnbieter>();
+        dienste.TryAddSingleton<IOrdnerAnbieter, DateiordnerAnbieter>();
+        dienste.TryAddSingleton(new OneDriveZugang(OneDriveZugang.Registriert));
+        dienste.AddSingleton<OneDriveKonto>();
+        dienste.TryAddSingleton<IOneDrive>(d => d.GetRequiredService<OneDriveKonto>());
+        dienste.AddSingleton<ISpeicherortAnbieter, Speicherorte>();
         dienste.AddSingleton<ITresordienst, Tresordienst>();
         return dienste;
     }

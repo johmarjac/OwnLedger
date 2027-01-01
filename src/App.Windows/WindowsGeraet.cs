@@ -2,6 +2,7 @@
 using System.Security.Cryptography;
 using Avalonia.Controls.ApplicationLifetimes;
 using OwnLedger.Application;
+using OwnLedger.Storage.OneDrive;
 using System.Runtime.InteropServices.WindowsRuntime;
 using Windows.Data.Pdf;
 using Windows.Graphics.Imaging;
@@ -99,6 +100,14 @@ internal sealed class WindowsGeraet(Datenordner ordner) : IGeraet
     }
 
     public void SchluesselVergessen(Guid tresor) => File.Delete(Ablage(tresor));
+
+    public bool KannAnmelden => true;
+
+    public Task<Uri> ImBrowserAnmelden(Func<string, Uri> adresse, CancellationToken abbruch) =>
+        Ruecksprung.Abwarten(adresse, ziel => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(ziel.AbsoluteUri) { UseShellExecute = true })?.Dispose(), abbruch);
+
+    public byte[] Schuetzen(byte[] klartext) => ProtectedData.Protect(klartext, null, DataProtectionScope.CurrentUser);
+    public byte[] Entschuetzen(byte[] geschuetzt) => ProtectedData.Unprotect(geschuetzt, null, DataProtectionScope.CurrentUser);
 
     private string Ablage(Guid tresor) => Path.Combine(ordner.Pfad, $"hello-{tresor:N}.bin");
 

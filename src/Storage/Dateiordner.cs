@@ -40,7 +40,7 @@ public sealed class Dateiordner(string pfad) : ISpeicherort
 }
 
 /// <summary>Kennung ist der Ordnerpfad. Android bringt einen eigenen Anbieter mit.</summary>
-public sealed class DateiordnerAnbieter : ISpeicherortAnbieter
+public sealed class DateiordnerAnbieter : IOrdnerAnbieter
 {
     public Task<ISpeicherort?> Oeffnen(string kennung) => Task.FromResult<ISpeicherort?>(new Dateiordner(kennung));
 }

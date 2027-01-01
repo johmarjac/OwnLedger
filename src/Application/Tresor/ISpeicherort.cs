@@ -32,3 +32,6 @@ public interface ISpeicherortAnbieter
 {
     Task<ISpeicherort?> Oeffnen(string kennung);
 }
+
+/// <summary>Öffnet Ordner des Geräts. Jede Plattform bringt ihren eigenen mit.</summary>
+public interface IOrdnerAnbieter : ISpeicherortAnbieter;

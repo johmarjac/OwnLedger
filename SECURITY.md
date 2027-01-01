@@ -10,7 +10,9 @@ Bitte nicht als öffentliches Issue, sondern über „Report a vulnerability“ 
 - Er liegt zweimal verpackt vor: mit dem Passwort und mit dem Wiederherstellungsschlüssel. Aus dem Passwort wird der Schlüssel mit Argon2id abgeleitet (128 MiB, 3 Durchläufe). Das Passwort selbst wird nirgends gespeichert.
 - Entsperren per Biometrie ist freiwillig und nutzt den Schlüsselspeicher des Betriebssystems.
 - Im Abgleichordner und in Sicherungen liegen nur verschlüsselte Dateien.
-- Die App sendet nichts. Es gibt keine Telemetrie, und Protokolle enthalten keine Geschäftsdaten.
+- Die App baut von sich aus keine Verbindung auf. Es gibt keine Telemetrie, und Protokolle enthalten keine Geschäftsdaten.
+- Einzige Ausnahme ist der freiwillige Abgleich über OneDrive. Er spricht nur mit Microsoft, überträgt nur verschlüsselte Dateien und darf nur auf den eigenen App-Ordner zugreifen (`Files.ReadWrite.AppFolder`). Angemeldet wird im Browser (OAuth 2.0 mit PKCE), OwnLedger sieht das Microsoft-Passwort nicht. Das Anmeldetoken liegt verschlüsselt auf dem Gerät, geschützt vom Android Keystore oder von Windows (DPAPI).
+- Microsoft sieht dabei den Namen des Tresors, Dateigrößen und Zeitpunkte.
 
 ## Was nicht geschützt ist
 

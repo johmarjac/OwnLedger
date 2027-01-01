@@ -31,7 +31,7 @@ public sealed partial class Modulschalter(IModul modul, Modulverwaltung verwaltu
 
 public sealed partial class EinstellungenSeite(
     Designwahl designwahl, Autosperre autosperre, ITresordienst tresor, IAenderungsprotokoll protokoll, IDatenbank datenbank,
-    IGeraet geraet, IFensterdienst fenster, Modulverwaltung module, Abgleichsteuerung abgleich, IVollexport vollexport, IDialoge dialoge) : Seite(dialoge)
+    IGeraet geraet, IFensterdienst fenster, Modulverwaltung module, Abgleichsteuerung abgleich, IVollexport vollexport, IOneDrive oneDrive, IDialoge dialoge) : Seite(dialoge)
 {
     public override string Titel => "Einstellungen";
     public override string Symbol => "M3 6h10v2H3z M17 6h4v2h-4z M14 4h2v6h-2z M3 16h4v2H3z M11 16h10v2H11z M8 14h2v6H8z";
@@ -44,6 +44,7 @@ public sealed partial class EinstellungenSeite(
     [ObservableProperty] private bool _biometrieMoeglich;
     [ObservableProperty] private string? _biometrieHinweis;
     [ObservableProperty] private bool _hatSpeicherort;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(OneDriveText))] private bool _nutztOneDrive;
     [ObservableProperty] private string _letzterAbgleich = "";
     [ObservableProperty] private IReadOnlyList<Sicherungszeile> _sicherungen = [];
     [ObservableProperty] private IReadOnlyList<Modulschalter> _module = [];
@@ -62,6 +63,9 @@ public sealed partial class EinstellungenSeite(
         set { if (value is not null && value.Wert != autosperre.Minuten) Setzen(() => autosperre.Minuten = value.Wert); }
     }
 
+    public bool OneDriveVerfuegbar => oneDrive.Verfuegbar;
+    public string OneDriveText => NutztOneDrive ? "Bei OneDrive neu anmelden" : "Mit OneDrive verbinden";
+
     public bool Biometrie => tresor.Aktueller is { } t && geraet.HatSchluessel(t.Id);
 
     public override async void Laden()
@@ -69,6 +73,7 @@ public sealed partial class EinstellungenSeite(
         if (tresor.Aktueller is not { } aktueller) return;
         Tresorname = aktueller.Name;
         HatSpeicherort = aktueller.HatSpeicherort;
+        NutztOneDrive = aktueller.NutztOneDrive;
         LetzterAbgleich = aktueller.LetzterAbgleich is { } z ? $"Zuletzt abgeglichen am {z.ToLocalTime():dd.MM.yyyy} um {z.ToLocalTime():HH:mm} Uhr." : "Noch nicht abgeglichen.";
         Sicherungen = [.. tresor.Sicherungen().Select(s => new Sicherungszeile(s.Datei, s.Zeit.ToLocalTime().ToString("dd.MM.yyyy HH:mm", CultureInfo.InvariantCulture), Anlasstext(s.Anlass), $"{Math.Max(1, s.Groesse / 1024):N0} KB"))];
         Module = [.. module.Alle.Select(m => new Modulschalter(m, module))];
@@ -134,10 +139,34 @@ public sealed partial class EinstellungenSeite(
     });
 
     [RelayCommand]
+    private Task OneDriveVerbinden() => Ausfuehren(async () =>
+    {
+        // Wer schon verbunden ist, meldet sich nur neu an. Der Vermerk über den letzten Abgleich muss dabei bleiben.
+        if (NutztOneDrive || !oneDrive.Angemeldet) await Anmeldung.Zeigen(Dialoge, oneDrive);
+        if (tresor.Aktueller is not { } aktueller) return;
+        if (!aktueller.NutztOneDrive)
+        {
+            string ordner;
+            try { ordner = await oneDrive.OrdnerFuer(aktueller); }
+            catch (FachlicherFehler) when (oneDrive.Angemeldet)
+            {
+                // Eine alte Anmeldung gilt nicht mehr.
+                await Anmeldung.Zeigen(Dialoge, oneDrive);
+                ordner = await oneDrive.OrdnerFuer(aktueller);
+            }
+            await tresor.SpeicherortSetzen(oneDrive.Kennung(ordner));
+        }
+        await abgleich.Abgleichen(vonHand: true);
+        Laden();
+    });
+
+    [RelayCommand]
     private Task SpeicherortTrennen() => Ausfuehren(async () =>
     {
         if (!await Dialoge.Bestaetigen("Abgleich beenden?", "Die Daten bleiben auf diesem Gerät und am Speicherort. Sie werden nur nicht mehr abgeglichen.", "Beenden")) return;
         await tresor.SpeicherortSetzen(null);
+        // Die Anmeldung gilt für alle Tresore auf dem Gerät und geht erst mit dem letzten.
+        if (tresor.Vorhandene().All(t => !t.NutztOneDrive)) oneDrive.Abmelden();
         await abgleich.Abgleichen(vonHand: false);
         Laden();
     });

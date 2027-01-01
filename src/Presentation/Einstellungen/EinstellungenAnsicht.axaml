@@ -27,10 +27,12 @@
       <Border Classes="karte">
         <StackPanel Spacing="8">
           <TextBlock Classes="titel" Text="Abgleich mit anderen Geräten" />
-          <TextBlock Classes="hinweis" Text="Wähle einen Ordner, den Syncthing, eine Cloud oder ein Netzlaufwerk auf deine Geräte überträgt. Dort liegen nur verschlüsselte Dateien. OneDrive und manche andere Cloud-Apps bieten auf Android keine Ordner an. Dann hilft ein Ordner auf dem Gerät, den eine Abgleich-App überträgt." />
+          <TextBlock Classes="hinweis" Text="Wähle einen Ordner, den Syncthing, eine Cloud oder ein Netzlaufwerk auf deine Geräte überträgt. Dort liegen nur verschlüsselte Dateien. Manche Cloud-Apps bieten auf Android keine Ordner an." />
+          <TextBlock Classes="hinweis" Text="OneDrive geht auch direkt. Die verschlüsselten Dateien liegen dann in deinem OneDrive unter „Apps“ (oder „Anwendungen“), Ordner „OwnLedger“. Der Name des Tresors ist dort lesbar." IsVisible="{Binding OneDriveVerfuegbar}" />
           <TextBlock Classes="hinweis" Text="{Binding LetzterAbgleich}" IsVisible="{Binding HatSpeicherort}" />
           <WrapPanel ItemSpacing="8" LineSpacing="8">
             <Button Classes="accent" Content="Jetzt abgleichen" Command="{Binding AbgleichenCommand}" IsVisible="{Binding HatSpeicherort}" />
+            <Button Content="{Binding OneDriveText}" Command="{Binding OneDriveVerbindenCommand}" IsVisible="{Binding OneDriveVerfuegbar}" />
             <Button Content="Ordner wählen" Command="{Binding SpeicherortWaehlenCommand}" />
             <Button Content="Abgleich beenden" Command="{Binding SpeicherortTrennenCommand}" IsVisible="{Binding HatSpeicherort}" />
           </WrapPanel>

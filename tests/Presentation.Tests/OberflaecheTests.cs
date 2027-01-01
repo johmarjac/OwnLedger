@@ -262,6 +262,68 @@ public partial class OberflaecheTests
         Assert.Equal("Einstellungen", modell.Aktuell!.Titel);
     }
 
+    private sealed class TestOneDrive : IOneDrive
+    {
+        public TaskCompletionSource Browser { get; set; } = new();
+        public bool Verfuegbar => true;
+        public bool Angemeldet { get; private set; }
+        public async Task Anmelden(CancellationToken abbruch)
+        {
+            await Browser.Task.WaitAsync(abbruch);
+            Angemeldet = true;
+        }
+        public void Abmelden() => Angemeldet = false;
+        public Task<IReadOnlyList<string>> Ordner() => Task.FromResult<IReadOnlyList<string>>([]);
+        public Task<string> OrdnerFuer(Tresoreintrag tresor) => Task.FromResult(tresor.Name);
+        public string Kennung(string ordner) => "onedrive:" + ordner;
+    }
+
+    [AvaloniaFact]
+    public async Task OneDriveVerbindenAbbrechenUndTrennen()
+    {
+        var oneDrive = new TestOneDrive();
+        using var dienste = Testaufbau.Verdrahten(d => d.AddSingleton<IOneDrive>(oneDrive));
+        var (fenster, dialog) = (new Window { Width = 360, Height = 720, Content = new WurzelAnsicht { DataContext = dienste.GetRequiredService<WurzelModell>() } }, dienste.GetRequiredService<Dialogmodell>());
+        fenster.Show();
+        var sperre = dienste.GetRequiredService<SperrModell>();
+        Bild(fenster, "onedrive-willkommen");
+        oneDrive.Browser.SetResult();
+        await sperre.AusOneDriveCommand.ExecuteAsync(null);
+        Assert.Contains("noch kein Tresor", sperre.Fehler);
+        oneDrive.Abmelden();
+        oneDrive.Browser = new();
+
+        await Einrichten(dienste);
+        var modell = dienste.GetRequiredService<HauptModell>();
+        modell.Zeigen<EinstellungenSeite>();
+        var seite = (EinstellungenSeite)modell.Aktuell!;
+        Bild(fenster, "onedrive-einstellungen");
+
+        var verbinden = seite.OneDriveVerbindenCommand.ExecuteAsync(null);
+        Bild(fenster, "onedrive-anmeldung");
+        Assert.True(dialog.Offen);
+        dialog.AbbrechenCommand.Execute(null);
+        await verbinden;
+        Assert.False(seite.NutztOneDrive);
+        Assert.False(oneDrive.Angemeldet);
+        Assert.Null(dialog.Meldung);
+
+        verbinden = seite.OneDriveVerbindenCommand.ExecuteAsync(null);
+        oneDrive.Browser.SetResult();
+        await verbinden;
+        Assert.False(dialog.Offen);
+        Assert.True(seite.NutztOneDrive);
+        Assert.Equal("Bei OneDrive neu anmelden", seite.OneDriveText);
+        Bild(fenster, "onedrive-verbunden");
+
+        var trennen = seite.SpeicherortTrennenCommand.ExecuteAsync(null);
+        dialog.Antworten[0].Befehl.Execute(null);
+        await trennen;
+        Assert.False(seite.HatSpeicherort);
+        Assert.False(oneDrive.Angemeldet);
+        fenster.Close();
+    }
+
     [AvaloniaTheory, InlineData(false), InlineData(true)]
     public async Task ErneutesTippenAufMehrFuehrtZurListe(bool finger)
     {
