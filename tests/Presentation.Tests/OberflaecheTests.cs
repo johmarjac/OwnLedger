@@ -1,3 +1,4 @@
+using Avalonia.Input;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
@@ -99,6 +100,7 @@ public partial class OberflaecheTests
         sperre.Kontrolle = sperre.Wiederherstellung[^4..];
         await sperre.SchluesselBestaetigenCommand.ExecuteAsync(null);
         Bild(fenster, $"4-uebersicht-{breite}-{design}");
+        Assert.Equal(breite < 700, ansicht.GetVisualDescendants().OfType<Button>().Single(b => b.Classes.Contains("nurSchmal")).IsVisible);
         Assert.Contains(ansicht.GetVisualDescendants().OfType<TextBlock>(), t => t.Classes.Contains("seite") && t.Text == "Übersicht");
         dienste.GetRequiredService<HauptModell>().Zeigen<EinstellungenSeite>();
         Bild(fenster, $"4b-einstellungen-{breite}-{design}");
@@ -258,6 +260,48 @@ public partial class OberflaecheTests
         dienste.GetRequiredService<Modulverwaltung>().Schalten("test", false);
         Assert.Equal("Einstellungen", Assert.Single(modell.Seiten).Titel);
         Assert.Equal("Einstellungen", modell.Aktuell!.Titel);
+    }
+
+    [AvaloniaTheory, InlineData(false), InlineData(true)]
+    public async Task ErneutesTippenAufMehrFuehrtZurListe(bool finger)
+    {
+        using var dienste = Testaufbau.Verdrahten();
+        await Einrichten(dienste);
+        var modell = dienste.GetRequiredService<HauptModell>();
+        var fenster = new Window { Width = 360, Height = 720, Content = new HauptAnsicht { DataContext = modell } };
+        fenster.Show();
+        Dispatcher.UIThread.RunJobs();
+        void mehr()
+        {
+            var eintrag = fenster.GetVisualDescendants().OfType<ListBoxItem>().Single(e => e.DataContext is MehrSeite);
+            var mitte = eintrag.TranslatePoint(new(eintrag.Bounds.Width / 2, eintrag.Bounds.Height / 2), fenster)!.Value;
+            if (finger)
+            {
+                var beruehrung = fenster.TouchBegin(mitte);
+                // Länger als die Schwelle, ab der es nicht mehr als Tippen zählt.
+                Thread.Sleep(400);
+                Dispatcher.UIThread.RunJobs();
+                fenster.TouchEnd(beruehrung, mitte);
+            }
+            else
+            {
+                fenster.MouseDown(mitte, MouseButton.Left);
+                fenster.MouseUp(mitte, MouseButton.Left);
+            }
+            Dispatcher.UIThread.RunJobs();
+        }
+        modell.Schmal = true;
+        modell.Beginnen();
+        Dispatcher.UIThread.RunJobs();
+        mehr();
+        var liste = Assert.IsType<MehrSeite>(modell.Aktuell);
+        mehr();
+        Assert.Same(liste, modell.Aktuell);
+        liste.ZeigenCommand.Execute(liste.Seiten.Last());
+        Assert.IsType<EinstellungenSeite>(modell.Aktuell);
+        mehr();
+        Assert.Same(liste, modell.Aktuell);
+        fenster.Close();
     }
 
     [AvaloniaFact]

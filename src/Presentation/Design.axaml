@@ -124,7 +124,8 @@
   <Style Selector="ListBox.nav StackPanel.nav > PathIcon"><Setter Property="Width" Value="20" /><Setter Property="Height" Value="20" /></Style>
   <Style Selector=":is(UserControl).schmal Border.leiste"><Setter Property="Width" Value="NaN" /><Setter Property="Padding" Value="0" /></Style>
   <Style Selector=":is(UserControl).schmal Border.leiste StackPanel.fuss"><Setter Property="IsVisible" Value="False" /></Style>
-  <Style Selector=":is(UserControl):not(.schmal) Button.nurSchmal"><Setter Property="IsVisible" Value="False" /></Style>
+  <Style Selector="Button.nurSchmal"><Setter Property="IsVisible" Value="False" /></Style>
+  <Style Selector=":is(UserControl).schmal Button.nurSchmal"><Setter Property="IsVisible" Value="True" /></Style>
   <Style Selector=":is(UserControl).schmal ListBox.nav"><Setter Property="Padding" Value="2,0" /></Style>
   <Style Selector=":is(UserControl).schmal ListBox.nav ListBoxItem">
     <Setter Property="FontSize" Value="11.5" /><Setter Property="Padding" Value="0,6" /><Setter Property="Margin" Value="1,4" /><Setter Property="MinHeight" Value="54" /><Setter Property="HorizontalContentAlignment" Value="Center" />
