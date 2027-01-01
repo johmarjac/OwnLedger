@@ -79,6 +79,39 @@ public class BankTests
         Assert.Equal(uebersprungen, import.Uebersprungen(tabelle, zuordnung));
     }
 
+    private static byte[] Excel(string zeilen, string blatt = "worksheets/sheet1.xml")
+    {
+        using var ziel = new MemoryStream();
+        using (var zip = new ZipArchive(ziel, ZipArchiveMode.Create))
+        {
+            void teil(string name, string inhalt) { using var w = new StreamWriter(zip.CreateEntry(name).Open()); w.Write(inhalt); }
+            teil("xl/workbook.xml", "<workbook xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"><sheets><sheet name=\"Leer\" sheetId=\"1\" r:id=\"a\"/><sheet name=\"Umsätze\" sheetId=\"2\" r:id=\"b\"/></sheets></workbook>");
+            teil("xl/_rels/workbook.xml.rels", $"<Relationships><Relationship Id=\"a\" Target=\"worksheets/leer.xml\"/><Relationship Id=\"b\" Target=\"{blatt}\"/></Relationships>");
+            teil("xl/styles.xml", "<styleSheet><numFmts><numFmt numFmtId=\"164\" formatCode=\"dd.mm.yyyy hh:mm\"/><numFmt numFmtId=\"165\" formatCode=\"#,##0.00 [$EUR-d]\"/></numFmts><cellXfs><xf numFmtId=\"0\"/><xf numFmtId=\"164\"/><xf numFmtId=\"14\"/><xf numFmtId=\"165\"/></cellXfs></styleSheet>");
+            teil("xl/sharedStrings.xml", "<sst><si><t>Datum</t></si><si><r><t>Be</t></r><r><t>trag</t></r></si><si><t>Name</t></si><si><t>Müller</t></si></sst>");
+            teil("xl/worksheets/leer.xml", "<worksheet><sheetData/></worksheet>");
+            teil("xl/worksheets/sheet1.xml", $"<worksheet><sheetData>{zeilen}</sheetData></worksheet>");
+        }
+        return ziel.ToArray();
+    }
+
+    [Fact]
+    public void ExcelDateienWerdenGelesen()
+    {
+        using var t = new Testbuch();
+        var import = Import(t, out _);
+        IReadOnlyList<Kontoumsatz> lies(byte[] datei) { var x = import.Lesen(datei); return import.Umwandeln(x, import.Zuordnung(x)); }
+        const string Kopf = "<row><c r=\"A1\" t=\"inlineStr\"><is><t>Kontoauszug</t></is></c></row><row><c r=\"A3\" t=\"s\"><v>0</v></c><c r=\"C3\" t=\"s\"><v>1</v></c><c r=\"D3\" t=\"s\"><v>2</v></c></row>";
+        // 46096 ist der 15.03.2026. Spalte B fehlt, Datum mit Uhrzeit, ungenaue Kommazahl, ganze Zahl, Datum als Text.
+        var umsaetze = lies(Excel(Kopf + "<row><c r=\"A4\" s=\"1\"><v>46096.979</v></c><c r=\"C4\" s=\"3\"><v>98.499999999999996</v></c><c r=\"D4\" t=\"s\"><v>3</v></c></row><row><c r=\"A5\" s=\"2\"><v>46097</v></c><c r=\"C5\"><v>-1234</v></c></row><row><c r=\"A6\" t=\"str\"><v>17. März 2026</v></c><c r=\"C6\" t=\"str\"><v>5.00</v></c></row>"));
+        Assert.Equal([(new DateOnly(2026, 3, 15), 9850L, "Müller"), (new DateOnly(2026, 3, 16), -123400L, ""), (new DateOnly(2026, 3, 17), 500L, "")], umsaetze.Select(u => (u.Tag, u.Betrag.Cent, u.Partner)));
+
+        Assert.Throws<FachlicherFehler>(() => import.Lesen(Excel("")));
+        Assert.Throws<FachlicherFehler>(() => import.Lesen(Excel("<row><kaputt>")));
+        Assert.Throws<FachlicherFehler>(() => import.Lesen(Excel(Kopf, "fehlt.xml")));
+        Assert.Contains("PDF", Assert.Throws<FachlicherFehler>(() => import.Lesen("%PDF-1.7"u8.ToArray())).Message);
+    }
+
     private static string Ntry(string betrag, string richtung, string details, string mehr = "") =>
         $"<Ntry><Amt Ccy=\"EUR\">{betrag}</Amt><CdtDbtInd>{richtung}</CdtDbtInd>{(mehr.Contains("<Sts>") ? "" : "<Sts><Cd>BOOK</Cd></Sts>")}{mehr}<BookgDt><Dt>2026-03-15</Dt></BookgDt>{details}<AddtlNtryInf>SEPA</AddtlNtryInf></Ntry>";
 

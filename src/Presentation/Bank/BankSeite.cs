@@ -41,11 +41,21 @@ public sealed partial class BankSeite(IBankimport bank, Buchungsdienste buchen, 
     [RelayCommand]
     private Task Einlesen() => Ausfuehren(async () =>
     {
+        var konten = Konten();
+        if ((await buchen.Fenster.DateienOeffnen("Kontoumsätze öffnen", false, "csv", "xlsx", "txt", "xml", "zip")).FirstOrDefault() is { } datei) Oeffnen(konten, datei);
+    });
+
+    /// <summary>Für Dateien, die eine andere App an OwnLedger übergibt.</summary>
+    public Task Einlesen(GewaehlteDatei datei) => Ausfuehren(() => Oeffnen(Konten(), datei));
+
+    private List<Geldkonto> Konten()
+    {
         var konten = buchen.Stammdaten.Geldkonten().Where(k => k.Aktiv).ToList();
         if (konten.Count == 0) throw new FachlicherFehler("Lege zuerst in den Stammdaten ein Geldkonto an.");
-        if ((await buchen.Fenster.DateienOeffnen("Kontoumsätze öffnen", false, "csv", "txt", "xml", "zip")).FirstOrDefault() is not { } datei) return;
-        Unterseite = new CsvEinlesen(bank, konten, bank.Lesen(datei.Inhalt), Dialoge);
-    });
+        return konten;
+    }
+
+    private void Oeffnen(List<Geldkonto> konten, GewaehlteDatei datei) => Unterseite = new CsvEinlesen(bank, konten, bank.Lesen(datei.Inhalt), Dialoge);
 
     [RelayCommand]
     private Task Zurueckholen() => Ausfuehren(() =>

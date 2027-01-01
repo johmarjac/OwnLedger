@@ -19,6 +19,7 @@ using OwnLedger.Presentation.Einstellungen;
 using OwnLedger.Presentation.Grundlage;
 using OwnLedger.Presentation.Navigation;
 using OwnLedger.Presentation.Rechnungen;
+using OwnLedger.Presentation.Sperre;
 using OwnLedger.Presentation.Steuern;
 using OwnLedger.Presentation.Uebersicht;
 using Design = OwnLedger.Presentation.Einstellungen.Design;
@@ -37,6 +38,30 @@ public partial class OberflaecheTests
         var id = r.Speichern(leer with { Datum = tag ?? leer.Datum, LeistungVon = tag ?? leer.LeistungVon, KundeId = 1, Posten = [leer.Posten[0] with { Text = "Beratung", Einzelpreis = preis }] });
         r.Festschreiben(id);
         return id;
+    }
+
+    [AvaloniaFact]
+    public async Task UebergebeneDateiOeffnetSichSofortOderNachDemEntsperren()
+    {
+        using var dienste = await MitKunde(new TestFenster());
+        var (wurzel, haupt, sperre) = (dienste.GetRequiredService<WurzelModell>(), dienste.GetRequiredService<HauptModell>(), dienste.GetRequiredService<SperrModell>());
+        var datei = new GewaehlteDatei("Kontoauszug", Auszug(dienste.GetRequiredService<Buchungsdienste>().Heute));
+        await wurzel.DateiEmpfangen(datei);
+        Assert.IsType<CsvEinlesen>(haupt.Inhalt);
+
+        await wurzel.Sperren();
+        await wurzel.DateiEmpfangen(datei);
+        Assert.Same(sperre, wurzel.Inhalt);
+        Assert.Contains("entsperrt", dienste.GetRequiredService<Dialogmodell>().Meldung);
+        sperre.Passwort = Passwort;
+        await sperre.EntsperrenCommand.ExecuteAsync(null);
+        Assert.IsType<CsvEinlesen>(haupt.Inhalt);
+
+        // Beim nächsten Entsperren kommt sie nicht noch einmal.
+        await wurzel.Sperren();
+        sperre.Passwort = Passwort;
+        await sperre.EntsperrenCommand.ExecuteAsync(null);
+        Assert.IsNotType<CsvEinlesen>(haupt.Inhalt);
     }
 
     [AvaloniaFact]

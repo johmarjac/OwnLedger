@@ -15,6 +15,8 @@ public sealed partial class WurzelModell : ObservableObject
     private readonly HauptModell _haupt;
     private readonly SperrModell _sperre;
 
+    private GewaehlteDatei? _uebergeben;
+
     [ObservableProperty] private object _inhalt;
 
     public WurzelModell(ITresordienst tresor, HauptModell haupt, SperrModell sperre, Dialogmodell dialog, Autosperre autosperre)
@@ -26,6 +28,7 @@ public sealed partial class WurzelModell : ObservableObject
             Inhalt = haupt;
             haupt.Beginnen();
             autosperre.Aktivitaet();
+            await UebergebeneDateiOeffnen();
             await haupt.Abgleich.Beginnen();
         };
         autosperre.Abgelaufen += async (_, _) => await Sperren();
@@ -43,6 +46,21 @@ public sealed partial class WurzelModell : ObservableObject
     public bool Schmal { set => _haupt.Schmal = value; }
 
     public bool Offen => _tresor.Zustand == Tresorzustand.Offen;
+
+    /// <summary>Eine andere App hat eine Datei übergeben. Ist der Tresor zu, wartet sie bis nach dem Entsperren.</summary>
+    public async Task DateiEmpfangen(GewaehlteDatei datei)
+    {
+        _uebergeben = datei;
+        if (Offen && Inhalt == _haupt) await UebergebeneDateiOeffnen();
+        else Dialog.Melden("Der Kontoauszug öffnet sich, sobald du entsperrt hast.");
+    }
+
+    private async Task UebergebeneDateiOeffnen()
+    {
+        if (_uebergeben is not { } datei) return;
+        _uebergeben = null;
+        await _haupt.KontoauszugOeffnen(datei);
+    }
 
     public Task InDenHintergrund() => _haupt.Abgleich.Abgleichen(vonHand: false);
 

@@ -37,10 +37,15 @@ public class Oberflaeche() : Presentation.App(Verdrahten())
 [Activity(Theme = "@style/OwnLedger", MainLauncher = true, Exported = true, LaunchMode = LaunchMode.SingleTask,
     ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.ScreenLayout | ConfigChanges.SmallestScreenSize | ConfigChanges.UiMode | ConfigChanges.Keyboard | ConfigChanges.KeyboardHidden)]
 [IntentFilter([Intent.ActionView], Categories = [Intent.CategoryDefault, Intent.CategoryBrowsable], DataScheme = "de.ownledger.app", DataHost = "anmeldung")]
+[IntentFilter([Intent.ActionView], Categories = [Intent.CategoryDefault], DataSchemes = ["content"], DataMimeTypes = [Csv, CsvAlt, CsvApp, Excel, ExcelAlt, Xml, XmlApp], Label = "Kontoauszug einlesen")]
+[IntentFilter([Intent.ActionSend], Categories = [Intent.CategoryDefault], DataMimeTypes = [Csv, CsvAlt, CsvApp, Excel, ExcelAlt, Xml, XmlApp], Label = "Kontoauszug einlesen")]
 public class MainActivity : AvaloniaMainActivity
 {
     /// <summary>Hierhin schickt der Browser nach der Anmeldung zurück. Steht genauso in der Registrierung bei Microsoft.</summary>
     public const string Rueckadresse = "de.ownledger.app://anmeldung";
+
+    private const string Csv = "text/csv", CsvAlt = "text/comma-separated-values", CsvApp = "application/csv", Xml = "text/xml", XmlApp = "application/xml",
+        Excel = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", ExcelAlt = "application/vnd.ms-excel";
 
     private const int FotoAnfrage = 4711;
     private static TaskCompletionSource<Uri>? _rueckkehr;
@@ -52,6 +57,8 @@ public class MainActivity : AvaloniaMainActivity
     {
         base.OnCreate(savedInstanceState);
         Aktuell = this;
+        // Nach einem Neustart aus der App-Übersicht käme dieselbe Datei sonst noch einmal.
+        if (savedInstanceState is null && Intent is { } absicht && !absicht.Flags.HasFlag(ActivityFlags.LaunchedFromHistory)) DateiAnnehmen(absicht);
         // Keine Geschäftsdaten in der Übersicht der zuletzt benutzten Apps.
         if (OperatingSystem.IsAndroidVersionAtLeast(33)) SetRecentsScreenshotEnabled(false);
     }
@@ -73,8 +80,42 @@ public class MainActivity : AvaloniaMainActivity
     protected override void OnNewIntent(Intent? intent)
     {
         if (intent?.Action == Intent.ActionView && intent.DataString is { } adresse && adresse.StartsWith(Rueckadresse, StringComparison.Ordinal)) _rueckkehr?.TrySetResult(new Uri(adresse));
-        else base.OnNewIntent(intent);
+        else if (intent is null || !DateiAnnehmen(intent)) base.OnNewIntent(intent);
     }
+
+    /// <summary>Liest eine Datei, die eine andere App zum Öffnen oder Teilen übergibt. Die Leseerlaubnis gilt nur kurz, deshalb sofort.</summary>
+    private bool DateiAnnehmen(Intent absicht)
+    {
+        if (absicht.Action is not (Intent.ActionView or Intent.ActionSend)) return false;
+        var adresse = absicht.Action == Intent.ActionView ? absicht.Data : absicht.ClipData is { ItemCount: > 0 } clip && clip.GetItemAt(0)?.Uri is { } geteilt ? geteilt : Beigelegt(absicht);
+        // Nur freigegebene Inhalte, nie Dateipfade: Sonst könnte eine fremde App auf eigene Dateien von OwnLedger zeigen.
+        if (adresse?.Scheme != ContentResolver.SchemeContent || Avalonia.Application.Current is not Presentation.App app) return false;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await using var quelle = ContentResolver!.OpenInputStream(adresse) ?? throw new System.IO.IOException();
+                using var ziel = new System.IO.MemoryStream();
+                var puffer = new byte[81920];
+                for (int n; (n = await quelle.ReadAsync(puffer)) > 0;)
+                {
+                    if (ziel.Length + n > Presentation.Grundlage.Fensterdienst.HoechstgroesseMb * 1024L * 1024) { app.Hinweisen("Die übergebene Datei ist zu groß."); return; }
+                    ziel.Write(puffer, 0, n);
+                }
+                app.DateiEmpfangen("Kontoauszug", ziel.ToArray());
+            }
+            catch (Exception e)
+            {
+                Fehlerprotokoll.Fehler("Übergebene Datei", e);
+                app.Hinweisen("Die übergebene Datei ließ sich nicht lesen.");
+            }
+        });
+        return true;
+    }
+
+    private static global::Android.Net.Uri? Beigelegt(Intent absicht) => OperatingSystem.IsAndroidVersionAtLeast(33)
+        ? absicht.GetParcelableExtra(Intent.ExtraStream, Java.Lang.Class.FromType(typeof(global::Android.Net.Uri))) as global::Android.Net.Uri
+        : absicht.GetParcelableExtra(Intent.ExtraStream) as global::Android.Net.Uri;
 
     public Task<bool> KameraStarten(Intent absicht)
     {

@@ -13,12 +13,20 @@ internal static class Kontoauszug
 
     public static CsvTabelle Lesen(byte[] datei)
     {
+        if (datei.AsSpan().StartsWith("%PDF"u8)) throw new FachlicherFehler("Aus einer PDF-Datei lassen sich keine Umsätze einlesen. Exportiere den Kontoauszug bitte als Excel- oder CSV-Datei.");
+        if (datei.AsSpan().StartsWith((ReadOnlySpan<byte>)[0xD0, 0xCF, 0x11, 0xE0])) throw new FachlicherFehler("Das ist eine Datei im alten Excel-Format. Speichere sie bitte als XLSX oder CSV.");
+        if (Xlsx.Lesen(datei) is { } blaetter) return Beste(blaetter);
         if (Camt.Lesen(datei) is { } camt) return camt.Zeilen.Count > 0 ? camt : throw new FachlicherFehler("Dieser Kontoauszug enthält keine gebuchten Umsätze.");
         var text = Entschluesseln(datei);
+        return Beste(";,\t".Select(trenner => Zerlegen(text, trenner)));
+    }
+
+    /// <summary>Wählt unter mehreren Lesarten oder Tabellenblättern die, in der Datum und Betrag am besten erkennbar sind.</summary>
+    private static CsvTabelle Beste(IEnumerable<List<List<string>>> lesarten)
+    {
         CsvTabelle? beste = null;
-        foreach (var trenner in ";,\t")
+        foreach (var zeilen in lesarten)
         {
-            var zeilen = Zerlegen(text, trenner);
             // Über der Kopfzeile stehen oft Kontonummer und Saldo. Die Kopfzeile ist die erste, in der Datum und Betrag erkennbar sind.
             var kopf = zeilen.FindIndex(z => z.Count >= 3 && Raten(z).Vollstaendig);
             if (kopf < 0) kopf = zeilen.FindIndex(z => z.Count(f => f.Length > 0) >= 3);
@@ -27,7 +35,7 @@ internal static class Kontoauszug
             var tabelle = new CsvTabelle(spalten, [.. zeilen.Skip(kopf + 1).Where(z => z.Count >= Math.Min(3, spalten.Count) && z.Any(f => f.Length > 0))]);
             if (beste is null || (Raten(spalten).Vollstaendig, spalten.Count).CompareTo((Raten(beste.Spalten).Vollstaendig, beste.Spalten.Count)) > 0) beste = tabelle;
         }
-        if (beste is null || beste.Zeilen.Count == 0) throw new FachlicherFehler("In dieser Datei sind keine Umsätze zu erkennen. Exportiere sie bei deiner Bank bitte als CSV oder CAMT.053.");
+        if (beste is null || beste.Zeilen.Count == 0) throw new FachlicherFehler("In dieser Datei sind keine Umsätze zu erkennen. Exportiere sie bei deiner Bank bitte als Excel (XLSX), CSV oder CAMT.053.");
         return beste;
     }
 
@@ -43,8 +51,8 @@ internal static class Kontoauszug
         }
         int? genau(params string[] woerter) => woerter.Select(w => namen.IndexOf(w)).Where(i => i >= 0).Select(i => (int?)i).FirstOrDefault();
         var gebuehr = genau("gebühr", "gebühren", "gebuehr", "entgelt", "fee", "fees");
-        var ausgang = finde("soll", "belastung", "ausgang", "lastschrift");
-        var eingang = finde("haben", "gutschrift", "eingang");
+        var ausgang = finde("soll", "belastung", "ausgang", "geldausgang", "ausgehend", "money out", "lastschrift");
+        var eingang = finde("haben", "gutschrift", "eingang", "geldeingang", "eingehend", "money in");
         // Steht die Gebühr daneben, zählt der volle Betrag. „Netto“ hätte sie schon abgezogen.
         var betrag = (gebuehr is null ? null : genau("brutto", "gross")) ?? finde("betrag", "umsatz", "netto", "amount");
         var kennzeichen = finde("soll/haben", "s/h", "+/-");
@@ -76,7 +84,7 @@ internal static class Kontoauszug
             var betraege = new[] { Feld(r, z.Betrag), Feld(r, z.Ausgang), Feld(r, z.Eingang) };
             if (tage[nr].Length == 0 || betraege.All(b => b.Length == 0)) continue;
             FachlicherFehler fehler(string was) => new($"Zeile {nr + 1}: {was} ist nicht lesbar. Bitte prüfe die Zuordnung der Spalten.");
-            if (!DateOnly.TryParseExact(tage[nr].Split(' ', 'T')[0], Datumsformate, CultureInfo.InvariantCulture, DateTimeStyles.None, out var tag) || tag.Year is < 2000 or > 2100) throw fehler($"Das Datum „{tage[nr]}“");
+            if (!Datum(tage[nr], out var tag) || tag.Year is < 2000 or > 2100) throw fehler($"Das Datum „{tage[nr]}“");
             decimal lesen(string text) => text.Length == 0 ? 0 : Betrag(text, punkt) ?? throw fehler($"Der Betrag „{text}“");
             var betrag = lesen(betraege[0]);
             if (z.Kennzeichen is not null) betrag = Feld(r, z.Kennzeichen).ToUpperInvariant() is "S" or "SOLL" or "-" ? -Math.Abs(betrag) : Math.Abs(betrag);
@@ -89,6 +97,17 @@ internal static class Kontoauszug
         }
         return umsaetze;
     }
+
+    private static bool Datum(string text, out DateOnly tag)
+    {
+        if (DateOnly.TryParseExact(text.Split(' ', 'T')[0], Datumsformate, CultureInfo.InvariantCulture, DateTimeStyles.None, out tag)) return true;
+        // Mit ausgeschriebenem Monat, wie „15. März 2026“ oder „Mar 15, 2026“.
+        foreach (var sprache in (string[])["de-DE", ""])
+            if (DateTime.TryParseExact(text, Monatsformate, CultureInfo.GetCultureInfo(sprache), DateTimeStyles.AllowWhiteSpaces, out var zeit)) { tag = DateOnly.FromDateTime(zeit); return true; }
+        return false;
+    }
+
+    private static readonly string[] Monatsformate = [.. from tag in (string[])["d. MMM yyyy", "d. MMMM yyyy", "d MMM yyyy", "d MMMM yyyy", "MMM d, yyyy", "MMMM d, yyyy"] from zeit in (string[])["", " H:mm", ", H:mm", " H:mm:ss"] select tag + zeit];
 
     private static readonly string[] NichtAusgefuehrt = ["pending", "reverted", "declined", "failed", "canceled", "cancelled", "denied", "ausstehend", "rückgängig gemacht", "abgelehnt", "fehlgeschlagen", "storniert", "abgebrochen", "nicht abgeschlossen"];
 

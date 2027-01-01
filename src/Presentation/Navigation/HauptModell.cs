@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using OwnLedger.Application;
 using OwnLedger.Application.Buchen;
 using OwnLedger.Application.Tresor;
+using OwnLedger.Presentation.Bank;
 using OwnLedger.Presentation.Grundlage;
 
 namespace OwnLedger.Presentation.Navigation;
@@ -58,6 +59,16 @@ public sealed partial class HauptModell : Modell
         if (Seiten.OfType<T>().FirstOrDefault() is not { } seite) return;
         if (ReferenceEquals(seite, Aktuell)) seite.Laden();
         else Aktuell = seite;
+    }
+
+    /// <summary>Öffnet eine Datei, die eine andere App übergeben hat, als Kontoauszug.</summary>
+    public async Task KontoauszugOeffnen(GewaehlteDatei datei)
+    {
+        if (Seiten.OfType<BankSeite>().FirstOrDefault() is not { } bank) return;
+        if (bank.Unterseite is { Ungespeichert: true } && !await Dialoge.Bestaetigen("Eingaben verwerfen?", "Unter „Bank“ sind Änderungen noch nicht gespeichert.", "Verwerfen")) return;
+        bank.Unterseite = null;
+        Aktuell = bank;
+        await bank.Einlesen(datei);
     }
 
     [RelayCommand]

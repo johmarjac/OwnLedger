@@ -63,6 +63,11 @@ public class App(IServiceProvider dienste) : Avalonia.Application
         base.OnFrameworkInitializationCompleted();
     }
 
+    /// <summary>Nimmt eine Datei an, die eine andere App mit OwnLedger öffnet oder teilt.</summary>
+    public void DateiEmpfangen(string name, byte[] inhalt) => Dispatcher.UIThread.Post(async () => await dienste.GetRequiredService<WurzelModell>().DateiEmpfangen(new(name, inhalt)));
+
+    public void Hinweisen(string text) => Dispatcher.UIThread.Post(() => dienste.GetRequiredService<IDialoge>().Melden(text, fehler: true));
+
     /// <summary>Beim Schließen noch einmal abgleichen und sperren, aber nicht ewig darauf warten.</summary>
     private async void VorDemSchliessen(object? s, WindowClosingEventArgs e)
     {
