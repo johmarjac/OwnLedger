@@ -51,7 +51,7 @@ In den Einstellungen einen Ordner wählen, den Syncthing, eine Cloud oder ein Ne
 
 **Wenn etwas nicht klappt:** In den Einstellungen unter „Fehlerprotokoll“ kannst du technische Angaben ansehen, kopieren oder als Datei speichern und einer Fehlermeldung beilegen. Beträge, Namen und Passwörter stehen nicht darin. Auf der Sperrseite geht es auch ohne offenen Tresor.
 
-Nutze für einen Tresor auf allen Geräten denselben Weg: entweder überall „Mit OneDrive verbinden“ oder überall einen Ordner.
+Nutze für einen Tresor auf allen Geräten denselben Weg: entweder überall „Mit OneDrive verbinden“ oder überall einen Ordner. Zum Wechseln in den Einstellungen zuerst „Synchronisieren beenden“, dann den neuen Weg wählen.
 
 **Andere Clouds auf Android:** Viele Cloud-Apps bieten in der Ordnerauswahl keine Ordner an. Dann hilft ein Ordner auf dem Gerät, den eine Synchronisier-App überträgt. Ohne Cloud geht es mit Syncthing.
 

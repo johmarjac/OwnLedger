@@ -38,6 +38,7 @@ public sealed class OneDriveKonto : IOneDrive, IDisposable
 
     public bool Verfuegbar => _zugang.ClientId.Length > 0 && _geraet.KannAnmelden;
     public bool Angemeldet => File.Exists(_ablage);
+    public bool AnmeldungAbgelaufen { get; private set; }
 
     // ---------------------------------------------------------------- Anmeldung
 
@@ -75,7 +76,7 @@ public sealed class OneDriveKonto : IOneDrive, IDisposable
 
     public void Abmelden()
     {
-        _zugriff = null;
+        (_zugriff, AnmeldungAbgelaufen) = (null, false);
         File.Delete(_ablage);
     }
 
@@ -113,11 +114,16 @@ public sealed class OneDriveKonto : IOneDrive, IDisposable
         var zugriff = Feld(inhalt, "access_token") ?? throw new FachlicherFehler("Microsoft hat unerwartet geantwortet.");
         if (Feld(inhalt, "refresh_token") is { } erneuerung) Dateien.Ersetzen(_ablage, _geraet.Schuetzen(Encoding.UTF8.GetBytes(erneuerung)));
         var dauer = inhalt!.RootElement.TryGetProperty("expires_in", out var d) && d.TryGetInt32(out var s) ? s : 300;
+        AnmeldungAbgelaufen = false;
         _zugriff = (zugriff, _uhr.GetUtcNow().AddSeconds(Math.Max(0, dauer - 120)));
         return zugriff;
     }
 
-    private static FachlicherFehler Abgelaufen() => new("Die Anmeldung bei OneDrive ist abgelaufen. Bitte melde dich in den Einstellungen neu an. Auf diesem Gerät ist alles gespeichert.");
+    private FachlicherFehler Abgelaufen()
+    {
+        AnmeldungAbgelaufen = true;
+        return new("Die Anmeldung bei OneDrive ist abgelaufen. Bitte melde dich in den Einstellungen neu an. Auf diesem Gerät ist alles gespeichert.");
+    }
 
     // ---------------------------------------------------------------- Ordner
 

@@ -43,7 +43,9 @@ public sealed partial class EinstellungenSeite(
     [ObservableProperty] private bool _biometrieMoeglich;
     [ObservableProperty] private string? _biometrieHinweis;
     [ObservableProperty] private bool _hatSpeicherort;
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(OneDriveText))] private bool _nutztOneDrive;
+    [ObservableProperty] private bool _nutztOneDrive;
+    [ObservableProperty] private bool _brauchtAnmeldung;
+    [ObservableProperty] private string _verbundenMit = "";
     [ObservableProperty] private string _letzterAbgleich = "";
     [ObservableProperty] private IReadOnlyList<Sicherungszeile> _sicherungen = [];
     [ObservableProperty] private IReadOnlyList<Modulschalter> _module = [];
@@ -63,7 +65,6 @@ public sealed partial class EinstellungenSeite(
     }
 
     public bool OneDriveVerfuegbar => oneDrive.Verfuegbar;
-    public string OneDriveText => NutztOneDrive ? "Bei OneDrive neu anmelden" : "Mit OneDrive verbinden";
 
     public bool Biometrie => tresor.Aktueller is { } t && geraet.HatSchluessel(t.Id);
 
@@ -71,9 +72,10 @@ public sealed partial class EinstellungenSeite(
     {
         if (tresor.Aktueller is not { } aktueller) return;
         Tresorname = aktueller.Name;
-        HatSpeicherort = aktueller.HatSpeicherort;
-        NutztOneDrive = aktueller.NutztOneDrive;
-        LetzterAbgleich = aktueller.LetzterAbgleich is { } z ? $"Zuletzt synchronisiert am {z.ToLocalTime():dd.MM.yyyy} um {z.ToLocalTime():HH:mm} Uhr." : "Noch nicht synchronisiert.";
+        // Synchronisiert wird auch von selbst, während die Seite offen ist.
+        abgleich.PropertyChanged -= SynchronisierungGeaendert;
+        abgleich.PropertyChanged += SynchronisierungGeaendert;
+        SpeicherortZeigen();
         Sicherungen = [.. tresor.Sicherungen().Select(s => new Sicherungszeile(s.Datei, s.Zeit.ToLocalTime().ToString("dd.MM.yyyy HH:mm", CultureInfo.InvariantCulture), Anlasstext(s.Anlass), $"{Math.Max(1, s.Groesse / 1024):N0} KB"))];
         Module = [.. module.Alle.Select(m => new Modulschalter(m, module))];
         OnPropertyChanged(nameof(Biometrie));
@@ -85,6 +87,20 @@ public sealed partial class EinstellungenSeite(
             BiometrieHinweis = "Biometrie ist gerade nicht verfügbar.";
         }
         BiometrieMoeglich = BiometrieHinweis is null;
+    }
+
+    private void SynchronisierungGeaendert(object? s, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(abgleich.Status)) SpeicherortZeigen();
+    }
+
+    private void SpeicherortZeigen()
+    {
+        if (tresor.Aktueller is not { } aktueller) return;
+        (HatSpeicherort, NutztOneDrive) = (aktueller.HatSpeicherort, aktueller.NutztOneDrive);
+        VerbundenMit = NutztOneDrive ? "Verbunden mit OneDrive" : "Verbunden mit einem Ordner";
+        BrauchtAnmeldung = NutztOneDrive && (oneDrive.AnmeldungAbgelaufen || !oneDrive.Angemeldet);
+        LetzterAbgleich = aktueller.LetzterAbgleich is { } z ? $"Zuletzt synchronisiert am {z.ToLocalTime():dd.MM.yyyy} um {z.ToLocalTime():HH:mm} Uhr." : "Noch nicht synchronisiert.";
     }
 
     [RelayCommand] private Task Umbenennen() => Ausfuehren(() => { tresor.Umbenennen(Tresorname); Dialoge.Melden("Name gespeichert."); });

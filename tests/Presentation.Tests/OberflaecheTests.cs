@@ -262,11 +262,15 @@ public partial class OberflaecheTests
         Assert.Equal("Einstellungen", modell.Aktuell!.Titel);
     }
 
+    private static IEnumerable<string> Synchronisierknoepfe(Window fenster) => fenster.GetVisualDescendants().OfType<Button>()
+        .Where(k => k.IsEffectivelyVisible).Select(k => k.Content as string ?? "").Where(t => t.Contains("OneDrive") || t.Contains("ynchronisieren") || t == "Ordner wählen");
+
     private sealed class TestOneDrive : IOneDrive
     {
         public TaskCompletionSource Browser { get; set; } = new();
         public bool Verfuegbar => true;
         public bool Angemeldet { get; private set; }
+        public bool AnmeldungAbgelaufen { get; set; }
         public async Task Anmelden(CancellationToken abbruch)
         {
             await Browser.Task.WaitAsync(abbruch);
@@ -283,7 +287,7 @@ public partial class OberflaecheTests
     {
         var oneDrive = new TestOneDrive();
         using var dienste = Testaufbau.Verdrahten(d => d.AddSingleton<IOneDrive>(oneDrive));
-        var (fenster, dialog) = (new Window { Width = 360, Height = 720, Content = new WurzelAnsicht { DataContext = dienste.GetRequiredService<WurzelModell>() } }, dienste.GetRequiredService<Dialogmodell>());
+        var (fenster, dialog) = (new Window { Width = 360, Height = 1100, Content = new WurzelAnsicht { DataContext = dienste.GetRequiredService<WurzelModell>() } }, dienste.GetRequiredService<Dialogmodell>());
         fenster.Show();
         var sperre = dienste.GetRequiredService<SperrModell>();
         Bild(fenster, "onedrive-willkommen");
@@ -298,6 +302,7 @@ public partial class OberflaecheTests
         modell.Zeigen<EinstellungenSeite>();
         var seite = (EinstellungenSeite)modell.Aktuell!;
         Bild(fenster, "onedrive-einstellungen");
+        Assert.Equal(["Mit OneDrive verbinden", "Ordner wählen"], Synchronisierknoepfe(fenster));
 
         var verbinden = seite.OneDriveVerbindenCommand.ExecuteAsync(null);
         Bild(fenster, "onedrive-anmeldung");
@@ -313,8 +318,16 @@ public partial class OberflaecheTests
         await verbinden;
         Assert.False(dialog.Offen);
         Assert.True(seite.NutztOneDrive);
-        Assert.Equal("Bei OneDrive neu anmelden", seite.OneDriveText);
+        Assert.Equal("Verbunden mit OneDrive", seite.VerbundenMit);
+        Assert.False(seite.BrauchtAnmeldung);
+        Assert.Equal(["Jetzt synchronisieren", "Synchronisieren beenden"], Synchronisierknoepfe(fenster));
         Bild(fenster, "onedrive-verbunden");
+        oneDrive.AnmeldungAbgelaufen = true;
+        seite.Laden();
+        Bild(fenster, "onedrive-abgelaufen");
+        Assert.Equal(["Bei OneDrive neu anmelden", "Synchronisieren beenden"], Synchronisierknoepfe(fenster));
+        oneDrive.AnmeldungAbgelaufen = false;
+
         // Hier steht kein echtes Konto dahinter: Der erste Abgleich scheitert, verbunden bleibt es trotzdem.
         await seite.ProtokollAnzeigenCommand.ExecuteAsync(null);
         Assert.StartsWith("OwnLedger ", seite.Protokolltext);

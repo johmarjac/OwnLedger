@@ -11,6 +11,9 @@ public interface IOneDrive
 
     bool Angemeldet { get; }
 
+    /// <summary>Microsoft nimmt die gespeicherte Anmeldung nicht mehr an, oder sie fehlt. Bekannt erst nach dem ersten Versuch.</summary>
+    bool AnmeldungAbgelaufen { get; }
+
     /// <summary>Öffnet den Browser und wartet auf die Rückkehr.</summary>
     Task Anmelden(CancellationToken abbruch);
 

@@ -272,9 +272,12 @@ public sealed class OneDriveTests : IDisposable
         await Assert.ThrowsAsync<FachlicherFehler>(() => spaeter.Ordner());
         _server.Offline = false;
 
+        Assert.False(spaeter.AnmeldungAbgelaufen); // Ohne Netz ist sie nicht abgelaufen.
         (_server.Zugriff, _server.Erneuerung) = ("weg", "widerrufen");
         Assert.Contains("neu an", (await Assert.ThrowsAsync<FachlicherFehler>(() => new OneDriveOrdner(spaeter, "x").Erreichbar())).Message);
+        Assert.True(spaeter.AnmeldungAbgelaufen);
         await spaeter.Anmelden(Ende);
+        Assert.False(spaeter.AnmeldungAbgelaufen);
         Assert.True(await new OneDriveOrdner(spaeter, "x").Erreichbar());
         spaeter.Abmelden();
         Assert.False(spaeter.Angemeldet);
