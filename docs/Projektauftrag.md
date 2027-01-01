@@ -46,7 +46,7 @@ Eine kostenlose, quelloffene Buchhaltung für Selbstständige, Freiberufler und 
 - Zusammenfassende Meldung, Mahnungen, CAMT.053, umgesetzt
 - Prüferexport und Vorlage für die Verfahrensdokumentation, umgesetzt
 - OCR und Volltextsuche in Belegen, lokal auf dem Gerät, umgesetzt, unter Windows noch ungeprüft
-- Abgleich direkt über OneDrive, freiwillig, auf ausdrücklichen Wunsch. Umgesetzt, braucht noch die Registrierung bei Microsoft (docs/OneDrive.md)
+- Abgleich direkt über OneDrive, freiwillig, auf ausdrücklichen Wunsch. Umgesetzt, mit dem echten OneDrive noch zu erproben (docs/OneDrive.md)
 
 ### Später
 
