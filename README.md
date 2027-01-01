@@ -53,7 +53,7 @@ Die Version steht nur in `Directory.Build.props`. Die App zeigt sie auf jeder Se
 1. Version erhöhen, committen und pushen.
 2. `pwsh werkzeuge/veroeffentlichen.ps1 -Notizen <Datei.md>` ausführen.
 
-Das Skript baut auf dem eigenen PC: Es prüft den Stand, lässt alle Tests laufen, baut und prüft die Android- und die Windows-App und legt das Release mit Prüfsummen auf GitHub an. Den Signaturschlüssel erwartet es außerhalb des Projekts ([#3](https://github.com/johmarjac/OwnLedger/issues/3)). Nach geänderten Paketen vorher `werkzeuge/lizenzen.sh` ausführen.
+Das Skript baut auf dem eigenen PC: Es prüft den Stand, lässt alle Tests laufen, baut und prüft die Android- und die Windows-App und legt das Release mit Prüfsummen auf GitHub an. Den Signaturschlüssel erwartet es außerhalb des Projekts. Wie man ihn sichert und auf einem anderen PC einrichtet, steht in [docs/Signaturschluessel.md](docs/Signaturschluessel.md). Nach geänderten Paketen vorher `werkzeuge/lizenzen.sh` ausführen.
 
 ## Lizenz
 
