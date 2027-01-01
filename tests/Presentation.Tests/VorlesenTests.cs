@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using OwnLedger.Application.Buchen;
 using OwnLedger.Domain.Buchen;
 using OwnLedger.Presentation.Buchen;
+using OwnLedger.Presentation.Grundlage;
 using OwnLedger.Presentation.Navigation;
 using OwnLedger.Presentation.Stammdaten;
 
@@ -47,6 +48,7 @@ public partial class OberflaecheTests
         {
             haupt.Aktuell = seite;
             NurLesbares(fenster, seite.Titel);
+            Assert.Contains(Programmversion.Kurz, Vorgelesen(fenster));
         }
         Assert.Contains("Bank", Vorgelesen(fenster));
         if (breite < WurzelAnsicht.SchmalUnter)
@@ -63,6 +65,7 @@ public partial class OberflaecheTests
         await wurzel.Sperren();
         NurLesbares(fenster, "Sperrseite");
         Assert.Contains("Testfirma", Vorgelesen(fenster));
+        Assert.Contains(Programmversion.Kurz, Vorgelesen(fenster));
         fenster.Close();
     }
 }

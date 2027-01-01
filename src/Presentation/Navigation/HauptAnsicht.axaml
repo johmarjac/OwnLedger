@@ -1,5 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:n="using:OwnLedger.Presentation.Navigation" xmlns:p="using:OwnLedger.Presentation"
+             xmlns:n="using:OwnLedger.Presentation.Navigation" xmlns:p="using:OwnLedger.Presentation" xmlns:g="using:OwnLedger.Presentation.Grundlage"
              x:Class="OwnLedger.Presentation.Navigation.HauptAnsicht" x:DataType="n:HauptModell">
   <DockPanel>
     <Border Name="Leiste" Classes="leiste">
@@ -27,6 +27,7 @@
         <Button Classes="leise symbol nurSchmal" DockPanel.Dock="Right" Command="{Binding $parent[p:WurzelAnsicht].((p:WurzelModell)DataContext).SperrenCommand}" AutomationProperties.Name="Sperren">
           <PathIcon Width="20" Height="20" Data="M6 10V8a6 6 0 0 1 12 0v2h1v11H5V10z M8 10h8V8a4 4 0 0 0-8 0z" />
         </Button>
+        <TextBlock Classes="hinweis klein" DockPanel.Dock="Right" Text="{x:Static g:Programmversion.Kurz}" VerticalAlignment="Center" Margin="8,0" />
         <TextBlock Classes="seite" Text="{Binding Kopf}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
       </DockPanel>
       <ContentControl Content="{Binding Inhalt}" />

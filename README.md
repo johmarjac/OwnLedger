@@ -48,7 +48,12 @@ dotnet build src/App.Android -p:AndroidSdkDirectory=<Pfad>
 
 ## Veröffentlichen
 
-Ein Tag `v1.2.3` baut beide Apps und legt einen Entwurf unter „Releases“ an. Für Android braucht das den Signaturschlüssel aus [#3](https://github.com/johmarjac/OwnLedger/issues/3). Nach geänderten Paketen vorher `werkzeuge/lizenzen.sh` ausführen.
+Die Version steht nur in `Directory.Build.props`. Die App zeigt sie auf jeder Seite, auf der Sperrseite und im Fenstertitel.
+
+1. Version erhöhen, committen und pushen.
+2. `pwsh werkzeuge/veroeffentlichen.ps1 -Notizen <Datei.md>` ausführen.
+
+Das Skript baut auf dem eigenen PC: Es prüft den Stand, lässt alle Tests laufen, baut und prüft die Android- und die Windows-App und legt das Release mit Prüfsummen auf GitHub an. Den Signaturschlüssel erwartet es außerhalb des Projekts ([#3](https://github.com/johmarjac/OwnLedger/issues/3)). Nach geänderten Paketen vorher `werkzeuge/lizenzen.sh` ausführen.
 
 ## Lizenz
 

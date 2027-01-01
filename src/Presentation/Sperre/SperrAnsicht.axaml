@@ -1,5 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:s="using:OwnLedger.Presentation.Sperre" xmlns:t="using:OwnLedger.Application.Tresor"
+             xmlns:s="using:OwnLedger.Presentation.Sperre" xmlns:t="using:OwnLedger.Application.Tresor" xmlns:g="using:OwnLedger.Presentation.Grundlage"
              x:Class="OwnLedger.Presentation.Sperre.SperrAnsicht" x:DataType="s:SperrModell">
   <ScrollViewer>
     <StackPanel MaxWidth="440" Margin="20,32" Spacing="18" VerticalAlignment="Center">
@@ -82,6 +82,7 @@
       <TextBlock Classes="fehler" Text="{Binding Fehler}" IsVisible="{Binding Fehler, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" TextAlignment="Center" />
       <ProgressBar IsIndeterminate="True" IsVisible="{Binding Beschaeftigt}" />
       <Button Classes="leise" Content="Fehlerprotokoll speichern" Command="{Binding ProtokollSpeichernCommand}" HorizontalAlignment="Center" IsEnabled="{Binding !Beschaeftigt}" />
+      <TextBlock Classes="hinweis klein" Text="{x:Static g:Programmversion.Kurz}" HorizontalAlignment="Center" />
     </StackPanel>
   </ScrollViewer>
 </UserControl>

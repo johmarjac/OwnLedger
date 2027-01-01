@@ -48,7 +48,7 @@ public sealed partial class EinstellungenSeite(
     [ObservableProperty] private IReadOnlyList<Sicherungszeile> _sicherungen = [];
     [ObservableProperty] private IReadOnlyList<Modulschalter> _module = [];
 
-    public string Version { get; } = Protokollausgabe.App + ", freie Software unter GPLv3. Ohne Gewähr, die Steuerlogik ist noch nicht fachkundig geprüft.";
+    public string Version { get; } = Programmversion.Voll + ", freie Software unter GPLv3. Ohne Gewähr, die Steuerlogik ist noch nicht fachkundig geprüft.";
 
     public Auswahl<Design> Design
     {
@@ -211,14 +211,14 @@ public sealed partial class EinstellungenSeite(
 
     [ObservableProperty] private string _protokolltext = "";
 
-    [RelayCommand] private Task ProtokollAnzeigen() => Ausfuehren(() => Protokolltext = fehlerprotokoll.Bericht(Protokollausgabe.App));
+    [RelayCommand] private Task ProtokollAnzeigen() => Ausfuehren(() => Protokolltext = fehlerprotokoll.Bericht(Programmversion.Voll));
 
     [RelayCommand] private Task ProtokollSpeichern() => Ausfuehren(() => Protokollausgabe.Speichern(fenster, fehlerprotokoll));
 
     [RelayCommand]
     private Task ProtokollKopieren() => Ausfuehren(async () =>
     {
-        await fenster.Kopieren(fehlerprotokoll.Bericht(Protokollausgabe.App));
+        await fenster.Kopieren(fehlerprotokoll.Bericht(Programmversion.Voll));
         Dialoge.Melden("Fehlerprotokoll kopiert.");
     });
 
