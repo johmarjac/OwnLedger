@@ -85,6 +85,8 @@ public sealed class AndroidGeraet(Datenordner ordner) : IGeraet
         catch (Exception e) when (e is Java.IO.IOException or Java.Lang.SecurityException) { return null; }
     });
 
+    public int BelegeFreigebenNach => 30;
+
     public bool ErkenntText => true;
 
     public Task<string?> TextErkennen(byte[] bild) => Task.Run(() =>

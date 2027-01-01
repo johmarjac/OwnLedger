@@ -69,6 +69,8 @@ public sealed class Datenbank : IDatenbank, IDisposable
 
     public void Dispose() => Schliessen();
 
+    public IReadOnlyList<Guid> Belege() => Lesen(a => a.Liste("SELECT id FROM beleg", r => Guid.Parse(r.GetString(0))));
+
     public void KopieSchreiben(string ziel)
     {
         lock (_sperre)

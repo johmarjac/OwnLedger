@@ -27,6 +27,11 @@ public enum Abgleichergebnis
 
 public sealed record Abgleich(Abgleichergebnis Ergebnis, Stand? Eigener = null, Stand? Anderer = null, IReadOnlyList<string>? FremdeKopien = null);
 
+/// <param name="Gesamt">Belege im Buch.</param>
+/// <param name="Vorhanden">Davon auf diesem Gerät.</param>
+/// <param name="Bytes">Belegter Speicherplatz auf diesem Gerät.</param>
+public sealed record Belegbestand(int Gesamt, int Vorhanden, long Bytes);
+
 public enum Konfliktwahl { EigenenBehalten, AnderenUebernehmen }
 
 public sealed record Sicherung(string Datei, DateTimeOffset Zeit, string Anlass, long Groesse);
@@ -62,19 +67,35 @@ public interface ITresordienst
     Task PasswortAendern(string neuesPasswort);
     Task<string> WiederherstellungErneuern();
 
-    Task SpeicherortSetzen(string? kennung);
+    /// <summary>Wechselt den Speicherort. Belege, die nur am bisherigen liegen, kommen vorher auf dieses Gerät.</summary>
+    /// <param name="ohneFehlende">Auch wechseln, wenn das nicht gelingt.</param>
+    /// <exception cref="BelegeFehlenException"/>
+    Task SpeicherortSetzen(string? kennung, bool ohneFehlende = false);
     Task<Abgleich> Abgleichen(bool verschwundenenNeuAnlegen = false);
     Task KonfliktLoesen(Konfliktwahl wahl);
 
-    /// <summary>Holt einen Tresor von einem Speicherort auf dieses Gerät, ohne ihn zu öffnen.</summary>
+    /// <summary>
+    /// Lädt fehlende Belege oder entfernt lange nicht benutzte vom Gerät. Entfernt wird nur, was in voller Größe am Speicherort liegt.
+    /// Der Vergleich mit dem Speicherort läuft höchstens einmal am Tag.
+    /// </summary>
+    /// <param name="freigebenNachTagen">Null lädt alle Belege und entfernt keinen.</param>
+    /// <param name="gleich">Auch vergleichen, wenn es heute schon geschehen ist.</param>
+    /// <returns>Anzahl der geladenen Belege.</returns>
+    Task<int> BelegePflegen(int? freigebenNachTagen, bool gleich = false, IProgress<(int Fertig, int Gesamt)>? fortschritt = null, CancellationToken abbruch = default);
+
+    Belegbestand Belegbestand();
+
+    /// <summary>Holt einen Tresor von einem Speicherort auf dieses Gerät, ohne ihn zu öffnen. Belege kommen erst, wenn sie gebraucht werden.</summary>
     Task<Tresoreintrag> VomSpeicherortHolen(string kennung);
 
     Task<Sicherung> Sichern(string anlass);
     IReadOnlyList<Sicherung> Sicherungen();
     Task SicherungWiederherstellen(string datei);
 
-    /// <summary>Schreibt den ganzen Tresor samt Belegen verschlüsselt in eine Datei.</summary>
-    Task Exportieren(Stream ziel);
+    /// <summary>Schreibt den ganzen Tresor samt Belegen verschlüsselt in eine Datei. Fehlende Belege holt er vorher.</summary>
+    /// <returns>Anzahl der Belege, die es auch am Speicherort nicht gibt.</returns>
+    /// <exception cref="BelegeFehlenException">Der Speicherort ist nicht erreichbar.</exception>
+    Task<int> Exportieren(Stream ziel);
 
     /// <summary>Liest eine Exportdatei ein, ohne sie zu öffnen. Ein vorhandener gleicher Tresor wird vorher gesichert.</summary>
     Task<Tresoreintrag> Importieren(Stream quelle);

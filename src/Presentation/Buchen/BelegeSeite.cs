@@ -123,7 +123,9 @@ public sealed partial class BelegAnsehen : Unterseite
     {
         try
         {
+            if (!_d.Belege.Vorhanden(_beleg)) Hinweis = "Der Beleg wird geladen …";
             var inhalt = await Task.Run(() => _d.Belege.Inhalt(_beleg));
+            Hinweis = null;
             if (await Task.Run(() => _d.ERechnung(_beleg)) is { } e) ERechnung = new(e);
             if (_beleg.IstXml && ERechnung is not null) return;
             var seiten = _beleg.IstBild ? [inhalt] : _beleg.IstPdf ? await _d.Geraet.PdfAnzeigen(inhalt, Seiten) : null;
@@ -155,7 +157,7 @@ public sealed partial class BelegAnsehen : Unterseite
     {
         var endung = _beleg.Typ switch { "application/pdf" => ".pdf", "image/jpeg" => ".jpg", "image/png" => ".png", "image/webp" => ".webp", _ => ".xml" };
         var name = Path.HasExtension(_beleg.Name) ? _beleg.Name : _beleg.Name + endung;
-        await _d.Fenster.DateiSpeichern("Original speichern", name, async ziel => await ziel.WriteAsync(_d.Belege.Inhalt(_beleg)));
+        await _d.Fenster.DateiSpeichern("Original speichern", name, async ziel => await ziel.WriteAsync(await Task.Run(() => _d.Belege.Inhalt(_beleg))));
     });
 
     [RelayCommand]

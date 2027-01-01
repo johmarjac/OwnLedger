@@ -147,17 +147,17 @@ public sealed class OneDriveKonto : IOneDrive, IDisposable
     /// <summary>Adresse zu einem Pfad im App-Ordner. Jeder Teil wird einzeln maskiert.</summary>
     internal static string Adresse(string pfad) => Wurzel + ":/" + string.Join('/', pfad.Split('/').Select(Uri.EscapeDataString)) + ":";
 
-    internal async Task<List<(string Name, bool IstOrdner)>> Kinder(string adresse)
+    internal async Task<List<(string Name, bool IstOrdner, long Groesse)>> Kinder(string adresse)
     {
-        var kinder = new List<(string, bool)>();
-        string? seite = adresse + "/children?$select=name,folder&$top=200";
+        var kinder = new List<(string, bool, long)>();
+        string? seite = adresse + "/children?$select=name,folder,size&$top=200";
         while (seite is not null)
         {
             using var antwort = await Senden(HttpMethod.Get, seite);
             if (antwort.StatusCode == HttpStatusCode.NotFound) return [];
             Pruefen(antwort);
             using var inhalt = await Json(antwort) ?? throw new IOException("OneDrive hat unerwartet geantwortet.");
-            foreach (var kind in inhalt.RootElement.GetProperty("value").EnumerateArray()) kinder.Add((kind.GetProperty("name").GetString()!, kind.TryGetProperty("folder", out _)));
+            foreach (var kind in inhalt.RootElement.GetProperty("value").EnumerateArray()) kinder.Add((kind.GetProperty("name").GetString()!, kind.TryGetProperty("folder", out _), kind.TryGetProperty("size", out var groesse) && groesse.TryGetInt64(out var bytes) ? bytes : -1));
             seite = Feld(inhalt, "@odata.nextLink");
             if (seite is not null && !seite.StartsWith("https://graph.microsoft.com/", StringComparison.Ordinal)) throw new IOException("OneDrive hat unerwartet geantwortet.");
         }

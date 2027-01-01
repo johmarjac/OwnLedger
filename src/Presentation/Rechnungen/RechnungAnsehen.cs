@@ -73,7 +73,7 @@ public sealed partial class RechnungAnsehen : Unterseite
     [RelayCommand]
     private Task MahnungSpeichern(Mahnungszeile zeile) => Ausfuehren(async () =>
     {
-        await _d.Buchen.Fenster.DateiSpeichern("Mahnung speichern", $"{zeile.Mahnung.Titel} {R.Nummer}.pdf", async ziel => await ziel.WriteAsync(_d.Mahnungen.Dokument(zeile.Mahnung.Id)));
+        await _d.Buchen.Fenster.DateiSpeichern("Mahnung speichern", $"{zeile.Mahnung.Titel} {R.Nummer}.pdf", async ziel => await ziel.WriteAsync(await Task.Run(() => _d.Mahnungen.Dokument(zeile.Mahnung.Id))));
     });
 
     [RelayCommand]
@@ -95,7 +95,7 @@ public sealed partial class RechnungAnsehen : Unterseite
     });
 
     [RelayCommand]
-    private Task PdfSpeichern() => Ausfuehren(async () => { await _d.Buchen.Fenster.DateiSpeichern("Rechnung speichern", $"{Titel}.pdf", async ziel => await ziel.WriteAsync(_d.Rechnungen.Dokument(_id))); });
+    private Task PdfSpeichern() => Ausfuehren(async () => { await _d.Buchen.Fenster.DateiSpeichern("Rechnung speichern", $"{Titel}.pdf", async ziel => await ziel.WriteAsync(await Task.Run(() => _d.Rechnungen.Dokument(_id)))); });
 
     [RelayCommand]
     private Task XRechnungSpeichern() => Ausfuehren(async () =>

@@ -67,7 +67,10 @@ public interface IBelege
     /// <summary>Nimmt einen Beleg auf. Derselbe Inhalt wird nicht doppelt abgelegt, dann kommt der vorhandene zurück.</summary>
     Beleg Aufnehmen(string dateiname, byte[] inhalt);
 
-    /// <summary>Liefert den unveränderten Originalinhalt.</summary>
+    /// <summary>Liegt der Beleg auf diesem Gerät? Sonst holt <see cref="Inhalt"/> ihn erst vom Speicherort.</summary>
+    bool Vorhanden(Beleg beleg);
+
+    /// <summary>Liefert den unveränderten Originalinhalt. Kann dauern, also nicht aus der Oberfläche aufrufen.</summary>
     byte[] Inhalt(Beleg beleg);
 
     void Beschreiben(Guid id, string name, DateOnly? datum, string notiz);

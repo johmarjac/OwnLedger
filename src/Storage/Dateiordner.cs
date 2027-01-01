@@ -15,6 +15,12 @@ public sealed class Dateiordner(string pfad) : ISpeicherort
         return Directory.Exists(ganz) ? [.. Directory.EnumerateFiles(ganz).Select(p => Path.GetFileName(p)!)] : [];
     });
 
+    public Task<IReadOnlyDictionary<string, long>> Groessen(string ordner) => Task.Run<IReadOnlyDictionary<string, long>>(() =>
+    {
+        var ganz = new DirectoryInfo(Path.Combine(pfad, ordner));
+        return ganz.Exists ? ganz.EnumerateFiles().ToDictionary(d => d.Name, d => d.Length) : [];
+    });
+
     public Task<Stream?> Lesen(string datei)
     {
         var ganz = Path.Combine(pfad, datei);

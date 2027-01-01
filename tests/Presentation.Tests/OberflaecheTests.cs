@@ -8,7 +8,9 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Microsoft.Extensions.DependencyInjection;
 using OwnLedger.Application;
+using OwnLedger.Application.Buchen;
 using OwnLedger.Application.Tresor;
+using OwnLedger.Presentation.Buchen;
 using OwnLedger.Infrastructure.Daten;
 using OwnLedger.Presentation.Einstellungen;
 using OwnLedger.Presentation.Grundlage;
@@ -447,6 +449,43 @@ public partial class OberflaecheTests
         fenster.Close();
     }
 
+    [AvaloniaFact]
+    public async Task BelegeWerdenNachEingestellterZeitFreigegebenUndBeimOeffnenGeladen()
+    {
+        var ordner = Directory.CreateTempSubdirectory("ownledger").FullName;
+        var uhr = new Testuhr();
+        using var dienste = Testaufbau.Verdrahten(d => d.AddSingleton<TimeProvider>(uhr));
+        dienste.GetRequiredService<WurzelModell>();
+        await Einrichten(dienste);
+        var (tresor, belege, steuerung) = (dienste.GetRequiredService<ITresordienst>(), dienste.GetRequiredService<IBelege>(), dienste.GetRequiredService<Belegsteuerung>());
+        var beleg = belege.Aufnehmen("rechnung.xml", "<?xml version=\"1.0\"?><a/>"u8.ToArray());
+        await tresor.SpeicherortSetzen(ordner);
+        // Das Synchronisieren nach dem Einrichten kann noch laufen.
+        for (var i = 0; i < 100 && !File.Exists(Path.Combine(ordner, "belege", beleg.Id.ToString("N") + ".bin")); i++)
+        {
+            await dienste.GetRequiredService<Abgleichsteuerung>().Abgleichen(vonHand: false);
+            await Task.Delay(20, TestContext.Current.CancellationToken);
+        }
+        var seite = dienste.GetServices<ISeite>().OfType<EinstellungenSeite>().Single();
+        Assert.Equal(0, seite.Belegzeit.Wert);
+        uhr.Jetzt = uhr.Jetzt.AddDays(8);
+        seite.Belegzeit = seite.Belegzeiten.Single(b => b.Wert == 7);
+        await Warten(() => steuerung.Status.StartsWith("0 von 1 Belegen", StringComparison.Ordinal));
+        Assert.False(belege.Vorhanden(beleg));
+
+        var ansicht = new BelegAnsehen(dienste.GetRequiredService<Buchungsdienste>(), beleg);
+        await ansicht.Vorschau;
+        Assert.True(belege.Vorhanden(beleg));
+        Assert.DoesNotContain("geladen …", ansicht.Hinweis ?? "");
+
+        uhr.Jetzt = uhr.Jetzt.AddDays(8);
+        await steuerung.Pflegen(gleich: true);
+        Assert.False(belege.Vorhanden(beleg));
+        seite.Belegzeit = seite.Belegzeiten[0];
+        await Warten(() => steuerung.Status.StartsWith("1 von 1 Belegen", StringComparison.Ordinal));
+        Assert.True(belege.Vorhanden(beleg));
+    }
+
     /// <summary>Ein Speicherort, der unerwartete Ausnahmen wirft, wie das Netzteil von Android.</summary>
     private sealed class KaputterOrt : IOrdnerAnbieter, ISpeicherort
     {
@@ -459,6 +498,7 @@ public partial class OberflaecheTests
             throw new NotSupportedException("unerwartet");
         }
         public Task<IReadOnlyList<string>> Auflisten(string ordner) => throw new NotSupportedException();
+        public Task<IReadOnlyDictionary<string, long>> Groessen(string ordner) => throw new NotSupportedException();
         public Task<Stream?> Lesen(string pfad) => throw new NotSupportedException();
         public Task Schreiben(string pfad, Stream inhalt) => throw new NotSupportedException();
         public Task Umbenennen(string pfad, string neuerName) => throw new NotSupportedException();

@@ -13,6 +13,9 @@ public interface IBelegspeicher
 {
     Belegablage Ablegen(byte[] original);
 
+    /// <summary>Liegt die Datei auf diesem Gerät? Sonst holt <see cref="Lesen"/> sie vom Speicherort, das kann dauern.</summary>
+    bool Vorhanden(Guid id);
+
     /// <exception cref="BelegFehltException"/>
     /// <exception cref="BelegBeschaedigtException"/>
     byte[] Lesen(Guid id, string pruefsumme);
@@ -24,6 +27,12 @@ public interface IBelegspeicher
     void Loeschen(Guid id);
 }
 
-public sealed class BelegFehltException() : FachlicherFehler("Die Belegdatei fehlt auf diesem Gerät. Synchronisieren holt sie zurück, falls sie am Speicherort liegt.");
+public sealed class BelegFehltException() : FachlicherFehler("Der Beleg liegt weder auf diesem Gerät noch am Speicherort. Vielleicht hat ihn ein anderes Gerät noch nicht synchronisiert.");
+
+/// <summary>Ein Teil der Belege liegt nicht auf diesem Gerät und ließ sich nicht laden.</summary>
+public sealed class BelegeFehlenException(int anzahl) : FachlicherFehler($"{anzahl:N0} Belege liegen nicht auf diesem Gerät und ließen sich nicht laden.")
+{
+    public int Anzahl { get; } = anzahl;
+}
 
 public sealed class BelegBeschaedigtException() : FachlicherFehler("Die Belegdatei ist beschädigt oder wurde verändert.");

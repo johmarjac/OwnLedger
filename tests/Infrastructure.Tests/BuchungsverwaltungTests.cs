@@ -58,6 +58,7 @@ internal sealed class Testbuch : IDisposable
         }
 
         public byte[] Lesen(Guid id, string pruefsumme) => Dateien[id];
+        public bool Vorhanden(Guid id) => true;
         public Belegpruefung Pruefen(IReadOnlyDictionary<Guid, string> erwartet) => new([], [], []);
         public void Loeschen(Guid id) => Dateien.Remove(id);
     }

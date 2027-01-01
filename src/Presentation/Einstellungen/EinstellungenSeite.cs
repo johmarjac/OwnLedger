@@ -30,7 +30,7 @@ public sealed partial class Modulschalter(IModul modul, Modulverwaltung verwaltu
 
 public sealed partial class EinstellungenSeite(
     Designwahl designwahl, Autosperre autosperre, ITresordienst tresor, IAenderungsprotokoll protokoll, IDatenbank datenbank,
-    IGeraet geraet, IFensterdienst fenster, Modulverwaltung module, Abgleichsteuerung abgleich, IVollexport vollexport, IOneDrive oneDrive, Fehlerprotokoll fehlerprotokoll, Updatesteuerung updates, IDialoge dialoge) : Seite(dialoge)
+    IGeraet geraet, IFensterdienst fenster, Modulverwaltung module, Abgleichsteuerung abgleich, IVollexport vollexport, IOneDrive oneDrive, Fehlerprotokoll fehlerprotokoll, Updatesteuerung updates, Belegsteuerung belege, IDialoge dialoge) : Seite(dialoge)
 {
     public override string Titel => "Einstellungen";
     public override string Symbol => "M3 6h10v2H3z M17 6h4v2h-4z M14 4h2v6h-2z M3 16h4v2H3z M11 16h10v2H11z M8 14h2v6H8z";
@@ -66,6 +66,21 @@ public sealed partial class EinstellungenSeite(
 
     public Updatesteuerung Updates => updates;
 
+    public Belegsteuerung Belege => belege;
+
+    public Auswahl<int>[] Belegzeiten { get; } = [new(0, "Alle behalten"), new(1, "Nach 1 Tag freigeben"), new(7, "Nach 7 Tagen freigeben"), new(30, "Nach 30 Tagen freigeben"), new(90, "Nach 90 Tagen freigeben"), new(365, "Nach 1 Jahr freigeben")];
+
+    public Auswahl<int> Belegzeit
+    {
+        get => Belegzeiten.FirstOrDefault(b => b.Wert == belege.Tage) ?? Belegzeiten[3];
+        set
+        {
+            if (value is null || value.Wert == belege.Tage) return;
+            Setzen(() => belege.Tage = value.Wert);
+            _ = belege.Pflegen(gleich: true);
+        }
+    }
+
     public bool UpdatesAutomatisch
     {
         get => updates.Automatisch;
@@ -88,6 +103,7 @@ public sealed partial class EinstellungenSeite(
         abgleich.PropertyChanged -= SynchronisierungGeaendert;
         abgleich.PropertyChanged += SynchronisierungGeaendert;
         SpeicherortZeigen();
+        _ = belege.Zaehlen();
         Sicherungen = [.. tresor.Sicherungen().Select(s => new Sicherungszeile(s.Datei, s.Zeit.ToLocalTime().ToString("dd.MM.yyyy HH:mm", CultureInfo.InvariantCulture), Anlasstext(s.Anlass), $"{Math.Max(1, s.Groesse / 1024):N0} KB"))];
         Module = [.. module.Alle.Select(m => new Modulschalter(m, module))];
         OnPropertyChanged(nameof(Biometrie));
@@ -192,7 +208,15 @@ public sealed partial class EinstellungenSeite(
     private Task SpeicherortTrennen() => Ausfuehren(async () =>
     {
         if (!await Dialoge.Bestaetigen("Synchronisieren beenden?", "Die Daten bleiben auf diesem Gerät und am Speicherort. Sie werden nur nicht mehr synchronisiert.", "Beenden")) return;
-        await tresor.SpeicherortSetzen(null);
+        Dialoge.Nebenbei("Beende das Synchronisieren …", laeuft: true);
+        try { await tresor.SpeicherortSetzen(null); }
+        catch (BelegeFehlenException e)
+        {
+            Dialoge.Nebenbei(null);
+            if (!await Dialoge.Bestaetigen("Belege fehlen auf diesem Gerät", $"{e.Anzahl:N0} Belege liegen nur am Speicherort und lassen sich gerade nicht laden. Nach dem Beenden kannst du sie auf diesem Gerät nicht mehr öffnen.", "Trotzdem beenden")) return;
+            await tresor.SpeicherortSetzen(null, ohneFehlende: true);
+        }
+        Dialoge.Nebenbei(null);
         // Die Anmeldung gilt für alle Tresore auf dem Gerät und geht erst mit dem letzten.
         if (tresor.Vorhandene().All(t => !t.NutztOneDrive)) oneDrive.Abmelden();
         await abgleich.Abgleichen(vonHand: false);
@@ -217,8 +241,18 @@ public sealed partial class EinstellungenSeite(
     [RelayCommand]
     private Task Exportieren() => Ausfuehren(async () =>
     {
-        if (await fenster.DateiSpeichern("Export speichern", $"OwnLedger-{DateTime.Now:yyyy-MM-dd}.olbackup", tresor.Exportieren))
-            Dialoge.Melden("Export gespeichert. Er ist verschlüsselt und lässt sich mit deinem Passwort öffnen.");
+        var fehlend = 0;
+        try
+        {
+            if (!await fenster.DateiSpeichern("Export speichern", $"OwnLedger-{DateTime.Now:yyyy-MM-dd}.olbackup", async ziel =>
+                {
+                    Dialoge.Nebenbei("Exportiere, fehlende Belege werden dafür geladen …", laeuft: true);
+                    fehlend = await tresor.Exportieren(ziel);
+                })) return;
+        }
+        finally { Dialoge.Nebenbei(null); }
+        if (fehlend > 0) await Dialoge.Waehlen("Export unvollständig", $"Der Export ist gespeichert, aber {fehlend:N0} Belege fehlen darin. Sie liegen weder auf diesem Gerät noch am Speicherort.", "Verstanden");
+        else Dialoge.Melden("Export gespeichert. Er ist verschlüsselt und lässt sich mit deinem Passwort öffnen.");
     });
 
     [RelayCommand]

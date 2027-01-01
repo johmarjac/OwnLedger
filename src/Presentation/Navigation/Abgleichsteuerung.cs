@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using OwnLedger.Application;
 using OwnLedger.Application.Tresor;
+using OwnLedger.Presentation.Einstellungen;
 using OwnLedger.Presentation.Grundlage;
 
 namespace OwnLedger.Presentation.Navigation;
@@ -19,6 +20,7 @@ public sealed partial class Abgleichsteuerung : ObservableObject
     private readonly ITresordienst _tresor;
     private readonly IDialoge _dialoge;
     private readonly TimeProvider _uhr;
+    private readonly Belegsteuerung _belege;
     private readonly DispatcherTimer _warten;
     private bool _laeuft;
     private bool _nochmal;
@@ -43,9 +45,9 @@ public sealed partial class Abgleichsteuerung : ObservableObject
     private string Ort => MitOneDrive ? "OneDrive" : "deinem Ordner";
     private string Laufend => $"Synchronisiere mit {Ort} …";
 
-    public Abgleichsteuerung(ITresordienst tresor, IDatenbank datenbank, IDialoge dialoge, TimeProvider uhr)
+    public Abgleichsteuerung(ITresordienst tresor, IDatenbank datenbank, IDialoge dialoge, TimeProvider uhr, Belegsteuerung belege)
     {
-        (_tresor, _dialoge, _uhr) = (tresor, dialoge, uhr);
+        (_tresor, _dialoge, _uhr, _belege) = (tresor, dialoge, uhr, belege);
         _warten = new(Wartezeit, DispatcherPriority.Background, async (_, _) =>
         {
             if (_laeuft) return; // Der nächste Takt versucht es wieder.
@@ -263,6 +265,7 @@ public sealed partial class Abgleichsteuerung : ObservableObject
         _nichtErreichbarGemeldet = false;
         Anzeigen($"Synchronisiert um {_uhr.GetLocalNow():HH:mm}");
         if (!_nochmal) Melden(Erfolg(ergebnis));
+        _ = _belege.Pflegen();
     }
 
     private async void NachGeduldAbbrechbar(int nummer)

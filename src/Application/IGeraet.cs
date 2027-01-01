@@ -26,6 +26,9 @@ public interface IGeraet
     /// <summary>Stellt die ersten Seiten eines PDF als PNG dar. Null, wenn das System das nicht kann.</summary>
     Task<IReadOnlyList<byte[]>?> PdfAnzeigen(byte[] pdf, int hoechstensSeiten);
 
+    /// <summary>Vorgabe, nach wie vielen Tagen ohne Nutzung ein Beleg vom Gerät verschwindet. 0 behält alle.</summary>
+    int BelegeFreigebenNach => 0;
+
     bool ErkenntText { get; }
 
     /// <summary>Liest gedruckten Text aus einem Bild, ohne es zu versenden. Null, wenn es nicht geht.</summary>

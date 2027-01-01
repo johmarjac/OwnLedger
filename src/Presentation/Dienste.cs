@@ -29,6 +29,7 @@ public static class Dienste
         dienste.TryAddSingleton<IFensterdienst>(d => d.GetRequiredService<Fensterdienst>());
         dienste.AddSingleton<Abgleichsteuerung>();
         dienste.AddSingleton<Updatesteuerung>();
+        dienste.AddSingleton<Belegsteuerung>();
         dienste.AddSingleton<Buchungsdienste>();
         dienste.AddSingleton<ISeite, UebersichtSeite>();
         dienste.AddSingleton<Rechnungsdienste>();

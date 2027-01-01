@@ -50,6 +50,15 @@ In den Einstellungen einen Ordner wählen, den Syncthing, eine Cloud oder ein Ne
 
 **Mit OneDrive:** In den Einstellungen „Mit OneDrive verbinden“ und im Browser bei Microsoft anmelden. Auf dem zweiten Gerät beim Start „Aus OneDrive holen“, dann mit dem gewohnten Passwort öffnen. OwnLedger sieht nur seinen eigenen Ordner in deinem OneDrive, nicht deine anderen Dateien. Die Dateien sind verschlüsselt, Microsoft sieht aber den Namen des Tresors, die Größe und den Zeitpunkt. „Synchronisieren beenden“ löscht die Anmeldung vom Gerät, wenn kein anderer Tresor sie braucht. Den Zugriff ganz entziehen kannst du in deinem Microsoft-Konto.
 
+**Belege auf dem Gerät:** Ein neues Gerät holt zuerst nur die Buchhaltung, du kannst also gleich arbeiten. Ein Beleg wird geladen, wenn du ihn öffnest. Auch die Suche nach Text in Belegen geht sofort, ohne dass die Belege auf dem Gerät liegen.
+
+Unter „Einstellungen“ → „Synchronisieren“ → „Belege auf diesem Gerät“ stellst du ein, wann Belege wieder vom Gerät verschwinden: nach 1, 7, 30 oder 90 Tagen oder nach einem Jahr, in denen du sie nicht geöffnet hast. Auf Android sind 30 Tage voreingestellt, auf Windows „Alle behalten“.
+
+- Entfernt wird nur, was in voller Größe am Speicherort liegt. Aus der Buchhaltung verschwindet nichts.
+- Zum Öffnen eines freigegebenen Belegs brauchst du Internet.
+- „Alle behalten“ lädt fehlende Belege im Hintergrund. Stelle das auf mindestens einem Gerät ein, am besten auf dem PC. Sonst liegen ältere Belege nur noch am Speicherort.
+- Für einen Export und vor „Synchronisieren beenden“ lädt die App alle fehlenden Belege. Plane dafür Zeit und Speicherplatz ein.
+
 **Wenn etwas nicht klappt:** In den Einstellungen unter „Fehlerprotokoll“ kannst du technische Angaben ansehen, kopieren oder als Datei speichern und einer Fehlermeldung beilegen. Beträge, Namen und Passwörter stehen nicht darin. Auf der Sperrseite geht es auch ohne offenen Tresor.
 
 Nutze für einen Tresor auf allen Geräten denselben Weg: entweder überall „Mit OneDrive verbinden“ oder überall einen Ordner. Zum Wechseln in den Einstellungen zuerst „Synchronisieren beenden“, dann den neuen Weg wählen.

@@ -14,6 +14,9 @@ public interface ISpeicherort
     /// <summary>Dateinamen in einem Unterordner, "" für den Hauptordner. Leer, wenn der Unterordner fehlt.</summary>
     Task<IReadOnlyList<string>> Auflisten(string ordner);
 
+    /// <summary>Wie <see cref="Auflisten"/>, mit der Größe jeder Datei in Bytes. Negativ, wenn der Anbieter sie nicht verrät.</summary>
+    Task<IReadOnlyDictionary<string, long>> Groessen(string ordner);
+
     /// <summary>Öffnet eine Datei zum Lesen oder liefert null, wenn sie fehlt.</summary>
     Task<Stream?> Lesen(string pfad);
 

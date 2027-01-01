@@ -113,7 +113,7 @@ public sealed partial class AngebotAnsehen : Unterseite
     private Task Antwort(Angebotsstatus? antwort) => Ausfuehren(() => { _d.Angebote.Beantworten(_id, antwort); Angezeigt(); });
 
     [RelayCommand]
-    private Task PdfSpeichern() => Ausfuehren(async () => { await _d.Buchen.Fenster.DateiSpeichern("Angebot speichern", $"Angebot {A.Nummer}.pdf", async ziel => await ziel.WriteAsync(_d.Angebote.Dokument(_id))); });
+    private Task PdfSpeichern() => Ausfuehren(async () => { await _d.Buchen.Fenster.DateiSpeichern("Angebot speichern", $"Angebot {A.Nummer}.pdf", async ziel => await ziel.WriteAsync(await Task.Run(() => _d.Angebote.Dokument(_id)))); });
 
     [RelayCommand]
     private void Kopieren()

@@ -46,6 +46,8 @@ public sealed class Belegverwaltung(Datenbank datenbank, IBelegspeicher speicher
         a.Protokollieren("aufgenommen", "beleg", beleg.Id.ToString("N"), Werte.AlsJson(beleg));
     }
 
+    public bool Vorhanden(Beleg beleg) => speicher.Vorhanden(beleg.Id);
+
     public byte[] Inhalt(Beleg beleg) => speicher.Lesen(beleg.Id, beleg.Pruefsumme);
 
     public void Beschreiben(Guid id, string name, DateOnly? datum, string notiz) => datenbank.Schreiben(a =>

@@ -30,6 +30,9 @@ public sealed class AndroidOrdner(string kennung) : ISpeicherort
 
     public Task<IReadOnlyList<string>> Auflisten(string ordner) => Geschuetzt<IReadOnlyList<string>>(() => [.. Inhalt(ordner, neu: true).Keys]);
 
+    public Task<IReadOnlyDictionary<string, long>> Groessen(string ordner) => Geschuetzt<IReadOnlyDictionary<string, long>>(() =>
+        OrdnerId(ordner) is { } id ? Kinder(id)!.Where(k => !k.IstOrdner).DistinctBy(k => k.Name).ToDictionary(k => k.Name, k => k.Groesse) : []);
+
     public Task<Stream?> Lesen(string pfad) => Geschuetzt(() =>
     {
         var (ordner, name) = Teilen(pfad);
@@ -123,21 +126,25 @@ public sealed class AndroidOrdner(string kennung) : ISpeicherort
 
     private Dictionary<string, string> Inhalt(string ordner, bool neu = false)
     {
-        if (!neu && _bekannt.TryGetValue(ordner, out var vorhanden)) return vorhanden;
-        var dateien = new Dictionary<string, string>();
-        if (OrdnerId(ordner) is { } id)
-            foreach (var kind in Kinder(id)!.Where(k => !k.IstOrdner)) dateien.TryAdd(kind.Name, kind.Id);
-        return _bekannt[ordner] = dateien;
+        // Belege werden zu mehreren gleichzeitig gelesen.
+        lock (_bekannt)
+        {
+            if (!neu && _bekannt.TryGetValue(ordner, out var vorhanden)) return vorhanden;
+            var dateien = new Dictionary<string, string>();
+            if (OrdnerId(ordner) is { } id)
+                foreach (var kind in Kinder(id)!.Where(k => !k.IstOrdner)) dateien.TryAdd(kind.Name, kind.Id);
+            return _bekannt[ordner] = dateien;
+        }
     }
 
-    private List<(string Id, string Name, bool IstOrdner)>? Kinder(string ordner)
+    private List<(string Id, string Name, bool IstOrdner, long Groesse)>? Kinder(string ordner)
     {
         using ICursor? zeiger = Anbieter.Query(DocumentsContract.BuildChildDocumentsUriUsingTree(_baum, ordner)!,
-            [DocumentsContract.Document.ColumnDocumentId, DocumentsContract.Document.ColumnDisplayName, DocumentsContract.Document.ColumnMimeType], (string?)null, null, null);
+            [DocumentsContract.Document.ColumnDocumentId, DocumentsContract.Document.ColumnDisplayName, DocumentsContract.Document.ColumnMimeType, DocumentsContract.Document.ColumnSize], (string?)null, null, null);
         if (zeiger is null) return null;
-        var kinder = new List<(string, string, bool)>();
+        var kinder = new List<(string, string, bool, long)>();
         while (zeiger.MoveToNext())
-            if (zeiger.GetString(0) is { } id && zeiger.GetString(1) is { } name) kinder.Add((id, name, zeiger.GetString(2) == DocumentsContract.Document.MimeTypeDir));
+            if (zeiger.GetString(0) is { } id && zeiger.GetString(1) is { } name) kinder.Add((id, name, zeiger.GetString(2) == DocumentsContract.Document.MimeTypeDir, zeiger.IsNull(3) ? -1 : zeiger.GetLong(3)));
         return kinder;
     }
 }

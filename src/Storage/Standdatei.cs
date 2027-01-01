@@ -119,6 +119,9 @@ internal sealed record Lokalstand(string Name)
     public Guid? Versuch { get; init; }
     public string? Versuchssumme { get; init; }
     public DateTimeOffset? LetzterAbgleich { get; init; }
+
+    /// <summary>Wann zuletzt verglichen wurde, welche Belege am Speicherort liegen.</summary>
+    public DateTimeOffset? BelegeVerglichen { get; init; }
 }
 
 [JsonSourceGenerationOptions(WriteIndented = false)]

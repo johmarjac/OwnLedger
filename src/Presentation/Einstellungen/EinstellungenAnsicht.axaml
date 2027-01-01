@@ -36,6 +36,10 @@
               <Button Classes="accent" Content="Jetzt synchronisieren" Command="{Binding AbgleichenCommand}" IsVisible="{Binding !BrauchtAnmeldung}" />
               <Button Content="Synchronisieren beenden" Command="{Binding SpeicherortTrennenCommand}" />
             </WrapPanel>
+            <TextBlock FontWeight="SemiBold" Text="Belege auf diesem Gerät" Margin="0,8,0,0" />
+            <ComboBox ItemsSource="{Binding Belegzeiten}" SelectedItem="{Binding Belegzeit}" HorizontalAlignment="Stretch" MaxWidth="360" AutomationProperties.Name="Belege auf diesem Gerät" />
+            <TextBlock Classes="hinweis" Text="{Binding Belege.Status}" TextWrapping="Wrap" IsVisible="{Binding Belege.Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <TextBlock Classes="hinweis klein" Text="Freigegeben werden Belege, die du so lange nicht geöffnet hast. Sie bleiben am Speicherort und werden beim Öffnen wieder geladen, dafür brauchst du dann Internet. Stelle auf mindestens einem Gerät „Alle behalten“ ein, am besten auf dem PC." TextWrapping="Wrap" />
             <TextBlock Classes="hinweis klein" Text="Ein Tresor synchronisiert immer nur über einen Ort, auf allen Geräten denselben. Zum Wechseln beende zuerst das Synchronisieren." TextWrapping="Wrap" />
           </StackPanel>
           <StackPanel Spacing="8" IsVisible="{Binding !HatSpeicherort}">

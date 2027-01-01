@@ -28,6 +28,9 @@ public sealed class OneDriveOrdner(OneDriveKonto konto, string ordner) : ISpeich
     public async Task<IReadOnlyList<string>> Auflisten(string unterordner) =>
         [.. (await konto.Kinder(Adresse(unterordner))).Where(k => !k.IstOrdner).Select(k => k.Name)];
 
+    public async Task<IReadOnlyDictionary<string, long>> Groessen(string unterordner) =>
+        (await konto.Kinder(Adresse(unterordner))).Where(k => !k.IstOrdner).DistinctBy(k => k.Name).ToDictionary(k => k.Name, k => k.Groesse);
+
     public async Task<Stream?> Lesen(string pfad)
     {
         var antwort = await konto.Senden(HttpMethod.Get, Adresse(pfad) + "/content");

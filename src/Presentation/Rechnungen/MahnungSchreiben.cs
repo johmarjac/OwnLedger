@@ -76,6 +76,6 @@ public sealed partial class MahnungSchreiben : Unterseite
         var m = Lesen();
         var id = _d.Mahnungen.Erstellen(m);
         Schliessen();
-        await _d.Buchen.Fenster.DateiSpeichern("Mahnung speichern", $"{m.Titel}.pdf", async ziel => await ziel.WriteAsync(_d.Mahnungen.Dokument(id)));
+        await _d.Buchen.Fenster.DateiSpeichern("Mahnung speichern", $"{m.Titel}.pdf", async ziel => await ziel.WriteAsync(await Task.Run(() => _d.Mahnungen.Dokument(id))));
     });
 }

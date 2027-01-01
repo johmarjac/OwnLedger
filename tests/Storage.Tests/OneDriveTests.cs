@@ -74,7 +74,7 @@ internal sealed class FalschesOneDrive : HttpMessageHandler
                 if (pfad.Length > 0 && !Ordner.Contains(pfad)) return new(HttpStatusCode.NotFound);
                 var vorsatz = pfad.Length == 0 ? "" : pfad + "/";
                 var alle = Ordner.Where(o => o.StartsWith(vorsatz, StringComparison.Ordinal) && !o[vorsatz.Length..].Contains('/')).Select(o => "{\"name\":" + JsonSerializer.Serialize(o[vorsatz.Length..]) + ",\"folder\":{}}")
-                    .Concat(Dateien.Keys.Where(d => d.StartsWith(vorsatz, StringComparison.Ordinal) && !d[vorsatz.Length..].Contains('/')).Select(d => "{\"name\":" + JsonSerializer.Serialize(d[vorsatz.Length..]) + "}")).ToList();
+                    .Concat(Dateien.Keys.Where(d => d.StartsWith(vorsatz, StringComparison.Ordinal) && !d[vorsatz.Length..].Contains('/')).Select(d => "{\"name\":" + JsonSerializer.Serialize(d[vorsatz.Length..]) + ",\"size\":" + Dateien[d].Length + "}")).ToList();
                 var ab = adresse.Query.Contains("ab=", StringComparison.Ordinal) ? int.Parse(adresse.Query[(adresse.Query.IndexOf("ab=", StringComparison.Ordinal) + 3)..]) : 0;
                 var weiter = ab + Seitengroesse < alle.Count ? $",\"@odata.nextLink\":\"https://graph.microsoft.com{adresse.AbsolutePath}?ab={ab + Seitengroesse}\"" : "";
                 return Json("{\"value\":[" + string.Join(',', alle.Skip(ab).Take(Seitengroesse)) + "]" + weiter + "}");
@@ -213,6 +213,29 @@ public sealed class OneDriveTests : IDisposable
         await b.Tresor.KonfliktLoesen(Konfliktwahl.EigenenBehalten);
         Assert.Contains(_server.Dateien.Keys, d => d.StartsWith(ordner + "/backups/", StringComparison.Ordinal));
         Assert.DoesNotContain(_server.Dateien.Keys, d => d.Contains("buch.neu-", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task VieleBelegeBremsenDasSynchronisierenNicht()
+    {
+        var konto = Konto("a").Konto;
+        var g = Geraet("PC", konto);
+        await g.Tresor.Anlegen("Firma", Testgeraet.Passwort);
+        await konto.Anmelden(Ende);
+        var ordner = await konto.OrdnerFuer(g.Tresor.Aktueller!);
+        await g.Tresor.SpeicherortSetzen(konto.Kennung(ordner));
+        var erster = g.Belege.Ablegen([1, 2, 3]);
+        await g.Tresor.Abgleichen();
+        for (var i = 0; i < 30_000; i++) _server.Dateien[$"{ordner}/belege/{Guid.NewGuid():N}.bin"] = [1];
+        await g.Tresor.BelegePflegen(30, gleich: true, abbruch: Ende);
+
+        _server.Aufrufe.Clear();
+        g.Belege.Ablegen([4]);
+        g.Buchen("eins");
+        Assert.Equal(Abgleichergebnis.Hochgeladen, (await g.Tresor.Abgleichen()).Ergebnis);
+        Assert.InRange(_server.Aufrufe.Count, 1, 25);
+        Assert.DoesNotContain(_server.Aufrufe, a => a.Contains("belege:/children", StringComparison.Ordinal));
+        Assert.Equal([1, 2, 3], g.Belege.Lesen(erster.Id, erster.Pruefsumme));
     }
 
     [Fact]

@@ -41,6 +41,8 @@ public sealed class Belegtexte(Datenbank datenbank, IBelege belege, IGeraet gera
         }
         catch (Exception) when (datenbank.IstOffen) { }
         catch (Exception) { return ""; }
+        try { if (Text(beleg.Id).Length == 0 && !belege.Vorhanden(beleg)) await Task.Run(() => belege.Inhalt(beleg)); }
+        catch (Exception) { return ""; }
         var laeuft = Erschliessen();
         while (true)
         {
@@ -89,7 +91,9 @@ public sealed class Belegtexte(Datenbank datenbank, IBelege belege, IGeraet gera
     private List<Beleg> Offene()
     {
         var fertig = datenbank.Lesen(a => a.Liste("SELECT beleg_id FROM beleg_text", r => Guid.Parse(r.GetString(0)))).ToHashSet();
-        lock (_sperre) return [.. belege.Suchen().Where(b => !b.IstXml && !fertig.Contains(b.Id) && !_ausgelassen.Contains(b.Id))];
+        lock (_sperre) return [.. belege.Suchen().Where(b => !b.IstXml && !fertig.Contains(b.Id) && !_ausgelassen.Contains(b.Id))
+            // Nur für die Suche wird nichts geladen. Das Gerät, das den Beleg aufgenommen hat, liest ihn selbst.
+            .Where(belege.Vorhanden)];
     }
 
     /// <summary>Null, wenn dieses Gerät den Text nicht lesen kann. Ein anderes kann es dann noch versuchen.</summary>

@@ -13,7 +13,7 @@ internal sealed class Testgeraet : IDisposable
     public Testgeraet(string name, ISpeicherort? ort = null, TimeProvider? uhr = null, ISpeicherortAnbieter? anbieter = null)
     {
         Ordner = Directory.CreateTempSubdirectory("ownledger").FullName;
-        Belege = new Belegspeicher(new Verschluesselung());
+        Belege = new Belegspeicher(new Verschluesselung(), uhr);
         Datenbank = new Datenbank();
         var einstellungen = new GeraeteEinstellungen(new Datenordner(Ordner));
         einstellungen.Schreiben("geraet.name", name);
@@ -50,18 +50,33 @@ internal sealed class Wackelkontakt(ISpeicherort ziel) : ISpeicherort
     /// <summary>Läuft einmal, nachdem die neue Datei hochgeladen ist, aber bevor sie gilt.</summary>
     public Func<Task>? NachSchreiben { get; set; }
 
-    /// <summary>Läuft einmal, während der Abgleich die Belege durchsieht.</summary>
-    public Action? BeimAuflisten { get; set; }
+    /// <summary>Läuft einmal, während der Abgleich den fremden Stand liest.</summary>
+    public Action? BeimLesen { get; set; }
+    public int Belegabfragen { get; private set; }
+    public int Gelesen { get; private set; }
+    public bool Offline { get; set; }
 
     public string Name => ziel.Name;
-    public Task<bool> Erreichbar() => ziel.Erreichbar();
+    public Task<bool> Erreichbar() => Offline ? Task.FromResult(false) : ziel.Erreichbar();
     public Task<IReadOnlyList<string>> Auflisten(string ordner)
     {
-        if (ordner == "belege" && BeimAuflisten is { } aktion) { BeimAuflisten = null; aktion(); }
+        if (ordner == "belege") Belegabfragen++;
         return ziel.Auflisten(ordner);
     }
 
-    public Task<Stream?> Lesen(string pfad) => ziel.Lesen(pfad);
+    public Task<IReadOnlyDictionary<string, long>> Groessen(string ordner)
+    {
+        Belegabfragen++;
+        return Offline ? throw new IOException("Verbindung verloren") : ziel.Groessen(ordner);
+    }
+
+    public Task<Stream?> Lesen(string pfad)
+    {
+        if (Offline) throw new IOException("Verbindung verloren");
+        if (pfad.StartsWith("belege", StringComparison.Ordinal)) Gelesen++;
+        else if (BeimLesen is { } aktion) { BeimLesen = null; aktion(); }
+        return ziel.Lesen(pfad);
+    }
 
     public async Task Schreiben(string pfad, Stream inhalt)
     {

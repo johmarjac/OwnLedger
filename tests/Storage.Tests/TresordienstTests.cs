@@ -235,7 +235,7 @@ public sealed class TresordienstTests : IDisposable
         var (a, b) = await ZweiGeraete(ort);
         b.Buchen("von B");
         await b.Tresor.Abgleichen();
-        ort.BeimAuflisten = () => a.Buchen("dazwischen");
+        ort.BeimLesen = () => a.Buchen("dazwischen");
         try { await a.Tresor.Abgleichen(); } catch (FachlicherFehler) { }
         var sicherungen = a.Tresor.Sicherungen();
         Assert.True(a.Texte().Contains("dazwischen") || sicherungen.Count > 0);
