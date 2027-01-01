@@ -43,11 +43,18 @@ public sealed partial class BankSeite(IBankimport bank, Buchungsdienste buchen, 
     private Task Einlesen() => Ausfuehren(async () =>
     {
         var konten = Konten();
-        if ((await buchen.Fenster.DateienOeffnen("Kontoumsätze öffnen", false, "csv", "xlsx", "txt", "xml", "zip")).FirstOrDefault() is { } datei) Oeffnen(konten, datei);
+        if ((await buchen.Fenster.DateienOeffnen("Kontoumsätze öffnen", false, "csv", "xlsx", "pdf", "txt", "xml", "zip")).FirstOrDefault() is { } datei) Oeffnen(konten, datei);
     });
 
     /// <summary>Für Dateien, die eine andere App an OwnLedger übergibt.</summary>
     public Task Einlesen(GewaehlteDatei datei) => Ausfuehren(() => Oeffnen(Konten(), datei));
+
+    /// <summary>Ob in der Datei Umsätze zu erkennen sind.</summary>
+    public bool IstAuszug(GewaehlteDatei datei)
+    {
+        try { return bank.Lesen(datei.Inhalt).Zeilen.Count > 0; }
+        catch (FachlicherFehler) { return false; }
+    }
 
     private List<Geldkonto> Konten()
     {
@@ -207,6 +214,7 @@ public sealed partial class CsvEinlesen : Unterseite
             Zusammenfassung = alle.Count == 0 ? "Mit dieser Zuordnung sind keine Umsätze zu erkennen." :
                 $"{alle.Count} Umsätze vom {Anzeige.Datum(alle.Min(u => u.Tag))} bis {Anzeige.Datum(alle.Max(u => u.Tag))}. Eingänge {Anzeige.Euro(new(alle.Where(u => u.Betrag.Cent > 0).Sum(u => u.Betrag.Cent)))}, Ausgänge {Anzeige.Euro(new(alle.Where(u => u.Betrag.Cent < 0).Sum(u => u.Betrag.Cent)))}.";
             if (_bank.Uebersprungen(_tabelle, Zuordnung()) is > 0 and var n) Zusammenfassung += $" {n} {(n == 1 ? "Zeile zählt" : "Zeilen zählen")} nicht, weil sie in fremder Währung oder nicht ausgeführt {(n == 1 ? "ist" : "sind")}.";
+            if (_tabelle.Hinweis.Length > 0) Zusammenfassung += " " + _tabelle.Hinweis;
         }
         catch (FachlicherFehler e) { (Lesbar, Beispiele, Zusammenfassung) = (false, [], e.Message); }
     }

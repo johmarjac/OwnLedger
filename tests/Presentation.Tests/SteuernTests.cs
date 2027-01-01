@@ -66,6 +66,41 @@ public partial class OberflaecheTests
         Assert.IsNotType<CsvEinlesen>(haupt.Inhalt);
     }
 
+    [AvaloniaFact]
+    public async Task UebergebenesPdfWirdKontoauszugOderBeleg()
+    {
+        static byte[] Pdf(params string[] zeilen)
+        {
+            using var b = new UglyToad.PdfPig.Writer.PdfDocumentBuilder();
+            var schrift = b.AddStandard14Font(UglyToad.PdfPig.Fonts.Standard14Fonts.Standard14Font.Helvetica);
+            var seite = b.AddPage(UglyToad.PdfPig.Content.PageSize.A4);
+            for (var i = 0; i < zeilen.Length; i++) seite.AddText(zeilen[i], 10, new(40, 700 - 30 * i), schrift);
+            return b.Build();
+        }
+        using var dienste = await MitKunde(new TestFenster());
+        var (wurzel, haupt, belege) = (dienste.GetRequiredService<WurzelModell>(), dienste.GetRequiredService<HauptModell>(), dienste.GetRequiredService<IBelege>());
+
+        // Ohne Umsätze bleibt nur der Beleg.
+        await wurzel.DateiEmpfangen(new("Brief.pdf", Pdf("Vielen Dank")));
+        Assert.IsType<BelegAnsehen>(haupt.Inhalt);
+        Assert.Equal("Brief.pdf", belege.Suchen().Single().Name);
+
+        var auszug = new GewaehlteDatei("Auszug.pdf", Pdf("01.03.2026 Hosting -10,00", "02.03.2026 Kunde 50,00"));
+        var wahl = wurzel.DateiEmpfangen(auszug);
+        await Warten(() => wurzel.Dialog.Offen);
+        wurzel.Dialog.Antworten[0].Befehl.Execute(null);
+        await wahl;
+        Assert.Contains("2 Umsätze", Assert.IsType<CsvEinlesen>(haupt.Inhalt).Zusammenfassung);
+        Assert.Single(belege.Suchen());
+
+        wahl = wurzel.DateiEmpfangen(auszug);
+        await Warten(() => wurzel.Dialog.Offen);
+        wurzel.Dialog.Antworten[1].Befehl.Execute(null);
+        await wahl;
+        Assert.IsType<BelegAnsehen>(haupt.Inhalt);
+        Assert.Equal(2, belege.Suchen().Count);
+    }
+
     [Theory]
     [InlineData("Hosting", "Hosting", "Hosting", "")]
     [InlineData("Gebühr", "Hosting", "Gebühr", "Hosting")]

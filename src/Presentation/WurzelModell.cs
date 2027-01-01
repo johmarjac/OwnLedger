@@ -53,14 +53,14 @@ public sealed partial class WurzelModell : ObservableObject
     {
         _uebergeben = datei;
         if (Offen && Inhalt == _haupt) await UebergebeneDateiOeffnen();
-        else _sperre.Hinweis = "Der Kontoauszug öffnet sich, sobald du entsperrt hast.";
+        else _sperre.Hinweis = "Die Datei öffnet sich, sobald du entsperrt hast.";
     }
 
     private async Task UebergebeneDateiOeffnen()
     {
         if (_uebergeben is not { } datei) return;
         (_uebergeben, _sperre.Hinweis) = (null, null);
-        await _haupt.KontoauszugOeffnen(datei);
+        await _haupt.DateiOeffnen(datei);
     }
 
     public Task InDenHintergrund() => _haupt.Abgleich.Abgleichen(vonHand: false);

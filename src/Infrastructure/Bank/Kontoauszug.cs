@@ -13,7 +13,7 @@ internal static class Kontoauszug
 
     public static CsvTabelle Lesen(byte[] datei)
     {
-        if (datei.AsSpan().StartsWith("%PDF"u8)) throw new FachlicherFehler("Aus einer PDF-Datei lassen sich keine Umsätze einlesen. Exportiere den Kontoauszug bitte als Excel- oder CSV-Datei.");
+        if (datei.AsSpan().StartsWith("%PDF"u8)) return AuszugPdf.Lesen(datei);
         if (datei.AsSpan().StartsWith((ReadOnlySpan<byte>)[0xD0, 0xCF, 0x11, 0xE0])) throw new FachlicherFehler("Das ist eine Datei im alten Excel-Format. Speichere sie bitte als XLSX oder CSV.");
         if (Xlsx.Lesen(datei) is { } blaetter) return Beste(blaetter);
         if (Camt.Lesen(datei) is { } camt) return camt.Zeilen.Count > 0 ? camt : throw new FachlicherFehler("Dieser Kontoauszug enthält keine gebuchten Umsätze.");

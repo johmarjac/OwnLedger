@@ -5,6 +5,7 @@ using OwnLedger.Application;
 using OwnLedger.Application.Buchen;
 using OwnLedger.Application.Tresor;
 using OwnLedger.Presentation.Bank;
+using OwnLedger.Presentation.Buchen;
 using OwnLedger.Presentation.Grundlage;
 
 namespace OwnLedger.Presentation.Navigation;
@@ -61,14 +62,34 @@ public sealed partial class HauptModell : Modell
         else Aktuell = seite;
     }
 
-    /// <summary>Öffnet eine Datei, die eine andere App übergeben hat, als Kontoauszug.</summary>
-    public async Task KontoauszugOeffnen(GewaehlteDatei datei)
+    /// <summary>Öffnet eine Datei, die eine andere App übergeben hat: Kontoauszüge unter Bank, andere PDF-Dateien als Beleg.</summary>
+    public async Task DateiOeffnen(GewaehlteDatei datei)
     {
-        if (Seiten.OfType<BankSeite>().FirstOrDefault() is not { } bank) return;
-        if (bank.Unterseite is { Ungespeichert: true } && !await Dialoge.Bestaetigen("Eingaben verwerfen?", "Unter „Bank“ sind Änderungen noch nicht gespeichert.", "Verwerfen")) return;
-        bank.Unterseite = null;
-        Aktuell = bank;
-        await bank.Einlesen(datei);
+        var (bank, belege) = (Seiten.OfType<BankSeite>().FirstOrDefault(), Seiten.OfType<BelegeSeite>().FirstOrDefault());
+        if (belege is not null && datei.Inhalt.AsSpan().StartsWith("%PDF"u8))
+        {
+            var alsBeleg = bank is null || !await Task.Run(() => bank.IstAuszug(datei));
+            // Auch eine Rechnung kann Zeilen mit Datum und Betrag haben.
+            if (!alsBeleg)
+            {
+                if (await Dialoge.Waehlen("Was ist das?", $"In „{datei.Name}“ stehen Zeilen mit Datum und Betrag.", "Kontoauszug einlesen", "Als Beleg ablegen") is not { } wahl) return;
+                alsBeleg = wahl == 1;
+            }
+            if (alsBeleg)
+            {
+                if (await Freimachen(belege)) await belege.Aufnehmen(datei);
+                return;
+            }
+        }
+        if (bank is not null && await Freimachen(bank)) await bank.Einlesen(datei);
+    }
+
+    private async Task<bool> Freimachen(Seite seite)
+    {
+        if (seite.Unterseite is { Ungespeichert: true } && !await Dialoge.Bestaetigen("Eingaben verwerfen?", $"Unter „{seite.Titel}“ sind Änderungen noch nicht gespeichert.", "Verwerfen")) return false;
+        seite.Unterseite = null;
+        Aktuell = seite;
+        return true;
     }
 
     [RelayCommand]

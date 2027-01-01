@@ -34,6 +34,10 @@ public sealed class Bankimport(Datenbank datenbank, IBuchungen buchungen, IRechn
         {
             var anfang = a.Liste("SELECT anfang_am FROM geldkonto WHERE id=$k", r => r.Tag(0), ("$k", konto)).Single();
             int neu = 0, bekannt = 0, frueher = 0;
+            // Derselbe Umsatz heißt in PDF und Excel etwas anders. Gleicher Tag, Betrag und Name gilt als derselbe, wenn ihn diese Datei nicht schon wortgleich enthält.
+            var wortgleich = umsaetze.ToHashSet();
+            var andere = a.Liste("SELECT tag, betrag_cent, partner, iban, zweck FROM bankumsatz WHERE geldkonto_id=$k", r => new Kontoumsatz(r.Tag(0), r.Betrag(1), r.GetString(2), r.GetString(3), r.GetString(4)), ("$k", konto))
+                .Where(u => !wortgleich.Contains(u)).GroupBy(Kern).ToDictionary(g => g.Key, g => g.Count());
             // Gleiche Umsätze eines Tages werden durchgezählt. So bleiben zwei echte gleiche Zahlungen zwei, dieselbe Zeile aus zwei Dateien aber eine.
             foreach (var gruppe in umsaetze.GroupBy(u => u))
             {
@@ -41,6 +45,7 @@ public sealed class Bankimport(Datenbank datenbank, IBuchungen buchungen, IRechn
                 for (var nr = 1; nr <= gruppe.Count(); nr++)
                 {
                     if (u.Tag < anfang) frueher++;
+                    else if (andere.GetValueOrDefault(Kern(u)) is > 0 and var uebrig) { andere[Kern(u)] = uebrig - 1; bekannt++; }
                     else if (a.Ausfuehren("INSERT INTO bankumsatz(geldkonto_id, tag, betrag_cent, partner, iban, zweck, laufend) VALUES($k,$t,$b,$p,$i,$z,$n) ON CONFLICT DO NOTHING",
                         ("$k", konto), ("$t", u.Tag), ("$b", u.Betrag.Cent), ("$p", u.Partner), ("$i", u.Iban), ("$z", u.Zweck), ("$n", nr)) > 0) neu++;
                     else bekannt++;
@@ -51,6 +56,8 @@ public sealed class Bankimport(Datenbank datenbank, IBuchungen buchungen, IRechn
             return new Einleseergebnis(neu, bekannt, frueher);
         });
     }
+
+    private static (DateOnly, Geldbetrag, string) Kern(Kontoumsatz u) => (u.Tag, u.Betrag, (u.Partner.Length > 0 ? u.Partner : u.Zweck).ToUpperInvariant());
 
     public IReadOnlyList<Bankumsatz> Offene()
     {

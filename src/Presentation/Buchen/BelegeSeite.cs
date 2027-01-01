@@ -60,6 +60,14 @@ public sealed partial class BelegeSeite(Buchungsdienste dienste) : Seite(dienste
         if (dateien.Count > neu) Dialoge.Melden($"{neu} aufgenommen, {dateien.Count - neu} waren schon vorhanden.");
     });
 
+    /// <summary>Für Dateien, die eine andere App an OwnLedger übergibt.</summary>
+    public Task Aufnehmen(GewaehlteDatei datei) => Ausfuehren(() =>
+    {
+        var vorher = dienste.Belege.Suchen().Count;
+        Unterseite = new BelegAnsehen(dienste, dienste.Belege.Aufnehmen(datei.Name, datei.Inhalt));
+        Dialoge.Melden(dienste.Belege.Suchen().Count > vorher ? "Als Beleg aufgenommen." : "Dieser Beleg war schon vorhanden.");
+    });
+
     [RelayCommand]
     private Task Foto() => Ausfuehren(async () =>
     {

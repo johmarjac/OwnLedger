@@ -39,13 +39,15 @@ public class Oberflaeche() : Presentation.App(Verdrahten())
 [IntentFilter([Intent.ActionView], Categories = [Intent.CategoryDefault, Intent.CategoryBrowsable], DataScheme = "de.ownledger.app", DataHost = "anmeldung")]
 [IntentFilter([Intent.ActionView], Categories = [Intent.CategoryDefault], DataSchemes = ["content"], DataMimeTypes = [Csv, CsvAlt, CsvApp, Excel, ExcelAlt, Xml, XmlApp], Label = "Kontoauszug einlesen")]
 [IntentFilter([Intent.ActionSend], Categories = [Intent.CategoryDefault], DataMimeTypes = [Csv, CsvAlt, CsvApp, Excel, ExcelAlt, Xml, XmlApp], Label = "Kontoauszug einlesen")]
+[IntentFilter([Intent.ActionView], Categories = [Intent.CategoryDefault], DataSchemes = ["content"], DataMimeTypes = [Pdf], Label = "Kontoauszug oder Beleg")]
+[IntentFilter([Intent.ActionSend], Categories = [Intent.CategoryDefault], DataMimeTypes = [Pdf], Label = "Kontoauszug oder Beleg")]
 public class MainActivity : AvaloniaMainActivity
 {
     /// <summary>Hierhin schickt der Browser nach der Anmeldung zurück. Steht genauso in der Registrierung bei Microsoft.</summary>
     public const string Rueckadresse = "de.ownledger.app://anmeldung";
 
     private const string Csv = "text/csv", CsvAlt = "text/comma-separated-values", CsvApp = "application/csv", Xml = "text/xml", XmlApp = "application/xml",
-        Excel = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", ExcelAlt = "application/vnd.ms-excel";
+        Excel = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", ExcelAlt = "application/vnd.ms-excel", Pdf = "application/pdf";
 
     private const int FotoAnfrage = 4711;
     private static TaskCompletionSource<Uri>? _rueckkehr;
@@ -102,7 +104,7 @@ public class MainActivity : AvaloniaMainActivity
                     if (ziel.Length + n > Presentation.Grundlage.Fensterdienst.HoechstgroesseMb * 1024L * 1024) { app.Hinweisen("Die übergebene Datei ist zu groß."); return; }
                     ziel.Write(puffer, 0, n);
                 }
-                app.DateiEmpfangen("Kontoauszug", ziel.ToArray());
+                app.DateiEmpfangen(Dateiname(adresse) ?? "Geteilte Datei", ziel.ToArray());
             }
             catch (Exception e)
             {
@@ -111,6 +113,17 @@ public class MainActivity : AvaloniaMainActivity
             }
         });
         return true;
+    }
+
+    private string? Dateiname(global::Android.Net.Uri adresse)
+    {
+        try
+        {
+            using var zeiger = ContentResolver!.Query(adresse, [global::Android.Provider.IOpenableColumns.DisplayName], null, null, null);
+            return zeiger?.MoveToFirst() == true && zeiger.GetString(0) is { Length: > 0 } name ? name : null;
+        }
+        // Der Name ist nur Beiwerk, und fremde Apps antworten hier mit allem Möglichen.
+        catch (Exception) { return null; }
     }
 
     private static global::Android.Net.Uri? Beigelegt(Intent absicht) => OperatingSystem.IsAndroidVersionAtLeast(33)

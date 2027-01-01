@@ -3,8 +3,9 @@ using OwnLedger.Domain.Buchen;
 
 namespace OwnLedger.Application.Bank;
 
-/// <summary>Inhalt einer CSV-Datei ab der Kopfzeile.</summary>
-public sealed record CsvTabelle(IReadOnlyList<string> Spalten, IReadOnlyList<IReadOnlyList<string>> Zeilen);
+/// <summary>Inhalt einer Datei ab der Kopfzeile.</summary>
+/// <param name="Hinweis">Was der Benutzer vor dem Einlesen wissen sollte, zum Beispiel ob die Kontostände aufgehen.</param>
+public sealed record CsvTabelle(IReadOnlyList<string> Spalten, IReadOnlyList<IReadOnlyList<string>> Zeilen, string Hinweis = "");
 
 /// <summary>Welche Spalte was enthält. Entweder ein Betrag mit Vorzeichen, ein Betrag mit Soll/Haben-Kennzeichen oder getrennte Spalten für Aus- und Eingang.</summary>
 /// <param name="Gebuehr">Zahlungsdienste nennen ihre Gebühr oft getrennt vom Betrag. Sie wird ein eigener Umsatz.</param>
@@ -26,10 +27,10 @@ public sealed record Bankvorschlag(Vorschlagsart Art, string Text, long? Buchung
 
 public sealed record Bankumsatz(long Id, long GeldkontoId, Kontoumsatz Umsatz, Bankvorschlag? Vorschlag);
 
-/// <summary>Übernimmt Kontoumsätze aus CSV- und CAMT-Dateien und gleicht sie mit Rechnungen und Buchungen ab.</summary>
+/// <summary>Übernimmt Kontoumsätze aus CSV-, Excel-, CAMT- und PDF-Dateien und gleicht sie mit Rechnungen und Buchungen ab.</summary>
 public interface IBankimport
 {
-    /// <summary>Erkennt CAMT, sonst Zeichensatz, Trennzeichen und Kopfzeile einer CSV-Datei. Wirft einen fachlichen Fehler, wenn das nicht gelingt.</summary>
+    /// <summary>Erkennt CAMT, Excel und PDF, sonst Zeichensatz, Trennzeichen und Kopfzeile einer CSV-Datei. Wirft einen fachlichen Fehler, wenn das nicht gelingt.</summary>
     CsvTabelle Lesen(byte[] datei);
 
     /// <summary>Zuordnung vom letzten Einlesen mit denselben Spalten, sonst nach den Spaltennamen geraten.</summary>
