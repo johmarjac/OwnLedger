@@ -48,7 +48,7 @@ Eine kostenlose, quelloffene Buchhaltung für Selbstständige, Freiberufler und 
 - OCR und Volltextsuche in Belegen, lokal auf dem Gerät, umgesetzt, unter Windows noch ungeprüft
 - Abgleich direkt über OneDrive, freiwillig, auf ausdrücklichen Wunsch. Umgesetzt (docs/OneDrive.md)
 - Abgleich direkt über Nextcloud, S3, SFTP und FTP, auf ausdrücklichen Wunsch. Umgesetzt und mit echten Servern erprobt (Nextcloud 35, OpenSSH, vsftpd, ProFTPD, S3 mit einem Testserver). Wiederholen mit `EchteServerTests`
-- Abgleich über Google Drive: umgesetzt und registriert, unter Windows mit echtem Konto erprobt (docs/GoogleDrive.md)
+- Abgleich über Google Drive: umgesetzt und registriert, unter Windows und Android mit echtem Konto erprobt (docs/GoogleDrive.md)
 
 ### Später
 
