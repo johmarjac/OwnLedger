@@ -2,7 +2,7 @@
 
 Nur für alle, die OwnLedger bauen oder veröffentlichen. Wer die App benutzt, braucht das nicht.
 
-Google verlangt, dass sich jede App einmal registriert. Solange die Kennung in `src/Storage/Cloud/GoogleDrive.cs` (`GoogleZugang.Registriert`) leer ist, zeigt OwnLedger Google Drive nicht an. Das kostet nichts.
+Google verlangt, dass sich jede App einmal registriert. Solange beim Bauen der Clientschlüssel fehlt, zeigt OwnLedger Google Drive nicht an. Das kostet nichts.
 
 ## Registrieren
 
@@ -20,7 +20,7 @@ Der Android-Client braucht keinen Eintrag im Code: Google erkennt die App an Pak
 
 ## Eintragen
 
-Client-ID und Clientschlüssel der **Desktop-App** in `GoogleZugang.Registriert` eintragen und beide Apps neu bauen. Google verlangt den Clientschlüssel auch bei Programmen auf dem PC, behandelt ihn dort aber nicht als Geheimnis, weil ihn jeder aus dem Programm auslesen kann. Die Anmeldung sichert stattdessen PKCE.
+Die Client-ID der **Desktop-App** steht in `src/Storage/Cloud/GoogleDrive.cs` (`GoogleZugang`). Der Clientschlüssel gehört nicht ins Repo, sondern in die Datei `.ownledger\google-clientschluessel.txt` im Benutzerordner, als einzige Zeile. Von dort kommt er beim Bauen in beide Apps. Google verlangt den Clientschlüssel auch bei Programmen auf dem PC, behandelt ihn dort aber nicht als Geheimnis, weil ihn jeder aus dem Programm auslesen kann. Die Anmeldung sichert stattdessen PKCE.
 
 ## Danach prüfen
 

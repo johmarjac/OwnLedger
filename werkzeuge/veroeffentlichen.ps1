@@ -6,6 +6,7 @@ Baut OwnLedger für Android und Windows auf diesem PC und veröffentlicht beides
 Die Version kommt aus Directory.Build.props. Werkzeuge liegen unter OWNLEDGER_WERKZEUGE (sonst ~\android-dev: dotnet, jdk, sdk).
 Der Signaturschlüssel liegt unter OWNLEDGER_SIGNATUR (sonst ~\.ownledger): signatur.jks und kennwort.txt,
 das Kennwort mit ConvertFrom-SecureString für das Windows-Konto verschlüsselt.
+Googles Clientschlüssel liegt immer in ~\.ownledger\google-clientschluessel.txt, siehe docs/GoogleDrive.md.
 .PARAMETER Notizen
 Datei mit den Änderungen in Markdown.
 .PARAMETER NurBauen
@@ -41,6 +42,8 @@ $bauwerkzeuge = (Get-ChildItem "$w\sdk\build-tools" -Directory | Sort-Object { [
 $geheim = $env:OWNLEDGER_SIGNATUR ?? "$HOME\.ownledger"
 $schluessel = "$geheim\signatur.jks"
 if (-not (Test-Path $schluessel)) { throw "Der Signaturschlüssel fehlt: $schluessel" }
+$google = "$HOME\.ownledger\google-clientschluessel.txt"
+if (-not (Test-Path $google) -or (Get-Content $google -Raw).Trim() -notmatch '^GOCSPX-[\w-]+$') { throw "Googles Clientschlüssel fehlt oder ist unvollständig: $google" }
 
 $aus = "$repo\publish\$version"
 if (Test-Path $aus) { Remove-Item -Recurse -Force $aus }

@@ -5,5 +5,13 @@
     <PackageReference Include="FluentFTP" />
     <ProjectReference Include="../Application/Application.csproj" />
   </ItemGroup>
+  <!-- Googles Clientschlüssel liegt nicht im Repo. Ohne die Datei bietet die App Google Drive nicht an, siehe docs/GoogleDrive.md. -->
+  <PropertyGroup>
+    <GoogleSchluesseldatei Condition="'$(GoogleSchluesseldatei)' == ''">$([System.Environment]::GetFolderPath(SpecialFolder.UserProfile))/.ownledger/google-clientschluessel.txt</GoogleSchluesseldatei>
+    <GoogleClientschluessel Condition="Exists('$(GoogleSchluesseldatei)')">$([System.IO.File]::ReadAllText('$(GoogleSchluesseldatei)').Trim())</GoogleClientschluessel>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(GoogleClientschluessel)' != ''">
+    <AssemblyMetadata Include="GoogleClientschluessel" Value="$(GoogleClientschluessel)" />
+  </ItemGroup>
   <ItemGroup><InternalsVisibleTo Include="OwnLedger.Storage.Tests" /></ItemGroup>
 </Project>

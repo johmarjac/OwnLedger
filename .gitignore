@@ -8,3 +8,5 @@ TestResults/
 *.dbx
 *.keystore
 *.jks
+google-clientschluessel.txt
+client_secret*.json

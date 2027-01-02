@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Globalization;
 using System.Net;
 using System.Text.Json;
@@ -8,11 +9,16 @@ namespace OwnLedger.Storage.Cloud;
 
 /// <summary>
 /// Kennung, unter der OwnLedger bei Google registriert ist. Google verlangt auch von Apps auf PCs ein „Geheimnis“, behandelt es aber ausdrücklich nicht als eines.
-/// Leer bietet die App Google Drive nicht an. Anleitung in docs/GoogleDrive.md.
+/// Es kommt beim Bauen aus einer Datei außerhalb des Repos. Fehlt es, bietet die App Google Drive nicht an. Anleitung in docs/GoogleDrive.md.
 /// </summary>
 public sealed record GoogleZugang(string ClientId, string Geheimnis, Func<HttpMessageHandler>? Netz = null)
 {
-    public static GoogleZugang Registriert { get; } = new("", "");
+    public static GoogleZugang Registriert { get; } = Aus(typeof(GoogleZugang).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+        .FirstOrDefault(a => a.Key == "GoogleClientschluessel")?.Value);
+
+    internal static GoogleZugang Aus(string? geheimnis) => string.IsNullOrWhiteSpace(geheimnis)
+        ? new("", "")
+        : new("913514891879-ihm24pdngu9k389vtda5uvp0u4g7eft7.apps.googleusercontent.com", geheimnis);
 }
 
 /// <summary>Google Drive. Das Recht „drive.file“ zeigt OwnLedger nur Dateien, die es selbst angelegt hat.</summary>
