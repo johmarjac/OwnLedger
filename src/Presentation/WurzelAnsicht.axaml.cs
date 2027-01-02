@@ -9,6 +9,8 @@ namespace OwnLedger.Presentation;
 public partial class WurzelAnsicht : UserControl
 {
     public const double SchmalUnter = 700;
+    private const double KleinsteFlaeche = 10;
+    private Size? _flaeche;
     private bool? _istSchmal;
     private IInputPane? _tastatur;
     private IInsetsManager? _leisten;
@@ -21,6 +23,16 @@ public partial class WurzelAnsicht : UserControl
     }
 
     private TopLevel Fenster => TopLevel.GetTopLevel(this)!;
+
+    /// <summary>
+    /// Im Hintergrund hat Android keine Zeichenfläche, und Avalonia misst dann mit 1×1 Pixel, ordnet aber in voller Größe an.
+    /// Entsteht dabei eine neue Seite (automatische Sperre), blieben ihre Texte auch nach der Rückkehr 0 breit.
+    /// </summary>
+    protected override Size MeasureOverride(Size availableSize)
+    {
+        if (availableSize.Width >= KleinsteFlaeche && availableSize.Height >= KleinsteFlaeche) _flaeche = availableSize;
+        return base.MeasureOverride(_flaeche ?? availableSize);
+    }
 
     protected override void OnSizeChanged(SizeChangedEventArgs e)
     {

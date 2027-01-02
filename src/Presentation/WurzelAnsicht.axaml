@@ -2,7 +2,6 @@
              xmlns:p="using:OwnLedger.Presentation" xmlns:g="using:OwnLedger.Presentation.Grundlage"
              x:Class="OwnLedger.Presentation.WurzelAnsicht" x:DataType="p:WurzelModell" Background="{DynamicResource Grund}">
   <Panel>
-    <g:Bildauffrischung />
     <!-- Beim Synchronisieren auch für die Tastatur gesperrt, nicht nur verdeckt. -->
     <ContentControl Content="{Binding Inhalt}" IsEnabled="{Binding !Synchronisierung.FensterOffen}" />
 
