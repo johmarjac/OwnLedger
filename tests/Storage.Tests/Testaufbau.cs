@@ -1,5 +1,6 @@
 using OwnLedger.Application;
 using OwnLedger.Application.Tresor;
+using OwnLedger.Storage.Cloud;
 using OwnLedger.Infrastructure.Daten;
 using OwnLedger.Security;
 
@@ -128,7 +129,9 @@ internal sealed class Browsergeraet : IGeraet
     public bool ErkenntText => false;
     public Task<string?> TextErkennen(byte[] bild) => _sonst.TextErkennen(bild);
     public bool KannAnmelden => true;
-    public Task<Uri> ImBrowserAnmelden(Func<string, Uri> adresse, CancellationToken abbruch) => Task.FromResult(Antwort!(adresse("de.ownledger.app://anmeldung")));
+    public Task<Uri> ImBrowserAnmelden(Func<string, Uri> adresse, CancellationToken abbruch) => Antwort is { } antwort
+        ? Task.FromResult(antwort(adresse("de.ownledger.app://anmeldung")))
+        : Ruecksprung.Abwarten(adresse, ziel => Geoeffnet!(ziel), abbruch);
     public Func<Uri, Task>? Geoeffnet { get; set; }
     public Task BrowserOeffnen(Uri adresse) => Geoeffnet!(adresse);
     public bool HatGoogleAnmeldung => GoogleToken is not null;

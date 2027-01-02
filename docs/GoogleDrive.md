@@ -24,7 +24,7 @@ Die Client-ID der **Desktop-App** steht in `src/Storage/Cloud/GoogleDrive.cs` (`
 
 ## Danach prüfen
 
-Ein Tresor, den der PC anlegt, muss auf dem Handy erscheinen und umgekehrt. Beide Clients gehören zum selben Projekt und sollten dieselben Dateien sehen. Mit echten Kennungen ist das noch nicht erprobt.
+Ein Tresor, den der PC anlegt, muss auf dem Handy erscheinen und umgekehrt. Beide Clients gehören zum selben Projekt und sollten dieselben Dateien sehen. Unter Windows ist die Anmeldung mit echten Kennungen erprobt, ebenso Hochladen, Laden und der Abgleich zweier Geräte. Wiederholen mit `EchteServerTests` und `OWNLEDGER_GOOGLE="an=1"`. Auf Android steht die Probe noch aus.
 
 Auf Android meldet OwnLedger mit der Kontenverwaltung des Systems an. Googles eigene Bibliothek dafür ist nicht frei und verträgt sich nicht mit der GPL.
 
