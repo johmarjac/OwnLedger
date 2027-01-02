@@ -55,6 +55,7 @@ In den Einstellungen unter „Synchronisieren“ auf „Verbinden“ tippen und 
 | Weg | Was du brauchst |
 |---|---|
 | OneDrive | Ein Microsoft-Konto. Anmeldung im Browser. |
+| Google Drive | Ein Google-Konto. Unter Windows Anmeldung im Browser, auf Android wählst du ein Konto des Geräts. |
 | Nextcloud | Nur die Adresse deiner Nextcloud, mit https. Anmeldung im Browser. |
 | S3 | Einen Bucket, zum Beispiel bei Hetzner, Wasabi, Cloudflare R2, AWS oder auf eigenem MinIO. Dazu Adresse (Endpunkt), Zugriffsschlüssel und geheimen Schlüssel vom Anbieter. |
 | SFTP | Einen Server mit SSH, einen NAS oder eine Storage Box. Passwort oder privater Schlüssel. |
@@ -63,9 +64,9 @@ In den Einstellungen unter „Synchronisieren“ auf „Verbinden“ tippen und 
 
 Bei SFTP, und bei FTP ohne beglaubigtes Zertifikat, zeigt OwnLedger beim ersten Mal den Fingerabdruck des Servers. Vergleiche ihn mit dem, den dein Anbieter nennt. Ändert er sich später, überträgt OwnLedger nichts und fragt nach einer neuen Anmeldung. Lege für OwnLedger einen eigenen Ordner oder Bucket an.
 
-Die Anmeldung bleibt verschlüsselt auf dem Gerät. „Synchronisieren beenden“ löscht sie, wenn kein anderer Tresor sie braucht. Die Dateien sind verschlüsselt, der Anbieter sieht aber den Namen des Tresors, die Größe und den Zeitpunkt.
+Die Anmeldung bleibt verschlüsselt auf dem Gerät. „Synchronisieren beenden“ und „Vom Gerät entfernen“ löschen sie, wenn kein anderer Tresor sie braucht. Die Dateien sind verschlüsselt, der Anbieter sieht aber den Namen des Tresors, die Größe und den Zeitpunkt.
 
-**OneDrive:** OwnLedger sieht nur seinen eigenen Ordner in deinem OneDrive, nicht deine anderen Dateien. Den Zugriff ganz entziehen kannst du in deinem Microsoft-Konto, bei Nextcloud dort unter „Sicherheit“.
+**OneDrive und Google Drive:** OwnLedger sieht dort nur, was es selbst angelegt hat, nicht deine anderen Dateien. Den Zugriff ganz entziehen kannst du in deinem Microsoft- oder Google-Konto, bei Nextcloud dort unter „Sicherheit“.
 
 **Belege auf dem Gerät:** Ein neues Gerät holt zuerst nur die Buchhaltung, du kannst also gleich arbeiten. Ein Beleg wird geladen, wenn du ihn öffnest. Auch die Suche nach Text in Belegen geht sofort, ohne dass die Belege auf dem Gerät liegen.
 
@@ -77,6 +78,8 @@ Unter „Einstellungen“ → „Synchronisieren“ → „Belege auf diesem Ger
 - Für einen Export und vor „Synchronisieren beenden“ lädt die App alle fehlenden Belege. Plane dafür Zeit und Speicherplatz ein.
 
 **Wenn etwas nicht klappt:** In den Einstellungen unter „Fehlerprotokoll“ kannst du technische Angaben ansehen, kopieren oder als Datei speichern und einer Fehlermeldung beilegen. Beträge, Namen und Passwörter stehen nicht darin. Auf der Sperrseite geht es auch ohne offenen Tresor.
+
+**Einen Tresor vom Gerät entfernen:** Auf der Sperrseite den Tresor wählen, dann „Vom Gerät entfernen“ und das Passwort eingeben. OwnLedger synchronisiert ein letztes Mal. Am Speicherort bleibt alles, über „Weiteren Tresor hinzufügen“ holst du den Tresor zurück. Liegt etwas nur auf diesem Gerät, warnt OwnLedger und bietet zuerst einen Export an.
 
 Nutze für einen Tresor auf allen Geräten denselben Weg.
 

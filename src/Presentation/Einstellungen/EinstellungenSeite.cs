@@ -248,11 +248,8 @@ public sealed partial class EinstellungenSeite(
     [RelayCommand]
     private Task Exportieren() => Ausfuehren(async () =>
     {
-        var fehlend = 0;
-        if (!await fenster.DateiSpeichern("Export speichern", $"OwnLedger-{DateTime.Now:yyyy-MM-dd}.olbackup", ziel =>
-            Dialoge.WaehrendDessen("Export", "Alles wird verschlüsselt in eine Datei geschrieben. Fehlende Belege lädt OwnLedger dafür zuerst.", async u => fehlend = await tresor.Exportieren(ziel, u)))) return;
-        if (fehlend > 0) await Dialoge.Waehlen("Export unvollständig", $"Der Export ist gespeichert, aber {fehlend:N0} Belege fehlen darin. Sie liegen weder auf diesem Gerät noch am Speicherort.", "Verstanden");
-        else Dialoge.Melden("Export gespeichert. Er ist verschlüsselt und lässt sich mit deinem Passwort öffnen.");
+        if (await Exportausgabe.Speichern(fenster, tresor, Dialoge) == true)
+            Dialoge.Melden("Export gespeichert. Er ist verschlüsselt und lässt sich mit deinem Passwort öffnen.");
     });
 
     [RelayCommand]

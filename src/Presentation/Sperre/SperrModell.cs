@@ -189,6 +189,61 @@ public sealed partial class SperrModell : Modell
         if (datei is not null) Hinzugefuegt(await _tresor.Importieren(datei));
     });
 
+    /// <summary>Der Tresor ist dafür kurz offen, die Sperrseite bleibt aber stehen. So lässt sich prüfen und retten, was es nur hier gibt.</summary>
+    [RelayCommand]
+    private Task Entfernen() => MitFehlertext(async () =>
+    {
+        if (Gewaehlt is not { } tresor) return;
+        if (await Dialoge.Eingeben($"„{tresor.Name}“ entfernen", "Der Tresor verschwindet nur von diesem Gerät. Bitte gib dafür sein Passwort ein.", "Weiter", passwort: true) is not { } passwort) return;
+        var ort = Anmeldung.Ort(tresor.Cloud).Mit;
+        try
+        {
+            await _tresor.Oeffnen(tresor.Id, passwort);
+            if (await GrundFuerVerlust(tresor, ort) is { } grund)
+            {
+                switch (await Dialoge.Waehlen("Daten gehen verloren", $"{grund} Entfernst du den Tresor jetzt, ist das endgültig weg, auch die Sicherungen auf diesem Gerät. Speichere vorher einen Export an einem anderen Ort.", "Zuerst exportieren", "Ohne Export entfernen"))
+                {
+                    case 0:
+                        if (await Exportausgabe.Speichern(_fenster, _tresor, Dialoge) is not { } vollstaendig) return;
+                        if (!await Dialoge.Bestaetigen("Jetzt entfernen?", $"Der Export ist gespeichert. Mit ihm und deinem Passwort holst du „{tresor.Name}“ zurück{(vollstaendig ? "" : ", nur die fehlenden Belege nicht")}.", "Entfernen")) return;
+                        break;
+                    case 1:
+                        if (!await Dialoge.Bestaetigen("Wirklich ohne Export?", $"„{tresor.Name}“ lässt sich danach nicht vollständig wiederherstellen.", "Endgültig entfernen")) return;
+                        break;
+                    default: return;
+                }
+            }
+            else if (!await Dialoge.Bestaetigen("Vom Gerät entfernen?", $"„{tresor.Name}“ liegt auf dem neuesten Stand in {ort} und bleibt dort. Über „Weiteren Tresor hinzufügen“ holst du ihn wieder. Die Sicherungen auf diesem Gerät werden gelöscht.", "Entfernen")) return;
+        }
+        finally { await _tresor.Sperren(); }
+
+        await _tresor.VomGeraetEntfernen(tresor.Id);
+        _geraet.SchluesselVergessen(tresor.Id);
+        Neu();
+        if (tresor.Cloud is { } cloud && Tresore.All(t => t.Cloud != cloud)) _konten.FirstOrDefault(k => k.Schluessel == cloud)?.Abmelden();
+        Dialoge.Melden($"„{tresor.Name}“ ist von diesem Gerät entfernt.");
+    });
+
+    /// <summary>Synchronisiert ein letztes Mal. Null, wenn danach alles am Speicherort liegt.</summary>
+    private async Task<string?> GrundFuerVerlust(Tresoreintrag tresor, string ort)
+    {
+        if (!tresor.HatSpeicherort) return "Dieser Tresor liegt nur auf diesem Gerät.";
+        var ergebnis = Abgleichergebnis.NichtErreichbar;
+        try { await Dialoge.WaehrendDessen("Letztes Synchronisieren", $"OwnLedger prüft, ob alles in {ort} liegt.", async u => ergebnis = (await _tresor.Abgleichen(uebertragung: u)).Ergebnis); }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            Fehlerprotokoll.Fehler("Entfernen", e);
+            return $"Das letzte Synchronisieren mit {ort} hat nicht geklappt. Was sich seitdem geändert hat, liegt vielleicht nur auf diesem Gerät.";
+        }
+        return ergebnis switch
+        {
+            Abgleichergebnis.Aktuell or Abgleichergebnis.Hochgeladen or Abgleichergebnis.Heruntergeladen => null,
+            Abgleichergebnis.Konflikt => $"Hier und in {ort} gibt es zwei verschiedene Stände. Der von diesem Gerät liegt nur hier.",
+            Abgleichergebnis.Verschwunden => $"In {ort} fehlt dieser Tresor, er liegt nur noch auf diesem Gerät.",
+            _ => $"Die Verbindung mit {ort} klappt gerade nicht. Was seit dem letzten Synchronisieren dazukam, liegt nur auf diesem Gerät.",
+        };
+    }
+
     private void Hinzugefuegt(Tresoreintrag eintrag)
     {
         _einstellungen.Schreiben("tresor.zuletzt", eintrag.Id.ToString());

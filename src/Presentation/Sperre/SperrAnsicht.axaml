@@ -61,6 +61,7 @@
           <Button Classes="breit" Content="Mit Fingerabdruck oder Gesicht" Command="{Binding BiometrischOeffnenCommand}" IsVisible="{Binding HatBiometrie}" IsEnabled="{Binding !Beschaeftigt}" />
           <Button Classes="leise breit" Content="Passwort vergessen" Command="{Binding WiederherstellenZeigenCommand}" />
           <Button Classes="leise breit" Content="Weiteren Tresor hinzufügen" Command="{Binding WillkommenZeigenCommand}" />
+          <Button Classes="leise breit" Content="Vom Gerät entfernen" Command="{Binding EntfernenCommand}" IsEnabled="{Binding !Beschaeftigt}" />
         </StackPanel>
       </Border>
 

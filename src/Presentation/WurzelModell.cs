@@ -71,7 +71,8 @@ public sealed partial class WurzelModell : ObservableObject
         await _haupt.DateiOeffnen(datei);
     }
 
-    public Task InDenHintergrund() => _haupt.Abgleich.Abgleichen(vonHand: false);
+    /// <summary>Auf der Sperrseite nicht: Dort ist der Tresor höchstens kurz offen, um ihn vom Gerät zu entfernen.</summary>
+    public Task InDenHintergrund() => Inhalt == _haupt ? _haupt.Abgleich.Abgleichen(vonHand: false) : Task.CompletedTask;
 
     public Task Starten() => _sperre.BiometrieAnbieten();
 
