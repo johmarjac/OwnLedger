@@ -69,7 +69,7 @@ public sealed class Datenbank : IDatenbank, IDisposable
 
     public void Dispose() => Schliessen();
 
-    public IReadOnlyList<Guid> Belege() => Lesen(a => a.Liste("SELECT id FROM beleg", r => Guid.Parse(r.GetString(0))));
+    public IReadOnlyDictionary<Guid, long> Belege() => Lesen(a => a.Liste("SELECT id, groesse FROM beleg", r => (Id: Guid.Parse(r.GetString(0)), Groesse: r.GetInt64(1)))).ToDictionary(b => b.Id, b => b.Groesse);
 
     public void KopieSchreiben(string ziel)
     {

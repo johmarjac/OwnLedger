@@ -15,7 +15,7 @@ public sealed partial class SperrModell : Modell
     private readonly IGeraet _geraet;
     private readonly IFensterdienst _fenster;
     private readonly IGeraeteEinstellungen _einstellungen;
-    private readonly IOneDrive _oneDrive;
+    private readonly IReadOnlyList<ICloudkonto> _konten;
     private readonly Fehlerprotokoll _protokoll;
 
     [ObservableProperty]
@@ -39,9 +39,9 @@ public sealed partial class SperrModell : Modell
     /// <summary>Steht auf der Sperrseite, bis der Tresor offen ist.</summary>
     [ObservableProperty] private string? _hinweis;
 
-    public SperrModell(ITresordienst tresor, IGeraet geraet, IFensterdienst fenster, IGeraeteEinstellungen einstellungen, IOneDrive oneDrive, Fehlerprotokoll protokoll, IDialoge dialoge) : base(dialoge)
+    public SperrModell(ITresordienst tresor, IGeraet geraet, IFensterdienst fenster, IGeraeteEinstellungen einstellungen, IEnumerable<ICloudkonto> konten, Fehlerprotokoll protokoll, IDialoge dialoge) : base(dialoge)
     {
-        (_tresor, _geraet, _fenster, _einstellungen, _oneDrive, _protokoll) = (tresor, geraet, fenster, einstellungen, oneDrive, protokoll);
+        (_tresor, _geraet, _fenster, _einstellungen, _konten, _protokoll) = (tresor, geraet, fenster, einstellungen, [.. konten.Where(k => k.Verfuegbar)], protokoll);
         Neu();
     }
 
@@ -51,7 +51,7 @@ public sealed partial class SperrModell : Modell
     /// <summary>Läuft noch, solange der Tresor abgeglichen und geschlossen wird.</summary>
     internal Task Sperrvorgang { get; set; } = Task.CompletedTask;
 
-    public bool OneDriveVerfuegbar => _oneDrive.Verfuegbar;
+    public bool CloudVerfuegbar => _konten.Count > 0;
     public bool IstWillkommen => Ansicht == Sperransicht.Willkommen;
     public bool IstAnlegen => Ansicht == Sperransicht.Anlegen;
     public bool IstSchluessel => Ansicht == Sperransicht.Schluessel;
@@ -160,18 +160,27 @@ public sealed partial class SperrModell : Modell
     private Task AusOrdner() => MitFehlertext(async () =>
     {
         if (await _fenster.OrdnerWaehlen("Ordner mit dem Tresor wählen") is not { } kennung) return;
-        Hinzugefuegt(await _tresor.VomSpeicherortHolen(kennung));
+        await Holen(kennung);
     });
 
     [RelayCommand]
-    private Task AusOneDrive() => MitFehlertext(async () =>
+    private Task AusCloud() => MitFehlertext(async () =>
     {
-        await Anmeldung.Zeigen(Dialoge, _oneDrive);
-        var ordner = await _oneDrive.Ordner();
-        if (ordner.Count == 0) throw new FachlicherFehler("In diesem OneDrive liegt noch kein Tresor. Verbinde zuerst auf dem anderen Gerät in den Einstellungen mit OneDrive.");
-        var wahl = ordner.Count == 1 ? 0 : await Dialoge.Waehlen("Welcher Tresor?", "In deinem OneDrive liegen mehrere.", [.. ordner]);
-        if (wahl is { } nr) Hinzugefuegt(await _tresor.VomSpeicherortHolen(_oneDrive.Kennung(ordner[nr])));
+        if (await Anmeldung.Waehlen(Dialoge, "Wo liegt dein Tresor?", "Nimm denselben Weg wie auf dem ersten Gerät.", _konten) is not { } gewaehlt) return;
+        var konto = _konten[gewaehlt];
+        await Anmeldung.Zeigen(Dialoge, konto);
+        var ordner = await konto.Ordner();
+        if (ordner.Count == 0) throw new FachlicherFehler($"Bei {konto.Name} liegt noch kein Tresor. Verbinde zuerst das andere Gerät in den Einstellungen.");
+        var wahl = ordner.Count == 1 ? 0 : await Dialoge.Waehlen("Welcher Tresor?", "Dort liegen mehrere.", [.. ordner]);
+        if (wahl is { } nr) await Holen(konto.Kennung(ordner[nr]));
     });
+
+    private async Task Holen(string kennung)
+    {
+        Tresoreintrag? eintrag = null;
+        await Dialoge.WaehrendDessen("Tresor holen", "Die Buchhaltung kommt auf dieses Gerät. Belege werden erst geladen, wenn du sie öffnest.", async u => eintrag = await _tresor.VomSpeicherortHolen(kennung, u));
+        Hinzugefuegt(eintrag!);
+    }
 
     [RelayCommand]
     private Task AusDatei() => MitFehlertext(async () =>

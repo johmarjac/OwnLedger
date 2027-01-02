@@ -15,7 +15,7 @@ public partial class OberflaecheTests
         public bool Offline { get; set; }
         public bool Moeglich => true;
         public Task<Update?> Suchen(Version jetzige, CancellationToken abbruch = default) { Gesucht++; return Offline ? throw new HttpRequestException() : Task.FromResult(Neu); }
-        public Task<string> Laden(Update update, CancellationToken abbruch = default) => Task.FromResult("datei");
+        public Task<string> Laden(Update update, CancellationToken abbruch = default, OwnLedger.Application.Tresor.Uebertragung? uebertragung = null) => Task.FromResult("datei");
         public void Aufraeumen() { }
     }
 

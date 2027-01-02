@@ -1,0 +1,9 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:g="using:OwnLedger.Presentation.Grundlage"
+             x:Class="OwnLedger.Presentation.Grundlage.Fortschrittsbalken" x:DataType="g:Fortschrittsanzeige">
+  <StackPanel Spacing="8">
+    <ProgressBar IsIndeterminate="{Binding Unbestimmt}" Value="{Binding Prozent}" Maximum="100" AutomationProperties.Name="Fortschritt" />
+    <TextBlock Text="{Binding Text}" TextWrapping="Wrap" IsVisible="{Binding Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    <TextBlock Classes="hinweis" Text="{Binding Rest}" IsVisible="{Binding Rest, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+  </StackPanel>
+</UserControl>

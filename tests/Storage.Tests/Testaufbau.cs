@@ -52,34 +52,31 @@ internal sealed class Wackelkontakt(ISpeicherort ziel) : ISpeicherort
 
     /// <summary>Läuft einmal, während der Abgleich den fremden Stand liest.</summary>
     public Action? BeimLesen { get; set; }
+    /// <summary>Läuft vor jedem Schreiben.</summary>
+    public Action<string>? BeimSchreiben { get; set; }
     public int Belegabfragen { get; private set; }
     public int Gelesen { get; private set; }
     public bool Offline { get; set; }
 
     public string Name => ziel.Name;
-    public Task<bool> Erreichbar() => Offline ? Task.FromResult(false) : ziel.Erreichbar();
-    public Task<IReadOnlyList<string>> Auflisten(string ordner)
+    public Task<bool> Erreichbar(CancellationToken abbruch = default) => Offline ? Task.FromResult(false) : ziel.Erreichbar(abbruch);
+    public Task<IReadOnlyDictionary<string, long>> Groessen(string ordner, CancellationToken abbruch = default)
     {
         if (ordner == "belege") Belegabfragen++;
-        return ziel.Auflisten(ordner);
-    }
-
-    public Task<IReadOnlyDictionary<string, long>> Groessen(string ordner)
-    {
-        Belegabfragen++;
         return Offline ? throw new IOException("Verbindung verloren") : ziel.Groessen(ordner);
     }
 
-    public Task<Stream?> Lesen(string pfad)
+    public Task<Stream?> Lesen(string pfad, CancellationToken abbruch = default)
     {
         if (Offline) throw new IOException("Verbindung verloren");
         if (pfad.StartsWith("belege", StringComparison.Ordinal)) Gelesen++;
         else if (BeimLesen is { } aktion) { BeimLesen = null; aktion(); }
-        return ziel.Lesen(pfad);
+        return ziel.Lesen(pfad, abbruch);
     }
 
-    public async Task Schreiben(string pfad, Stream inhalt)
+    public async Task Schreiben(string pfad, Stream inhalt, CancellationToken abbruch = default)
     {
+        BeimSchreiben?.Invoke(pfad);
         if (Ausfall())
         {
             if (HalbeDatei)
@@ -90,7 +87,7 @@ internal sealed class Wackelkontakt(ISpeicherort ziel) : ISpeicherort
             }
             throw new IOException("Verbindung verloren");
         }
-        await ziel.Schreiben(pfad, inhalt);
+        await ziel.Schreiben(pfad, inhalt, abbruch);
         if (NachSchreiben is { } danach && !pfad.StartsWith("belege", StringComparison.Ordinal)) { NachSchreiben = null; await danach(); }
     }
 
@@ -112,4 +109,38 @@ internal sealed class Testuhr(DateTimeOffset start) : TimeProvider
 {
     public DateTimeOffset Jetzt { get; set; } = start;
     public override DateTimeOffset GetUtcNow() => Jetzt;
+}
+
+/// <summary>Gerät mit einem Browser, den der Test bedient.</summary>
+internal sealed class Browsergeraet : IGeraet
+{
+    private readonly EinfachesGeraet _sonst = new();
+    public Func<Uri, Uri>? Antwort { get; set; }
+    public string Name => "Test";
+    public Task<string?> BiometrieHindernis() => _sonst.BiometrieHindernis();
+    public bool HatSchluessel(Guid tresor) => false;
+    public Task SchluesselHinterlegen(Guid tresor, byte[] schluessel) => Task.CompletedTask;
+    public Task<byte[]?> SchluesselHolen(Guid tresor) => _sonst.SchluesselHolen(tresor);
+    public void SchluesselVergessen(Guid tresor) { }
+    public bool HatKamera => false;
+    public Task<byte[]?> FotoAufnehmen() => _sonst.FotoAufnehmen();
+    public Task<IReadOnlyList<byte[]>?> PdfAnzeigen(byte[] pdf, int hoechstensSeiten) => _sonst.PdfAnzeigen(pdf, hoechstensSeiten);
+    public bool ErkenntText => false;
+    public Task<string?> TextErkennen(byte[] bild) => _sonst.TextErkennen(bild);
+    public bool KannAnmelden => true;
+    public Task<Uri> ImBrowserAnmelden(Func<string, Uri> adresse, CancellationToken abbruch) => Task.FromResult(Antwort!(adresse("de.ownledger.app://anmeldung")));
+    public Func<Uri, Task>? Geoeffnet { get; set; }
+    public Task BrowserOeffnen(Uri adresse) => Geoeffnet!(adresse);
+    public bool HatGoogleAnmeldung => GoogleToken is not null;
+    /// <summary>Bekommt das Konto und das abgelehnte Token.</summary>
+    public Func<string, string?, string?>? GoogleToken { get; set; }
+    public Task<string> GoogleAnmelden(string recht, CancellationToken abbruch) => Task.FromResult("konto-1");
+    public Task<string?> GoogleZugriff(string konto, string recht, string? abgelehnt, CancellationToken abbruch) => Task.FromResult(GoogleToken!(konto, abgelehnt));
+    public byte[] Schuetzen(byte[] klartext) => [.. klartext.Select(b => (byte)(b ^ 0x5A))];
+    public byte[] Entschuetzen(byte[] geschuetzt) => Schuetzen(geschuetzt);
+}
+
+internal sealed class KeinOrdner : IOrdnerAnbieter
+{
+    public Task<ISpeicherort?> Oeffnen(string kennung) => Task.FromResult<ISpeicherort?>(null);
 }

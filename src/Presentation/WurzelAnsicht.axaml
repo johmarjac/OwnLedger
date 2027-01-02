@@ -9,8 +9,9 @@
       <Border Classes="karte" MaxWidth="460" Margin="20" VerticalAlignment="Center">
         <StackPanel Spacing="16">
           <TextBlock Classes="titel" Text="Synchronisieren" />
-          <ProgressBar IsIndeterminate="True" />
           <TextBlock Text="{Binding Synchronisierung.FensterText}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+          <g:Fortschrittsbalken DataContext="{Binding Synchronisierung.Fortschritt}" />
+          <Button Classes="breit" Content="Abbrechen" Command="{Binding Synchronisierung.Fortschritt.AbbrechenCommand}" IsEnabled="{Binding !Synchronisierung.Fortschritt.WirdAbgebrochen}" />
           <Button Classes="leise breit" Content="Im Hintergrund fortsetzen" Command="{Binding Synchronisierung.FensterSchliessenCommand}" IsVisible="{Binding Synchronisierung.FensterAbbrechbar}" />
         </StackPanel>
       </Border>
@@ -18,9 +19,26 @@
 
     <Border IsVisible="{Binding Dialog.Offen}" Background="#99000000">
       <Border Classes="karte" MaxWidth="460" Margin="20" VerticalAlignment="Center">
+        <ScrollViewer>
         <StackPanel Spacing="14">
           <TextBlock Classes="titel" Text="{Binding Dialog.Titel}" TextWrapping="Wrap" />
           <ScrollViewer MaxHeight="340"><SelectableTextBlock Text="{Binding Dialog.Text}" TextWrapping="Wrap" /></ScrollViewer>
+          <g:Fortschrittsbalken DataContext="{Binding Dialog.Fortschritt}" IsVisible="{Binding Laeuft}" />
+          <ItemsControl ItemsSource="{Binding Dialog.Felder}">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="10" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="g:Eingabefeld">
+                <StackPanel Spacing="4">
+                  <TextBlock Classes="feld" Text="{Binding Titel}" TextWrapping="Wrap" IsVisible="{Binding !Feld.Schalter}" />
+                  <TextBox Text="{Binding Wert}" PlaceholderText="{Binding Feld.Beispiel}" IsVisible="{Binding IstText}" AutomationProperties.Name="{Binding Titel}" />
+                  <TextBox Classes="passwort revealPasswordButton" Text="{Binding Wert}" IsVisible="{Binding Feld.Geheim}" AutomationProperties.Name="{Binding Titel}" />
+                  <TextBox Text="{Binding Wert}" PlaceholderText="{Binding Feld.Beispiel}" AcceptsReturn="True" Height="90" FontSize="11" IsVisible="{Binding Feld.Mehrzeilig}" AutomationProperties.Name="{Binding Titel}" />
+                  <CheckBox IsChecked="{Binding An}" IsVisible="{Binding Feld.Schalter}"><TextBlock Text="{Binding Titel}" TextWrapping="Wrap" /></CheckBox>
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Classes="fehler" Text="{Binding Dialog.Fehler}" TextWrapping="Wrap" IsVisible="{Binding Dialog.Fehler, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
           <TextBox Text="{Binding Dialog.Eingabe}" IsVisible="{Binding Dialog.MitEingabe}" />
           <TextBox Classes="passwort revealPasswordButton" Text="{Binding Dialog.Eingabe}" IsVisible="{Binding Dialog.MitPasswort}" />
           <ItemsControl ItemsSource="{Binding Dialog.Antworten}">
@@ -31,6 +49,7 @@
           </ItemsControl>
           <Button Classes="leise breit" Content="Abbrechen" Command="{Binding Dialog.AbbrechenCommand}" />
         </StackPanel>
+        </ScrollViewer>
       </Border>
     </Border>
 

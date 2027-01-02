@@ -2,7 +2,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text;
 
-namespace OwnLedger.Storage.OneDrive;
+namespace OwnLedger.Storage.Cloud;
 
 /// <summary>Nimmt am PC die Antwort der Anmeldung entgegen: ein kurzlebiger Empfänger, der nur auf diesem Rechner erreichbar ist (RFC 8252).</summary>
 public static class Ruecksprung
@@ -11,7 +11,7 @@ public static class Ruecksprung
 
     public static async Task<Uri> Abwarten(Func<string, Uri> adresse, Action<Uri> browserOeffnen, CancellationToken abbruch)
     {
-        // Microsoft erlaubt bei localhost jeden Port. Der Browser kann darunter IPv4 oder IPv6 verstehen.
+        // Microsoft und Google erlauben bei localhost jeden Port. Der Browser kann darunter IPv4 oder IPv6 verstehen.
         using var empfaenger = new TcpListener(IPAddress.Loopback, 0);
         empfaenger.Start();
         var port = ((IPEndPoint)empfaenger.LocalEndpoint).Port;

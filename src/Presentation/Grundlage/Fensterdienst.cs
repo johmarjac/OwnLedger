@@ -62,9 +62,19 @@ public sealed class Fensterdienst : IFensterdienst
     {
         using var datei = await Aktiv.StorageProvider.SaveFilePickerAsync(new() { Title = titel, SuggestedFileName = vorschlag, ShowOverwritePrompt = true });
         if (datei is null) return false;
-        await using var ziel = await datei.OpenWriteAsync();
-        await schreiben(ziel);
-        return true;
+        try
+        {
+            await using var ziel = await datei.OpenWriteAsync();
+            await schreiben(ziel);
+            return true;
+        }
+        catch
+        {
+            // Eine halbe Datei sähe später aus wie eine fertige.
+            try { await datei.DeleteAsync(); }
+            catch (Exception e) { Fehlerprotokoll.Fehler("Halbe Datei löschen", e); }
+            throw;
+        }
     }
 
     public async Task<string?> OrdnerWaehlen(string titel)

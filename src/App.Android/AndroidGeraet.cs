@@ -1,4 +1,5 @@
 using Android.Content;
+using Android.Accounts;
 using Android.Graphics;
 using Path = System.IO.Path;
 using Android.Hardware.Biometrics;
@@ -193,9 +194,56 @@ public sealed class AndroidGeraet(Datenordner ordner) : IGeraet
     {
         // Ein Empfänger wie am PC ginge nicht: Android friert Apps im Hintergrund ein. Die Rückadresse weckt OwnLedger dagegen auf.
         var antwort = MainActivity.AufRueckkehrWarten(abbruch);
-        try { Aktivitaet.StartActivity(new Intent(Intent.ActionView, global::Android.Net.Uri.Parse(adresse(MainActivity.Rueckadresse).AbsoluteUri))); }
-        catch (ActivityNotFoundException) { throw new FachlicherFehler("Auf diesem Gerät wurde kein Browser gefunden."); }
+        await BrowserOeffnen(adresse(MainActivity.Rueckadresse));
         return await antwort;
+    }
+
+    public Task BrowserOeffnen(Uri adresse)
+    {
+        // Nur Webseiten: Die Adresse kann von einem fremden Server stammen und dürfte sonst jede App starten.
+        if (adresse.Scheme is not ("https" or "http")) throw new ArgumentException("Keine Webadresse.", nameof(adresse));
+        try { Aktivitaet.StartActivity(new Intent(Intent.ActionView, global::Android.Net.Uri.Parse(adresse.AbsoluteUri))); }
+        catch (ActivityNotFoundException) { throw new FachlicherFehler("Auf diesem Gerät wurde kein Browser gefunden."); }
+        return Task.CompletedTask;
+    }
+
+    public bool HatGoogleAnmeldung => true;
+
+    private const string Google = "com.google";
+
+    // Bewusst nur die Kontenverwaltung von Android: Googles eigene Bibliothek ist nicht frei und verträgt sich nicht mit der GPL.
+    public async Task<string> GoogleAnmelden(string recht, CancellationToken abbruch)
+    {
+        var aktivitaet = Aktivitaet;
+        Intent? wahl;
+        try { wahl = await aktivitaet.Fragen(AccountManager.NewChooseAccountIntent(null, null, [Google], null, null, null, null)!, abbruch); }
+        catch (ActivityNotFoundException) { throw new FachlicherFehler("Auf diesem Gerät gibt es keine Anmeldung bei Google."); }
+        var name = wahl?.GetStringExtra(AccountManager.KeyAccountName) ?? throw new OperationCanceledException();
+        var verwaltung = AccountManager.Get(aktivitaet)!;
+        try { await Zugriffstoken(verwaltung.GetAuthToken(new Account(name, Google), "oauth2:" + recht, null, aktivitaet, null, null)!, abbruch); }
+        catch (System.IO.IOException e) { throw new FachlicherFehler("Google ist gerade nicht erreichbar. Bitte prüfe deine Internetverbindung.", e); }
+        return name;
+    }
+
+    public async Task<string?> GoogleZugriff(string konto, string recht, string? abgelehnt, CancellationToken abbruch)
+    {
+        var verwaltung = AccountManager.Get(global::Android.App.Application.Context)!;
+        if (abgelehnt is not null) verwaltung.InvalidateAuthToken(Google, abgelehnt);
+        return await Zugriffstoken(verwaltung.GetAuthToken(new Account(konto, Google), "oauth2:" + recht, null, false, null, null)!, abbruch);
+    }
+
+    /// <summary>Null, wenn Android eine Rückfrage zeigen möchte.</summary>
+    private static async Task<string?> Zugriffstoken(IAccountManagerFuture anfrage, CancellationToken abbruch)
+    {
+        using var _ = abbruch.Register(() => anfrage.Cancel(true));
+        try { return await Task.Run(() => (anfrage.Result as Bundle)?.GetString(AccountManager.KeyAuthtoken), CancellationToken.None); }
+        catch (global::Android.Accounts.OperationCanceledException e) { throw new OperationCanceledException("Anmeldung bei Google abgebrochen", e); }
+        catch (Java.IO.IOException e) { throw new System.IO.IOException("Google ist nicht erreichbar.", e); }
+        catch (AuthenticatorException e)
+        {
+            Fehlerprotokoll.Vermerk("Google-Anmeldung abgelehnt");
+            throw new FachlicherFehler("Google hat die Anmeldung abgelehnt.", e);
+        }
     }
 
     public byte[] Schuetzen(byte[] klartext)

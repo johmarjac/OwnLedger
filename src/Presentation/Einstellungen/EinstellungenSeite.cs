@@ -30,7 +30,7 @@ public sealed partial class Modulschalter(IModul modul, Modulverwaltung verwaltu
 
 public sealed partial class EinstellungenSeite(
     Designwahl designwahl, Autosperre autosperre, ITresordienst tresor, IAenderungsprotokoll protokoll, IDatenbank datenbank,
-    IGeraet geraet, IFensterdienst fenster, Modulverwaltung module, Abgleichsteuerung abgleich, IVollexport vollexport, IOneDrive oneDrive, Fehlerprotokoll fehlerprotokoll, Updatesteuerung updates, Belegsteuerung belege, IDialoge dialoge) : Seite(dialoge)
+    IGeraet geraet, IFensterdienst fenster, Modulverwaltung module, Abgleichsteuerung abgleich, IVollexport vollexport, IEnumerable<ICloudkonto> cloudkonten, Fehlerprotokoll fehlerprotokoll, Updatesteuerung updates, Belegsteuerung belege, IDialoge dialoge) : Seite(dialoge)
 {
     public override string Titel => "Einstellungen";
     public override string Symbol => "M3 6h10v2H3z M17 6h4v2h-4z M14 4h2v6h-2z M3 16h4v2H3z M11 16h10v2H11z M8 14h2v6H8z";
@@ -43,7 +43,8 @@ public sealed partial class EinstellungenSeite(
     [ObservableProperty] private bool _biometrieMoeglich;
     [ObservableProperty] private string? _biometrieHinweis;
     [ObservableProperty] private bool _hatSpeicherort;
-    [ObservableProperty] private bool _nutztOneDrive;
+    /// <summary>Anbieter, mit dem dieser Tresor synchronisiert. Null bei einem Ordner.</summary>
+    [ObservableProperty] private ICloudkonto? _cloud;
     [ObservableProperty] private bool _brauchtAnmeldung;
     [ObservableProperty] private string _verbundenMit = "";
     [ObservableProperty] private string _letzterAbgleich = "";
@@ -91,7 +92,8 @@ public sealed partial class EinstellungenSeite(
 
     [RelayCommand] private Task UpdateInstallieren() => Ausfuehren(updates.Installieren);
 
-    public bool OneDriveVerfuegbar => oneDrive.Verfuegbar;
+    public Abgleichsteuerung Abgleich => abgleich;
+    public string Wege => $"Deine Buchhaltung auf mehreren Geräten: über {string.Concat(cloudkonten.Where(k => k.Verfuegbar).Select(k => k.Name + ", "))}oder über einen Ordner. Übertragen werden nur verschlüsselte Dateien.";
 
     public bool Biometrie => tresor.Aktueller is { } t && geraet.HatSchluessel(t.Id);
 
@@ -125,9 +127,9 @@ public sealed partial class EinstellungenSeite(
     private void SpeicherortZeigen()
     {
         if (tresor.Aktueller is not { } aktueller) return;
-        (HatSpeicherort, NutztOneDrive) = (aktueller.HatSpeicherort, aktueller.NutztOneDrive);
-        VerbundenMit = NutztOneDrive ? "Verbunden mit OneDrive" : "Verbunden mit einem Ordner";
-        BrauchtAnmeldung = NutztOneDrive && (oneDrive.AnmeldungAbgelaufen || !oneDrive.Angemeldet);
+        (HatSpeicherort, Cloud) = (aktueller.HatSpeicherort, cloudkonten.FirstOrDefault(k => k.Schluessel == aktueller.Cloud));
+        VerbundenMit = "Verbunden mit " + (Cloud?.Name ?? "einem Ordner");
+        BrauchtAnmeldung = Cloud is { } cloud && (cloud.AnmeldungAbgelaufen || !cloud.Angemeldet);
         LetzterAbgleich = aktueller.LetzterAbgleich is { } z ? $"Zuletzt synchronisiert am {z.ToLocalTime():dd.MM.yyyy} um {z.ToLocalTime():HH:mm} Uhr." : "Noch nicht synchronisiert.";
     }
 
@@ -173,33 +175,40 @@ public sealed partial class EinstellungenSeite(
     });
 
     [RelayCommand]
-    private Task SpeicherortWaehlen() => Ausfuehren(async () =>
+    private Task Verbinden() => Ausfuehren(async () =>
     {
-        if (await fenster.OrdnerWaehlen("Ordner zum Synchronisieren wählen") is not { } kennung) return;
-        await tresor.SpeicherortSetzen(kennung);
-        await abgleich.Abgleichen(vonHand: true);
-        Laden();
-    });
-
-    [RelayCommand]
-    private Task OneDriveVerbinden() => Ausfuehren(async () =>
-    {
-        // Wer schon verbunden ist, meldet sich nur neu an. Der Vermerk über den letzten Abgleich muss dabei bleiben.
-        if (NutztOneDrive || !oneDrive.Angemeldet) await Anmeldung.Zeigen(Dialoge, oneDrive);
-        if (tresor.Aktueller is not { } aktueller) return;
-        if (!aktueller.NutztOneDrive)
+        var auswahl = cloudkonten.Where(k => k.Verfuegbar).ToList();
+        if (await Anmeldung.Waehlen(Dialoge, "Womit synchronisieren?", "Nimm auf allen Geräten denselben Weg. Übertragen werden nur verschlüsselte Dateien.", auswahl, "Ordner auf diesem Gerät") is not { } nr || tresor.Aktueller is not { } aktueller) return;
+        if (nr == auswahl.Count)
         {
+            if (await fenster.OrdnerWaehlen("Ordner zum Synchronisieren wählen") is not { } kennung) return;
+            await tresor.SpeicherortSetzen(kennung);
+        }
+        else
+        {
+            var konto = auswahl[nr];
+            if (!konto.Angemeldet) await Anmeldung.Zeigen(Dialoge, konto);
             string ordner;
-            try { ordner = await oneDrive.OrdnerFuer(aktueller); }
-            catch (FachlicherFehler) when (oneDrive.Angemeldet)
+            try { ordner = await konto.OrdnerFuer(aktueller); }
+            catch (FachlicherFehler) when (konto.Angemeldet)
             {
                 // Eine alte Anmeldung gilt nicht mehr.
-                await Anmeldung.Zeigen(Dialoge, oneDrive);
-                ordner = await oneDrive.OrdnerFuer(aktueller);
+                await Anmeldung.Zeigen(Dialoge, konto);
+                ordner = await konto.OrdnerFuer(aktueller);
             }
-            await tresor.SpeicherortSetzen(oneDrive.Kennung(ordner));
+            await tresor.SpeicherortSetzen(konto.Kennung(ordner));
         }
-        // Verbunden ist schon jetzt, auch wenn der erste Abgleich scheitert.
+        // Verbunden ist schon jetzt, auch wenn das erste Synchronisieren scheitert.
+        try { await abgleich.Abgleichen(vonHand: true); }
+        finally { Laden(); }
+    });
+
+    /// <summary>Der Vermerk über das letzte Synchronisieren bleibt dabei erhalten.</summary>
+    [RelayCommand]
+    private Task NeuAnmelden() => Ausfuehren(async () =>
+    {
+        if (Cloud is not { } konto) return;
+        await Anmeldung.Zeigen(Dialoge, konto);
         try { await abgleich.Abgleichen(vonHand: true); }
         finally { Laden(); }
     });
@@ -207,18 +216,16 @@ public sealed partial class EinstellungenSeite(
     [RelayCommand]
     private Task SpeicherortTrennen() => Ausfuehren(async () =>
     {
-        if (!await Dialoge.Bestaetigen("Synchronisieren beenden?", "Die Daten bleiben auf diesem Gerät und am Speicherort. Sie werden nur nicht mehr synchronisiert.", "Beenden")) return;
-        Dialoge.Nebenbei("Beende das Synchronisieren …", laeuft: true);
-        try { await tresor.SpeicherortSetzen(null); }
+        if (!await Dialoge.Bestaetigen("Synchronisieren beenden?", "Die Daten bleiben auf diesem Gerät und am Speicherort. Sie werden nur nicht mehr synchronisiert. Belege, die nur am Speicherort liegen, lädt OwnLedger vorher auf dieses Gerät.", "Beenden")) return;
+        var konto = Cloud;
+        try { await Dialoge.WaehrendDessen("Synchronisieren beenden", "Fehlende Belege kommen noch auf dieses Gerät. Brichst du ab, bleibt das Synchronisieren eingerichtet.", u => tresor.SpeicherortSetzen(null, uebertragung: u)); }
         catch (BelegeFehlenException e)
         {
-            Dialoge.Nebenbei(null);
             if (!await Dialoge.Bestaetigen("Belege fehlen auf diesem Gerät", $"{e.Anzahl:N0} Belege liegen nur am Speicherort und lassen sich gerade nicht laden. Nach dem Beenden kannst du sie auf diesem Gerät nicht mehr öffnen.", "Trotzdem beenden")) return;
             await tresor.SpeicherortSetzen(null, ohneFehlende: true);
         }
-        Dialoge.Nebenbei(null);
         // Die Anmeldung gilt für alle Tresore auf dem Gerät und geht erst mit dem letzten.
-        if (tresor.Vorhandene().All(t => !t.NutztOneDrive)) oneDrive.Abmelden();
+        if (konto is not null && tresor.Vorhandene().All(t => t.Cloud != konto.Schluessel)) konto.Abmelden();
         await abgleich.Abgleichen(vonHand: false);
         Laden();
     });
@@ -242,15 +249,8 @@ public sealed partial class EinstellungenSeite(
     private Task Exportieren() => Ausfuehren(async () =>
     {
         var fehlend = 0;
-        try
-        {
-            if (!await fenster.DateiSpeichern("Export speichern", $"OwnLedger-{DateTime.Now:yyyy-MM-dd}.olbackup", async ziel =>
-                {
-                    Dialoge.Nebenbei("Exportiere, fehlende Belege werden dafür geladen …", laeuft: true);
-                    fehlend = await tresor.Exportieren(ziel);
-                })) return;
-        }
-        finally { Dialoge.Nebenbei(null); }
+        if (!await fenster.DateiSpeichern("Export speichern", $"OwnLedger-{DateTime.Now:yyyy-MM-dd}.olbackup", ziel =>
+            Dialoge.WaehrendDessen("Export", "Alles wird verschlüsselt in eine Datei geschrieben. Fehlende Belege lädt OwnLedger dafür zuerst.", async u => fehlend = await tresor.Exportieren(ziel, u)))) return;
         if (fehlend > 0) await Dialoge.Waehlen("Export unvollständig", $"Der Export ist gespeichert, aber {fehlend:N0} Belege fehlen darin. Sie liegen weder auf diesem Gerät noch am Speicherort.", "Verstanden");
         else Dialoge.Melden("Export gespeichert. Er ist verschlüsselt und lässt sich mit deinem Passwort öffnen.");
     });

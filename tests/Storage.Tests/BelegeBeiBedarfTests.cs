@@ -69,7 +69,7 @@ public sealed class BelegeBeiBedarfTests : IDisposable
     public async Task FreigegebenWirdNurWasUnbenutztUndVollstaendigAmOrtLiegt()
     {
         var (a, b, ort, belege) = await NeuesGeraet(4);
-        Assert.Equal(4, await b.Tresor.BelegePflegen(null, abbruch: TestContext.Current.CancellationToken));
+        Assert.Equal(4, await b.Tresor.BelegePflegen(null, uebertragung: new(TestContext.Current.CancellationToken)));
         Assert.Equal(4, b.Tresor.Belegbestand().Vorhanden);
 
         _uhr.Jetzt = _uhr.Jetzt.AddDays(20);
@@ -82,24 +82,24 @@ public sealed class BelegeBeiBedarfTests : IDisposable
 
         // Ohne Verbindung wird nichts gelöscht.
         ort.Offline = true;
-        await Assert.ThrowsAsync<IOException>(() => b.Tresor.BelegePflegen(30, abbruch: TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<IOException>(() => b.Tresor.BelegePflegen(30, uebertragung: new(TestContext.Current.CancellationToken)));
         Assert.Equal(5, b.Tresor.Belegbestand().Vorhanden);
         ort.Offline = false;
 
-        await b.Tresor.BelegePflegen(30, abbruch: TestContext.Current.CancellationToken);
+        await b.Tresor.BelegePflegen(30, uebertragung: new(TestContext.Current.CancellationToken));
         Assert.Equal([true, true, true, false, true], belege.Append(eigener).Select(x => b.Belege.Vorhanden(x.Id)));
 
         // Was am Ort fehlte oder unvollständig war, kommt mit dem nächsten Synchronisieren wieder hin. Danach darf es weg.
         await b.Tresor.Abgleichen();
         Assert.Equal(5, Directory.GetFiles(Path.Combine(_gemeinsam, "belege"), "*.bin").Length);
-        await b.Tresor.BelegePflegen(30, abbruch: TestContext.Current.CancellationToken);
+        await b.Tresor.BelegePflegen(30, uebertragung: new(TestContext.Current.CancellationToken));
         Assert.Equal(4, b.Tresor.Belegbestand().Vorhanden); // Heute schon verglichen.
-        await b.Tresor.BelegePflegen(30, gleich: true, abbruch: TestContext.Current.CancellationToken);
+        await b.Tresor.BelegePflegen(30, gleich: true, uebertragung: new(TestContext.Current.CancellationToken));
         Assert.Equal([true, false, false, false, false], belege.Append(eigener).Select(x => b.Belege.Vorhanden(x.Id)));
         foreach (var (beleg, nr) in belege.Append(eigener).Zip([0, 1, 2, 3, 99])) Assert.Equal(Inhalt(nr), Oeffnen(b, beleg));
 
         // Ein Gerät, das alle behält, löscht nie.
-        await a.Tresor.BelegePflegen(null, gleich: true, abbruch: TestContext.Current.CancellationToken);
+        await a.Tresor.BelegePflegen(null, gleich: true, uebertragung: new(TestContext.Current.CancellationToken));
         Assert.Equal(4, a.Tresor.Belegbestand().Vorhanden);
     }
 
@@ -121,9 +121,9 @@ public sealed class BelegeBeiBedarfTests : IDisposable
         await c.Tresor.Oeffnen((await c.Tresor.Importieren(new MemoryStream(datei.ToArray()))).Id, Testgeraet.Passwort);
         Assert.Equal(new Belegbestand(3, 3, c.Tresor.Belegbestand().Bytes), c.Tresor.Belegbestand());
 
-        await b.Tresor.BelegePflegen(0, gleich: true, abbruch: TestContext.Current.CancellationToken);
+        await b.Tresor.BelegePflegen(0, gleich: true, uebertragung: new(TestContext.Current.CancellationToken));
         _uhr.Jetzt = _uhr.Jetzt.AddDays(2);
-        await b.Tresor.BelegePflegen(1, gleich: true, abbruch: TestContext.Current.CancellationToken);
+        await b.Tresor.BelegePflegen(1, gleich: true, uebertragung: new(TestContext.Current.CancellationToken));
         Assert.Equal(0, b.Tresor.Belegbestand().Vorhanden);
         await b.Tresor.SpeicherortSetzen(null);
         Assert.Equal(3, b.Tresor.Belegbestand().Vorhanden);
@@ -142,7 +142,7 @@ public sealed class BelegeBeiBedarfTests : IDisposable
         Assert.Equal(0, ort.Belegabfragen);
         Assert.Equal(35, Directory.GetFiles(Path.Combine(_gemeinsam, "belege"), "*.bin").Length);
         Assert.Equal(Abgleichergebnis.Heruntergeladen, (await a.Tresor.Abgleichen()).Ergebnis);
-        Assert.Equal(5, await a.Tresor.BelegePflegen(null, abbruch: TestContext.Current.CancellationToken));
+        Assert.Equal(5, await a.Tresor.BelegePflegen(null, uebertragung: new(TestContext.Current.CancellationToken)));
         Assert.Equal(35, a.Tresor.Belegbestand().Vorhanden);
     }
 }

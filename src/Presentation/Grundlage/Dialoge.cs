@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using OwnLedger.Application.Tresor;
 
 namespace OwnLedger.Presentation.Grundlage;
 
@@ -14,13 +15,26 @@ public interface IDialoge
     /// <summary>Fragt einen Text ab. Null bei Abbruch.</summary>
     Task<string?> Eingeben(string titel, string text, string ja, bool passwort = false, string vorgabe = "");
 
-    /// <summary>Zeigt einen Hinweis, solange die Arbeit läuft. Abbrechen beendet sie mit einer <see cref="OperationCanceledException"/>.</summary>
-    Task WaehrendDessen(string titel, string text, Func<CancellationToken, Task> arbeit);
+    /// <summary>Fragt mehrere Angaben ab. Null bei Abbruch.</summary>
+    Task<IReadOnlyDictionary<string, string>?> Ausfuellen(string titel, string text, IReadOnlyList<Anmeldefeld> felder, IReadOnlyDictionary<string, string> vorgaben, string ja, string? fehler = null);
+
+    /// <summary>Zeigt einen Hinweis und den Fortschritt, solange die Arbeit läuft. Abbrechen beendet sie mit einer <see cref="OperationCanceledException"/>.</summary>
+    Task WaehrendDessen(string titel, string text, Func<Uebertragung, Task> arbeit);
 
     void Melden(string text, bool fehler = false);
 
     /// <summary>Meldung ohne Zutun des Benutzers. Sie verdrängt keinen Fehler, den er vielleicht noch liest, und hängt sich an eine andere Meldung an. Mit <paramref name="laeuft"/> bleibt sie bis zur nächsten stehen, null räumt den Platz.</summary>
     void Nebenbei(string? text, bool laeuft = false);
+}
+
+/// <summary>Ein Feld in einem Dialog mit mehreren Angaben.</summary>
+public sealed partial class Eingabefeld(Anmeldefeld feld, string wert) : ObservableObject
+{
+    [ObservableProperty] private string? _wert = wert;
+    public Anmeldefeld Feld { get; } = feld;
+    public bool IstText => !Feld.Geheim && !Feld.Schalter && !Feld.Mehrzeilig;
+    public bool An { get => Wert == "ja"; set => Wert = value ? "ja" : ""; }
+    public string Titel => Feld.Titel;
 }
 
 public sealed partial class Dialogmodell : ObservableObject, IDialoge
@@ -36,8 +50,12 @@ public sealed partial class Dialogmodell : ObservableObject, IDialoge
     [ObservableProperty] private bool _mitEingabe;
     [ObservableProperty] private bool _mitPasswort;
     [ObservableProperty] private string _eingabe = "";
+    [ObservableProperty] private IReadOnlyList<Eingabefeld> _felder = [];
+    [ObservableProperty] private string? _fehler;
     [ObservableProperty] private string? _meldung;
     [ObservableProperty] private bool _meldungIstFehler;
+
+    public Fortschrittsanzeige Fortschritt { get; } = new(TimeProvider.System);
 
     public sealed record Antwort(string Text, bool Haupt, IRelayCommand Befehl);
 
@@ -64,13 +82,29 @@ public sealed partial class Dialogmodell : ObservableObject, IDialoge
         return antwort == 0 ? eingabe : null;
     }
 
-    public async Task WaehrendDessen(string titel, string text, Func<CancellationToken, Task> arbeit)
+    public async Task<IReadOnlyDictionary<string, string>?> Ausfuellen(string titel, string text, IReadOnlyList<Anmeldefeld> felder, IReadOnlyDictionary<string, string> vorgaben, string ja, string? fehler = null)
     {
-        using var abbruch = new CancellationTokenSource();
+        while (_antwort is { } vorher) await vorher.Task;
+        var eingaben = felder.Select(f => new Eingabefeld(f, vorgaben.GetValueOrDefault(f.Schluessel) ?? "")).ToList();
+        try
+        {
+            while (true)
+            {
+                (Felder, Fehler) = (eingaben, fehler);
+                if (await Waehlen(titel, text, ja) != 0) return null;
+                if (eingaben.FirstOrDefault(e => e.Feld.Pflicht && string.IsNullOrWhiteSpace(e.Wert)) is not { } leer) return eingaben.ToDictionary(e => e.Feld.Schluessel, e => e.Wert ?? "");
+                fehler = $"Bitte fülle „{leer.Feld.Titel}“ aus.";
+            }
+        }
+        finally { (Felder, Fehler) = ([], null); }
+    }
+
+    public async Task WaehrendDessen(string titel, string text, Func<Uebertragung, Task> arbeit)
+    {
         var dialog = Waehlen(titel, text);
-        var laufend = arbeit(abbruch.Token);
+        var laufend = Fortschritt.Verfolgen(async u => { await arbeit(u); return 0; });
         if (await Task.WhenAny(dialog, laufend) == laufend) Schliessen(null);
-        else await abbruch.CancelAsync();
+        else Fortschritt.Abbrechen();
         await laufend;
     }
 

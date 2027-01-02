@@ -7,6 +7,7 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using OwnLedger.Application;
 using OwnLedger.Application.Buchen;
 using OwnLedger.Application.Tresor;
@@ -265,15 +266,20 @@ public partial class OberflaecheTests
     }
 
     private static IEnumerable<string> Synchronisierknoepfe(Window fenster) => fenster.GetVisualDescendants().OfType<Button>()
-        .Where(k => k.IsEffectivelyVisible).Select(k => k.Content as string ?? "").Where(t => t.Contains("OneDrive") || t.Contains("ynchronisieren") || t == "Ordner wählen");
+        .Where(k => k.IsEffectivelyVisible).Select(k => k.Content as string ?? "").Where(t => t is "Verbinden" or "Neu anmelden" || t.Contains("ynchronisieren"));
 
-    private sealed class TestOneDrive : IOneDrive
+    private sealed class TestOneDrive : ICloudkonto
     {
+        public string Schluessel => "onedrive";
+        public string Name => "OneDrive";
+        public string Hinweis => "Melde dich im Browser an.";
+        public IReadOnlyList<Anmeldefeld> Felder => [];
+        public IReadOnlyDictionary<string, string> Vorgaben => new Dictionary<string, string>();
         public TaskCompletionSource Browser { get; set; } = new();
         public bool Verfuegbar => true;
         public bool Angemeldet { get; private set; }
         public bool AnmeldungAbgelaufen { get; set; }
-        public async Task Anmelden(CancellationToken abbruch)
+        public async Task Anmelden(IReadOnlyDictionary<string, string>? eingaben, CancellationToken abbruch)
         {
             await Browser.Task.WaitAsync(abbruch);
             Angemeldet = true;
@@ -288,13 +294,15 @@ public partial class OberflaecheTests
     public async Task OneDriveVerbindenAbbrechenUndTrennen()
     {
         var oneDrive = new TestOneDrive();
-        using var dienste = Testaufbau.Verdrahten(d => d.AddSingleton<IOneDrive>(oneDrive));
+        using var dienste = Testaufbau.Verdrahten(d => { d.RemoveAll<ICloudkonto>(); d.AddSingleton<ICloudkonto>(oneDrive); });
         var (fenster, dialog) = (new Window { Width = 360, Height = 1100, Content = new WurzelAnsicht { DataContext = dienste.GetRequiredService<WurzelModell>() } }, dienste.GetRequiredService<Dialogmodell>());
         fenster.Show();
         var sperre = dienste.GetRequiredService<SperrModell>();
         Bild(fenster, "onedrive-willkommen");
         oneDrive.Browser.SetResult();
-        await sperre.AusOneDriveCommand.ExecuteAsync(null);
+        var holen = sperre.AusCloudCommand.ExecuteAsync(null);
+        dialog.Antworten[0].Befehl.Execute(null);
+        await holen;
         Assert.Contains("noch kein Tresor", sperre.Fehler);
         oneDrive.Abmelden();
         oneDrive.Browser = new();
@@ -304,22 +312,26 @@ public partial class OberflaecheTests
         modell.Zeigen<EinstellungenSeite>();
         var seite = (EinstellungenSeite)modell.Aktuell!;
         Bild(fenster, "onedrive-einstellungen");
-        Assert.Equal(["Mit OneDrive verbinden", "Ordner wählen"], Synchronisierknoepfe(fenster));
+        Assert.Equal(["Verbinden"], Synchronisierknoepfe(fenster));
 
-        var verbinden = seite.OneDriveVerbindenCommand.ExecuteAsync(null);
+        var verbinden = seite.VerbindenCommand.ExecuteAsync(null);
+        Assert.Equal(["OneDrive", "Ordner auf diesem Gerät"], dialog.Antworten.Select(a => a.Text));
+        dialog.Antworten[0].Befehl.Execute(null);
+        await Warten(() => dialog.Titel.StartsWith("Anmeldung", StringComparison.Ordinal));
         Bild(fenster, "onedrive-anmeldung");
         Assert.True(dialog.Offen);
         dialog.AbbrechenCommand.Execute(null);
         await verbinden;
-        Assert.False(seite.NutztOneDrive);
+        Assert.Null(seite.Cloud);
         Assert.False(oneDrive.Angemeldet);
         Assert.Null(dialog.Meldung);
 
-        verbinden = seite.OneDriveVerbindenCommand.ExecuteAsync(null);
+        verbinden = seite.VerbindenCommand.ExecuteAsync(null);
+        dialog.Antworten[0].Befehl.Execute(null);
         oneDrive.Browser.SetResult();
         await verbinden;
         Assert.False(dialog.Offen);
-        Assert.True(seite.NutztOneDrive);
+        Assert.Same(oneDrive, seite.Cloud);
         Assert.Equal("Verbunden mit OneDrive", seite.VerbundenMit);
         Assert.False(seite.BrauchtAnmeldung);
         Assert.Equal(["Jetzt synchronisieren", "Synchronisieren beenden"], Synchronisierknoepfe(fenster));
@@ -327,7 +339,7 @@ public partial class OberflaecheTests
         oneDrive.AnmeldungAbgelaufen = true;
         seite.Laden();
         Bild(fenster, "onedrive-abgelaufen");
-        Assert.Equal(["Bei OneDrive neu anmelden", "Synchronisieren beenden"], Synchronisierknoepfe(fenster));
+        Assert.Equal(["Neu anmelden", "Synchronisieren beenden"], Synchronisierknoepfe(fenster));
         oneDrive.AnmeldungAbgelaufen = false;
 
         // Hier steht kein echtes Konto dahinter: Der erste Abgleich scheitert, verbunden bleibt es trotzdem.
@@ -492,15 +504,14 @@ public partial class OberflaecheTests
         public TaskCompletionSource? Warten { get; set; }
         public Task<ISpeicherort?> Oeffnen(string kennung) => Task.FromResult<ISpeicherort?>(this);
         public string Name => "kaputt";
-        public async Task<bool> Erreichbar()
+        public async Task<bool> Erreichbar(CancellationToken abbruch = default)
         {
             if (Warten is { } w) await w.Task;
             throw new NotSupportedException("unerwartet");
         }
-        public Task<IReadOnlyList<string>> Auflisten(string ordner) => throw new NotSupportedException();
-        public Task<IReadOnlyDictionary<string, long>> Groessen(string ordner) => throw new NotSupportedException();
-        public Task<Stream?> Lesen(string pfad) => throw new NotSupportedException();
-        public Task Schreiben(string pfad, Stream inhalt) => throw new NotSupportedException();
+        public Task<IReadOnlyDictionary<string, long>> Groessen(string ordner, CancellationToken abbruch = default) => throw new NotSupportedException();
+        public Task<Stream?> Lesen(string pfad, CancellationToken abbruch = default) => throw new NotSupportedException();
+        public Task Schreiben(string pfad, Stream inhalt, CancellationToken abbruch = default) => throw new NotSupportedException();
         public Task Umbenennen(string pfad, string neuerName) => throw new NotSupportedException();
         public Task Loeschen(string pfad) => throw new NotSupportedException();
     }

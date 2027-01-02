@@ -22,18 +22,16 @@ public sealed class AndroidOrdner(string kennung) : ISpeicherort
 
     public string Name => Wurzel;
 
-    public Task<bool> Erreichbar() => Task.Run(() =>
+    public Task<bool> Erreichbar(CancellationToken abbruch = default) => Task.Run(() =>
     {
         try { return Kinder(Wurzel) is not null; }
         catch (Exception e) when (e is Java.Lang.Exception or IOException) { return false; }
     });
 
-    public Task<IReadOnlyList<string>> Auflisten(string ordner) => Geschuetzt<IReadOnlyList<string>>(() => [.. Inhalt(ordner, neu: true).Keys]);
-
-    public Task<IReadOnlyDictionary<string, long>> Groessen(string ordner) => Geschuetzt<IReadOnlyDictionary<string, long>>(() =>
+    public Task<IReadOnlyDictionary<string, long>> Groessen(string ordner, CancellationToken abbruch = default) => Geschuetzt<IReadOnlyDictionary<string, long>>(() =>
         OrdnerId(ordner) is { } id ? Kinder(id)!.Where(k => !k.IstOrdner).DistinctBy(k => k.Name).ToDictionary(k => k.Name, k => k.Groesse) : []);
 
-    public Task<Stream?> Lesen(string pfad) => Geschuetzt(() =>
+    public Task<Stream?> Lesen(string pfad, CancellationToken abbruch = default) => Geschuetzt(() =>
     {
         var (ordner, name) = Teilen(pfad);
         // Der Hauptordner wird immer frisch gelesen, dort tauschen andere Programme Dateien aus.
@@ -43,7 +41,7 @@ public sealed class AndroidOrdner(string kennung) : ISpeicherort
         var ablage = new FileStream(Path.Combine(global::Android.App.Application.Context.CacheDir!.AbsolutePath, Path.GetRandomFileName()), FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, 81920, FileOptions.DeleteOnClose);
         try
         {
-            quelle.CopyTo(ablage);
+            Kopieren(quelle, ablage, abbruch);
             ablage.Position = 0;
             return (Stream?)ablage;
         }
@@ -54,7 +52,7 @@ public sealed class AndroidOrdner(string kennung) : ISpeicherort
         }
     });
 
-    public Task Schreiben(string pfad, Stream inhalt) => Geschuetzt(() =>
+    public Task Schreiben(string pfad, Stream inhalt, CancellationToken abbruch = default) => Geschuetzt(() =>
     {
         var (ordner, name) = Teilen(pfad);
         var dateien = Inhalt(ordner, neu: ordner.Length == 0);
@@ -64,7 +62,7 @@ public sealed class AndroidOrdner(string kennung) : ISpeicherort
             Inhalt(ordner)[name] = id;
         }
         using var ziel = Anbieter.OpenOutputStream(Adresse(id), "wt") ?? throw new IOException("Datei nicht beschreibbar.");
-        inhalt.CopyTo(ziel);
+        Kopieren(inhalt, ziel, abbruch);
         ziel.Flush();
         return true;
     });
@@ -97,6 +95,16 @@ public sealed class AndroidOrdner(string kennung) : ISpeicherort
         if (Inhalt(ordner, neu: true).Remove(name, out var id)) DocumentsContract.DeleteDocument(Anbieter, Adresse(id));
         return true;
     });
+
+    private static void Kopieren(Stream quelle, Stream ziel, CancellationToken abbruch)
+    {
+        var puffer = new byte[81920];
+        for (int n; (n = quelle.Read(puffer, 0, puffer.Length)) > 0;)
+        {
+            abbruch.ThrowIfCancellationRequested();
+            ziel.Write(puffer, 0, n);
+        }
+    }
 
     /// <summary>Android meldet Speicherfehler als Java-Ausnahmen. Der Abgleich kennt nur die von .NET.</summary>
     private static Task<T> Geschuetzt<T>(Func<T> aktion) => Task.Run(() =>

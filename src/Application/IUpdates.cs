@@ -1,3 +1,5 @@
+using OwnLedger.Application.Tresor;
+
 namespace OwnLedger.Application;
 
 /// <param name="Groesse">Größe der Datei in Byte.</param>
@@ -16,7 +18,7 @@ public interface IUpdates
     Task<Update?> Suchen(Version jetzige, CancellationToken abbruch = default);
 
     /// <summary>Lädt die Datei und prüft, ob sie vom Entwickler stammt. Liefert ihren Pfad. Eine schon geladene wird nur geprüft.</summary>
-    Task<string> Laden(Update update, CancellationToken abbruch = default);
+    Task<string> Laden(Update update, CancellationToken abbruch = default, Uebertragung? uebertragung = null);
 
     /// <summary>Löscht geladene Dateien, die nicht mehr gebraucht werden.</summary>
     void Aufraeumen();

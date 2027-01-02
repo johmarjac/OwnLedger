@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using OwnLedger.Application;
+using OwnLedger.Application.Tresor;
 using OwnLedger.Presentation.Grundlage;
 
 namespace OwnLedger.Presentation.Einstellungen;
@@ -74,9 +75,9 @@ public sealed partial class Updatesteuerung(IUpdates updates, IGeraet geraet, IG
         finally { _laeuft = false; }
     }
 
-    private async Task<string> Laden(Update update, CancellationToken abbruch = default)
+    private async Task<string> Laden(Update update, Uebertragung? uebertragung = null)
     {
-        _bereit = await Task.Run(() => updates.Laden(update, abbruch), abbruch);
+        _bereit = await Task.Run(() => updates.Laden(update, uebertragung?.Abbruch ?? default, uebertragung));
         if (geraet.UpdateBeimBeenden) Status = $"Version {update.Nummer} ist geladen und wird beim Beenden installiert.";
         return _bereit;
     }
@@ -86,7 +87,7 @@ public sealed partial class Updatesteuerung(IUpdates updates, IGeraet geraet, IG
         if (_gefunden is not { } update) return;
         if (!await geraet.UpdateErlauben()) throw new FachlicherFehler("Ohne die Erlaubnis „Unbekannte Apps installieren“ kann sich OwnLedger nicht aktualisieren.");
         var datei = "";
-        await dialoge.WaehrendDessen($"OwnLedger {update.Nummer} wird geladen", $"{Groesse(update)}. Du kannst jederzeit abbrechen.", async abbruch => datei = await Laden(update, abbruch));
+        await dialoge.WaehrendDessen($"OwnLedger {update.Nummer} wird geladen", $"{Groesse(update)}. Du kannst jederzeit abbrechen.", async u => datei = await Laden(update, u));
         if (Vorbereiten is { } vorbereiten && !await vorbereiten()) return;
         await geraet.UpdateInstallieren(datei, neuStarten: true);
         _bereit = null;

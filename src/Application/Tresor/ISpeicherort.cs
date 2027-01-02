@@ -9,19 +9,19 @@ public interface ISpeicherort
     /// <summary>Anzeigename für den Benutzer.</summary>
     string Name { get; }
 
-    Task<bool> Erreichbar();
+    /// <summary>So viele Dateien dürfen zugleich hochgeladen werden.</summary>
+    int Gleichzeitig => 1;
 
-    /// <summary>Dateinamen in einem Unterordner, "" für den Hauptordner. Leer, wenn der Unterordner fehlt.</summary>
-    Task<IReadOnlyList<string>> Auflisten(string ordner);
+    Task<bool> Erreichbar(CancellationToken abbruch = default);
 
-    /// <summary>Wie <see cref="Auflisten"/>, mit der Größe jeder Datei in Bytes. Negativ, wenn der Anbieter sie nicht verrät.</summary>
-    Task<IReadOnlyDictionary<string, long>> Groessen(string ordner);
+    /// <summary>Dateinamen in einem Unterordner mit ihrer Größe in Bytes, "" für den Hauptordner. Leer, wenn der Unterordner fehlt. Die Größe ist negativ, wenn der Anbieter sie nicht verrät.</summary>
+    Task<IReadOnlyDictionary<string, long>> Groessen(string ordner, CancellationToken abbruch = default);
 
     /// <summary>Öffnet eine Datei zum Lesen oder liefert null, wenn sie fehlt.</summary>
-    Task<Stream?> Lesen(string pfad);
+    Task<Stream?> Lesen(string pfad, CancellationToken abbruch = default);
 
-    /// <summary>Schreibt eine Datei vollständig und legt den Unterordner bei Bedarf an.</summary>
-    Task Schreiben(string pfad, Stream inhalt);
+    /// <summary>Schreibt eine Datei vollständig aus einem Strom, in dem sich springen lässt, und legt den Unterordner bei Bedarf an.</summary>
+    Task Schreiben(string pfad, Stream inhalt, CancellationToken abbruch = default);
 
     /// <summary>Benennt eine Datei im selben Ordner um und ersetzt dabei das Ziel.</summary>
     Task Umbenennen(string pfad, string neuerName);

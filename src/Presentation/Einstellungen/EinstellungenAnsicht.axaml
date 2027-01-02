@@ -1,5 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:e="using:OwnLedger.Presentation.Einstellungen"
+             xmlns:g="using:OwnLedger.Presentation.Grundlage" xmlns:e="using:OwnLedger.Presentation.Einstellungen"
              x:Class="OwnLedger.Presentation.Einstellungen.EinstellungenAnsicht" x:DataType="e:EinstellungenSeite">
   <ScrollViewer>
     <StackPanel Classes="inhalt">
@@ -30,26 +30,30 @@
           <StackPanel Spacing="8" IsVisible="{Binding HatSpeicherort}">
             <TextBlock FontWeight="SemiBold" Text="{Binding VerbundenMit}" />
             <TextBlock Classes="hinweis" Text="{Binding LetzterAbgleich}" />
-            <TextBlock Classes="hinweis achtung" Text="Die Anmeldung bei OneDrive ist abgelaufen. Bis du dich neu anmeldest, bleiben Änderungen nur auf diesem Gerät." TextWrapping="Wrap" IsVisible="{Binding BrauchtAnmeldung}" />
+            <StackPanel Spacing="8" IsVisible="{Binding Abgleich.Fortschritt.Laeuft}">
+              <g:Fortschrittsbalken DataContext="{Binding Abgleich.Fortschritt}" />
+              <Button Content="Synchronisieren abbrechen" Command="{Binding Abgleich.Fortschritt.AbbrechenCommand}" IsEnabled="{Binding !Abgleich.Fortschritt.WirdAbgebrochen}" />
+            </StackPanel>
+            <TextBlock Classes="hinweis achtung" Text="Die Anmeldung gilt nicht mehr. Bis du dich neu anmeldest, bleiben Änderungen nur auf diesem Gerät." TextWrapping="Wrap" IsVisible="{Binding BrauchtAnmeldung}" />
             <WrapPanel ItemSpacing="8" LineSpacing="8">
-              <Button Classes="accent" Content="Bei OneDrive neu anmelden" Command="{Binding OneDriveVerbindenCommand}" IsVisible="{Binding BrauchtAnmeldung}" />
+              <Button Classes="accent" Content="Neu anmelden" Command="{Binding NeuAnmeldenCommand}" IsVisible="{Binding BrauchtAnmeldung}" />
               <Button Classes="accent" Content="Jetzt synchronisieren" Command="{Binding AbgleichenCommand}" IsVisible="{Binding !BrauchtAnmeldung}" />
               <Button Content="Synchronisieren beenden" Command="{Binding SpeicherortTrennenCommand}" />
             </WrapPanel>
             <TextBlock FontWeight="SemiBold" Text="Belege auf diesem Gerät" Margin="0,8,0,0" />
             <ComboBox ItemsSource="{Binding Belegzeiten}" SelectedItem="{Binding Belegzeit}" HorizontalAlignment="Stretch" MaxWidth="360" AutomationProperties.Name="Belege auf diesem Gerät" />
+            <StackPanel Spacing="8" IsVisible="{Binding Belege.Fortschritt.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+              <g:Fortschrittsbalken DataContext="{Binding Belege.Fortschritt}" />
+              <Button Content="Laden anhalten" Command="{Binding Belege.Fortschritt.AbbrechenCommand}" />
+            </StackPanel>
             <TextBlock Classes="hinweis" Text="{Binding Belege.Status}" TextWrapping="Wrap" IsVisible="{Binding Belege.Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
             <TextBlock Classes="hinweis klein" Text="Freigegeben werden Belege, die du so lange nicht geöffnet hast. Sie bleiben am Speicherort und werden beim Öffnen wieder geladen, dafür brauchst du dann Internet. Stelle auf mindestens einem Gerät „Alle behalten“ ein, am besten auf dem PC." TextWrapping="Wrap" />
             <TextBlock Classes="hinweis klein" Text="Ein Tresor synchronisiert immer nur über einen Ort, auf allen Geräten denselben. Zum Wechseln beende zuerst das Synchronisieren." TextWrapping="Wrap" />
           </StackPanel>
           <StackPanel Spacing="8" IsVisible="{Binding !HatSpeicherort}">
-            <TextBlock Classes="hinweis" Text="Wähle einen Weg und nimm auf allen Geräten denselben. Übertragen werden nur verschlüsselte Dateien." />
-            <StackPanel Spacing="8" IsVisible="{Binding OneDriveVerfuegbar}">
-              <Button Classes="accent" Content="Mit OneDrive verbinden" Command="{Binding OneDriveVerbindenCommand}" />
-              <TextBlock Classes="hinweis klein" Text="Die Dateien liegen in deinem OneDrive unter „Apps“ (oder „Anwendungen“), Ordner „OwnLedger“. Der Name des Tresors ist dort lesbar." TextWrapping="Wrap" />
-            </StackPanel>
-            <Button Content="Ordner wählen" Command="{Binding SpeicherortWaehlenCommand}" />
-            <TextBlock Classes="hinweis klein" Text="Für einen Ordner, den Syncthing, eine andere Cloud oder ein Netzlaufwerk auf deine Geräte überträgt. Manche Cloud-Apps bieten auf Android keine Ordner an." TextWrapping="Wrap" />
+            <TextBlock Classes="hinweis" Text="{Binding Wege}" TextWrapping="Wrap" />
+            <Button Classes="accent" Content="Verbinden" Command="{Binding VerbindenCommand}" />
+            <TextBlock Classes="hinweis klein" Text="Der Name des Tresors ist am Speicherort lesbar. Einen Ordner nimmst du, wenn ihn Syncthing, eine andere Cloud oder ein Netzlaufwerk auf deine Geräte überträgt." TextWrapping="Wrap" />
           </StackPanel>
         </StackPanel>
       </Border>

@@ -44,11 +44,28 @@ Was mehr als 800 € netto kostet und länger als ein Jahr genutzt wird, buchst 
 
 ## Mehrere Geräte
 
-In den Einstellungen einen Ordner wählen, den Syncthing, eine Cloud oder ein Netzlaufwerk überträgt. Auf dem zweiten Gerät denselben Ordner öffnen. Immer nur auf einem Gerät gleichzeitig arbeiten. Gibt es trotzdem zwei Stände, bleiben beide erhalten und die App fragt nach.
+In den Einstellungen unter „Synchronisieren“ auf „Verbinden“ tippen und einen Weg wählen. Auf dem zweiten Gerät beim Start „Aus Cloud oder Server holen“ oder „Aus einem Ordner holen“, dann mit dem gewohnten Passwort öffnen. Immer nur auf einem Gerät gleichzeitig arbeiten. Gibt es trotzdem zwei Stände, bleiben beide erhalten und die App fragt nach.
 
-**Wann synchronisiert wird:** nach dem Entsperren, sofort nach jeder Änderung, beim Wechsel in eine andere App (Android), beim Sperren und mit „Jetzt synchronisieren“ in den Einstellungen. Nach dem Entsperren und nach jeder Änderung wartet die App mit einem Fenster, bis alles übertragen ist. Dauert das länger als 15 Sekunden, kannst du es im Hintergrund fortsetzen. Das Ergebnis steht als Meldung am unteren Rand. Ohne Netz arbeitest du nach einem Hinweis normal weiter, synchronisiert wird später. Auch der im Hintergrund erkannte Text von Belegen hält dich nicht auf.
+**Wann synchronisiert wird:** nach dem Entsperren, sofort nach jeder Änderung, beim Wechsel in eine andere App (Android), beim Sperren und mit „Jetzt synchronisieren“ in den Einstellungen. Nach dem Entsperren und nach jeder Änderung wartet die App mit einem Fenster, bis alles übertragen ist. Ein Balken zeigt dabei, wie viele Belege und wie viel MB übertragen sind und wie lange es etwa noch dauert. Dauert es länger als 15 Sekunden, kannst du es im Hintergrund fortsetzen. Das Ergebnis steht als Meldung am unteren Rand. Ohne Netz arbeitest du nach einem Hinweis normal weiter, synchronisiert wird später. Auch der im Hintergrund erkannte Text von Belegen hält dich nicht auf.
 
-**Mit OneDrive:** In den Einstellungen „Mit OneDrive verbinden“ und im Browser bei Microsoft anmelden. Auf dem zweiten Gerät beim Start „Aus OneDrive holen“, dann mit dem gewohnten Passwort öffnen. OwnLedger sieht nur seinen eigenen Ordner in deinem OneDrive, nicht deine anderen Dateien. Die Dateien sind verschlüsselt, Microsoft sieht aber den Namen des Tresors, die Größe und den Zeitpunkt. „Synchronisieren beenden“ löscht die Anmeldung vom Gerät, wenn kein anderer Tresor sie braucht. Den Zugriff ganz entziehen kannst du in deinem Microsoft-Konto.
+**Abbrechen** geht jederzeit, beim Hochladen wie beim Laden. Auf dem Gerät bleibt alles gespeichert, und am Speicherort gilt weiter der letzte vollständige Stand. Schon übertragene Belege gehen nicht noch einmal hinaus, das nächste Synchronisieren macht dort weiter. Hältst du das Laden der Belege an, ruht es, bis du von Hand synchronisierst oder die App neu entsperrst.
+
+**Welcher Weg passt?**
+
+| Weg | Was du brauchst |
+|---|---|
+| OneDrive | Ein Microsoft-Konto. Anmeldung im Browser. |
+| Nextcloud | Nur die Adresse deiner Nextcloud, mit https. Anmeldung im Browser. |
+| S3 | Einen Bucket, zum Beispiel bei Hetzner, Wasabi, Cloudflare R2, AWS oder auf eigenem MinIO. Dazu Adresse (Endpunkt), Zugriffsschlüssel und geheimen Schlüssel vom Anbieter. |
+| SFTP | Einen Server mit SSH, einen NAS oder eine Storage Box. Passwort oder privater Schlüssel. |
+| FTP | Webspace mit FTP. Kann der Server SFTP, nimm lieber das. |
+| Ordner | Einen Ordner, den Syncthing, eine andere Cloud oder ein Netzlaufwerk auf deine Geräte überträgt. |
+
+Bei SFTP, und bei FTP ohne beglaubigtes Zertifikat, zeigt OwnLedger beim ersten Mal den Fingerabdruck des Servers. Vergleiche ihn mit dem, den dein Anbieter nennt. Ändert er sich später, überträgt OwnLedger nichts und fragt nach einer neuen Anmeldung. Lege für OwnLedger einen eigenen Ordner oder Bucket an.
+
+Die Anmeldung bleibt verschlüsselt auf dem Gerät. „Synchronisieren beenden“ löscht sie, wenn kein anderer Tresor sie braucht. Die Dateien sind verschlüsselt, der Anbieter sieht aber den Namen des Tresors, die Größe und den Zeitpunkt.
+
+**OneDrive:** OwnLedger sieht nur seinen eigenen Ordner in deinem OneDrive, nicht deine anderen Dateien. Den Zugriff ganz entziehen kannst du in deinem Microsoft-Konto, bei Nextcloud dort unter „Sicherheit“.
 
 **Belege auf dem Gerät:** Ein neues Gerät holt zuerst nur die Buchhaltung, du kannst also gleich arbeiten. Ein Beleg wird geladen, wenn du ihn öffnest. Auch die Suche nach Text in Belegen geht sofort, ohne dass die Belege auf dem Gerät liegen.
 
@@ -61,7 +78,15 @@ Unter „Einstellungen“ → „Synchronisieren“ → „Belege auf diesem Ger
 
 **Wenn etwas nicht klappt:** In den Einstellungen unter „Fehlerprotokoll“ kannst du technische Angaben ansehen, kopieren oder als Datei speichern und einer Fehlermeldung beilegen. Beträge, Namen und Passwörter stehen nicht darin. Auf der Sperrseite geht es auch ohne offenen Tresor.
 
-Nutze für einen Tresor auf allen Geräten denselben Weg: entweder überall „Mit OneDrive verbinden“ oder überall einen Ordner. Zum Wechseln in den Einstellungen zuerst „Synchronisieren beenden“, dann den neuen Weg wählen.
+Nutze für einen Tresor auf allen Geräten denselben Weg.
+
+**Zu einem anderen Anbieter umziehen:**
+
+1. Alle Geräte noch einmal synchronisieren, damit jedes den neuesten Stand hat.
+2. Am besten am PC in den Einstellungen „Synchronisieren beenden“. Dabei lädt OwnLedger alle fehlenden Belege. Dann „Verbinden“ und den neuen Weg wählen.
+3. Auf den anderen Geräten ebenso. Dort fragt OwnLedger einmal, welcher Stand gelten soll: „Stand vom Speicherort übernehmen“.
+
+Die alten Dateien löschst du beim bisherigen Anbieter selbst, sobald am neuen Ort alles angekommen ist.
 
 **Andere Clouds auf Android:** Viele Cloud-Apps bieten in der Ordnerauswahl keine Ordner an. Dann hilft ein Ordner auf dem Gerät, den eine Synchronisier-App überträgt. Ohne Cloud geht es mit Syncthing.
 

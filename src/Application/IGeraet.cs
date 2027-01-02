@@ -41,6 +41,19 @@ public interface IGeraet
     /// <param name="adresse">Baut aus der Rückadresse dieses Geräts die Adresse der Anmeldung.</param>
     Task<Uri> ImBrowserAnmelden(Func<string, Uri> adresse, CancellationToken abbruch) => throw new NotSupportedException();
 
+    /// <summary>Öffnet eine Seite im Browser, ohne auf eine Antwort zu warten.</summary>
+    Task BrowserOeffnen(Uri adresse) => throw new NotSupportedException();
+
+    /// <summary>Verwaltet das Gerät die Anmeldung bei Google selbst? Auf Android lässt Google den Weg über den Browser nicht zu.</summary>
+    bool HatGoogleAnmeldung => false;
+
+    /// <summary>Lässt ein Google-Konto des Geräts wählen und den Zugriff erlauben. Liefert den Namen des Kontos.</summary>
+    Task<string> GoogleAnmelden(string recht, CancellationToken abbruch) => throw new NotSupportedException();
+
+    /// <summary>Liefert ein Zugriffstoken für das Konto. Null, wenn der Benutzer den Zugriff neu erlauben müsste.</summary>
+    /// <param name="abgelehnt">Ein Token, das Google nicht mehr annimmt.</param>
+    Task<string?> GoogleZugriff(string konto, string recht, string? abgelehnt, CancellationToken abbruch) => throw new NotSupportedException();
+
     /// <summary>Verschlüsselt mit einem Schlüssel, der dieses Gerät nicht verlässt.</summary>
     byte[] Schuetzen(byte[] klartext) => throw new NotSupportedException();
 

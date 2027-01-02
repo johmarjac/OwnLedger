@@ -13,11 +13,11 @@
       <TextBlock Classes="hinweis" Text="{Binding Hinweis}" IsVisible="{Binding Hinweis, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" TextAlignment="Center" AutomationProperties.LiveSetting="Polite" />
 
       <StackPanel Spacing="12" IsVisible="{Binding IstWillkommen}">
-        <TextBlock Classes="hinweis" TextAlignment="Center" Text="Deine Buchhaltung, verschlüsselt auf deinem Gerät. Ohne Konto und ohne Cloud." />
+        <TextBlock Classes="hinweis" TextAlignment="Center" Text="Deine Buchhaltung, verschlüsselt auf deinem Gerät. Ohne Konto, mit der Cloud nur, wenn du willst." />
         <Button Classes="accent breit" Content="Neu anfangen" Command="{Binding AnlegenZeigenCommand}" />
-        <Button Classes="breit" Content="Aus OneDrive holen" Command="{Binding AusOneDriveCommand}" IsVisible="{Binding OneDriveVerfuegbar}" />
+        <Button Classes="breit" Content="Aus Cloud oder Server holen" Command="{Binding AusCloudCommand}" IsVisible="{Binding CloudVerfuegbar}" />
         <Button Classes="breit" Content="Aus einem Ordner holen" Command="{Binding AusOrdnerCommand}" />
-        <TextBlock Classes="hinweis klein" Text="Für ein weiteres Gerät: der Ordner, den du auf dem ersten Gerät zum Synchronisieren gewählt hast." />
+        <TextBlock Classes="hinweis klein" Text="Beides für ein weiteres Gerät. Nimm denselben Weg, den du auf dem ersten in den Einstellungen gewählt hast." TextWrapping="Wrap" />
         <Button Classes="breit" Content="Exportdatei einlesen" Command="{Binding AusDateiCommand}" />
         <Button Classes="leise breit" Content="Zurück" Command="{Binding ZurueckGehenCommand}" IsVisible="{Binding HatTresore}" />
       </StackPanel>

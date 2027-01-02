@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using OwnLedger.Application;
 using OwnLedger.Application.Tresor;
+using OwnLedger.Storage.Cloud;
 using OwnLedger.Storage.OneDrive;
 
 namespace OwnLedger.Storage.Tests;
@@ -129,35 +130,9 @@ public sealed class OneDriveTests : IDisposable
     private readonly string _ordner = Directory.CreateTempSubdirectory("ownledger").FullName;
     private readonly List<IDisposable> _offen = [];
 
-    private sealed class Browsergeraet(FalschesOneDrive server) : IGeraet
-    {
-        private readonly EinfachesGeraet _sonst = new();
-        public Func<Uri, Uri>? Antwort { get; set; }
-        public string Name => "Test";
-        public Task<string?> BiometrieHindernis() => _sonst.BiometrieHindernis();
-        public bool HatSchluessel(Guid tresor) => false;
-        public Task SchluesselHinterlegen(Guid tresor, byte[] schluessel) => Task.CompletedTask;
-        public Task<byte[]?> SchluesselHolen(Guid tresor) => _sonst.SchluesselHolen(tresor);
-        public void SchluesselVergessen(Guid tresor) { }
-        public bool HatKamera => false;
-        public Task<byte[]?> FotoAufnehmen() => _sonst.FotoAufnehmen();
-        public Task<IReadOnlyList<byte[]>?> PdfAnzeigen(byte[] pdf, int hoechstensSeiten) => _sonst.PdfAnzeigen(pdf, hoechstensSeiten);
-        public bool ErkenntText => false;
-        public Task<string?> TextErkennen(byte[] bild) => _sonst.TextErkennen(bild);
-        public bool KannAnmelden => true;
-        public Task<Uri> ImBrowserAnmelden(Func<string, Uri> adresse, CancellationToken abbruch) => Task.FromResult((Antwort ?? server.Anmelden)(adresse("de.ownledger.app://anmeldung")));
-        public byte[] Schuetzen(byte[] klartext) => [.. klartext.Select(b => (byte)(b ^ 0x5A))];
-        public byte[] Entschuetzen(byte[] geschuetzt) => Schuetzen(geschuetzt);
-    }
-
-    private sealed class KeinOrdner : IOrdnerAnbieter
-    {
-        public Task<ISpeicherort?> Oeffnen(string kennung) => Task.FromResult<ISpeicherort?>(null);
-    }
-
     private (OneDriveKonto Konto, Browsergeraet Geraet) Konto(string name = "a", string clientId = "app-1")
     {
-        var geraet = new Browsergeraet(_server);
+        var geraet = new Browsergeraet { Antwort = _server.Anmelden };
         var ordner = Directory.CreateDirectory(Path.Combine(_ordner, name)).FullName;
         var konto = new OneDriveKonto(new(clientId, () => _server), geraet, new(ordner), TimeProvider.System);
         return (konto, geraet);
@@ -165,7 +140,7 @@ public sealed class OneDriveTests : IDisposable
 
     private Testgeraet Geraet(string name, OneDriveKonto konto)
     {
-        var g = new Testgeraet(name, anbieter: new Speicherorte(new KeinOrdner(), konto));
+        var g = new Testgeraet(name, anbieter: new Speicherorte(new KeinOrdner(), [konto]));
         _offen.Add(g);
         return g;
     }
@@ -183,16 +158,16 @@ public sealed class OneDriveTests : IDisposable
         var (a, b) = (Geraet("PC", kontoA), Geraet("Handy", kontoB));
         await a.Tresor.Anlegen("Müller & Söhne: 50%", Testgeraet.Passwort);
         a.Buchen("eins");
-        await kontoA.Anmelden(Ende);
+        await kontoA.Anmelden(null, Ende);
         var ordner = await kontoA.OrdnerFuer(a.Tresor.Aktueller!);
         Assert.Matches("^Müller   Söhne  50 \\([0-9a-f]{8}\\)$", ordner);
         await a.Tresor.SpeicherortSetzen(kontoA.Kennung(ordner));
-        Assert.True(a.Tresor.Aktueller!.NutztOneDrive);
+        Assert.Equal("onedrive", a.Tresor.Aktueller!.Cloud);
         Assert.Equal(Abgleichergebnis.Hochgeladen, (await a.Tresor.Abgleichen()).Ergebnis);
         Assert.Equal([ordner + "/buch.dbx"], _server.Dateien.Keys);
 
         // Jedes Gerät hat seine eigene Anmeldung, der falsche Server kennt immer nur die letzte.
-        await kontoB.Anmelden(Ende);
+        await kontoB.Anmelden(null, Ende);
         Assert.Equal([ordner], await kontoB.Ordner());
         var eintrag = await b.Tresor.VomSpeicherortHolen(kontoB.Kennung(ordner));
         await b.Tresor.Oeffnen(eintrag.Id, Testgeraet.Passwort);
@@ -200,7 +175,7 @@ public sealed class OneDriveTests : IDisposable
         b.Buchen("zwei");
         Assert.Equal(Abgleichergebnis.Hochgeladen, (await b.Tresor.Abgleichen()).Ergebnis);
 
-        await kontoA.Anmelden(Ende);
+        await kontoA.Anmelden(null, Ende);
         Assert.Equal(Abgleichergebnis.Heruntergeladen, (await a.Tresor.Abgleichen()).Ergebnis);
         Assert.Contains(a.Texte(), t => t.Contains("zwei", StringComparison.Ordinal));
         Assert.Equal(Abgleichergebnis.Aktuell, (await a.Tresor.Abgleichen()).Ergebnis);
@@ -208,7 +183,7 @@ public sealed class OneDriveTests : IDisposable
         a.Buchen("drei");
         await a.Tresor.Abgleichen();
         b.Buchen("vier");
-        await kontoB.Anmelden(Ende);
+        await kontoB.Anmelden(null, Ende);
         Assert.Equal(Abgleichergebnis.Konflikt, (await b.Tresor.Abgleichen()).Ergebnis);
         await b.Tresor.KonfliktLoesen(Konfliktwahl.EigenenBehalten);
         Assert.Contains(_server.Dateien.Keys, d => d.StartsWith(ordner + "/backups/", StringComparison.Ordinal));
@@ -221,13 +196,13 @@ public sealed class OneDriveTests : IDisposable
         var konto = Konto("a").Konto;
         var g = Geraet("PC", konto);
         await g.Tresor.Anlegen("Firma", Testgeraet.Passwort);
-        await konto.Anmelden(Ende);
+        await konto.Anmelden(null, Ende);
         var ordner = await konto.OrdnerFuer(g.Tresor.Aktueller!);
         await g.Tresor.SpeicherortSetzen(konto.Kennung(ordner));
         var erster = g.Belege.Ablegen([1, 2, 3]);
         await g.Tresor.Abgleichen();
         for (var i = 0; i < 30_000; i++) _server.Dateien[$"{ordner}/belege/{Guid.NewGuid():N}.bin"] = [1];
-        await g.Tresor.BelegePflegen(30, gleich: true, abbruch: Ende);
+        await g.Tresor.BelegePflegen(30, gleich: true, uebertragung: new(Ende));
 
         _server.Aufrufe.Clear();
         g.Belege.Ablegen([4]);
@@ -242,66 +217,47 @@ public sealed class OneDriveTests : IDisposable
     public async Task OrdnerVerhaeltSichWieJederAndere()
     {
         var (konto, _) = Konto();
-        await konto.Anmelden(Ende);
+        await konto.Anmelden(null, Ende);
         var ort = new OneDriveOrdner(konto, "Büro & Co");
-        Assert.True(await ort.Erreichbar());
-        Assert.Empty(await ort.Auflisten("belege"));
-        Assert.Null(await ort.Lesen("fehlt"));
-        // Kleiner, genau und über der Grenze für stückweises Hochladen.
-        foreach (var groesse in new[] { 0, 10, OneDriveOrdner.Stueck, OneDriveOrdner.Stueck + 1, 2 * OneDriveOrdner.Stueck + 77 })
-        {
-            var daten = RandomNumberGenerator.GetBytes(groesse);
-            await ort.Schreiben("belege/x#1.teil", new MemoryStream(daten));
-            await using var zurueck = await ort.Lesen("belege/x#1.teil");
-            var ziel = new MemoryStream();
-            await zurueck!.CopyToAsync(ziel, Ende);
-            Assert.Equal(daten, ziel.ToArray());
-        }
-        foreach (var ersetztNicht in new[] { false, true })
-        {
-            _server.ErsetztNicht = ersetztNicht;
-            await ort.Schreiben("belege/neu", new MemoryStream([1]));
-            await ort.Schreiben("belege/ziel", new MemoryStream([2]));
-            await ort.Umbenennen("belege/neu", "ziel");
-            Assert.Equal([1], _server.Dateien["Büro & Co/belege/ziel"]);
-            Assert.DoesNotContain("neu", await ort.Auflisten("belege"));
-        }
-        await ort.Loeschen("belege/ziel");
-        await ort.Loeschen("belege/ziel");
-        for (var i = 0; i < 5; i++) await ort.Schreiben("viele/" + i, new MemoryStream([1]));
+        // Genau und über der Grenze für stückweises Hochladen.
+        await Ortspruefung.Alles(ort, OneDriveOrdner.Stueck, OneDriveOrdner.Stueck + 1, 2 * OneDriveOrdner.Stueck + 77);
+        _server.ErsetztNicht = true;
+        await ort.Schreiben("belege/neu", new MemoryStream([1]), Ende);
+        await ort.Schreiben("belege/ziel", new MemoryStream([2]), Ende);
+        await ort.Umbenennen("belege/neu", "ziel");
+        Assert.Equal([1], _server.Dateien["Büro & Co/belege/ziel"]);
         _server.Seitengroesse = 2;
-        Assert.Equal(5, (await ort.Auflisten("viele")).Count);
-        Assert.Empty(await ort.Auflisten(""));
+        Assert.Equal(6, (await ort.Groessen("viele", Ende)).Count);
     }
 
     [Fact]
     public async Task AnmeldungWirdErneuertUndIhrEndeErklaert()
     {
         var (konto, _) = Konto();
-        await konto.Anmelden(Ende);
+        await konto.Anmelden(null, Ende);
         Assert.DoesNotContain(_server.Erneuerung, Encoding.Latin1.GetString(File.ReadAllBytes(Path.Combine(_ordner, "a", "onedrive.bin"))));
         var ort = new OneDriveOrdner(konto, "x");
         _server.Zugriff = "abgelaufen";
-        Assert.True(await ort.Erreichbar());
+        Assert.True(await ort.Erreichbar(Ende));
         // Nach einem Neustart reicht die gespeicherte Anmeldung.
         var (spaeter, _) = Konto();
         Assert.True(spaeter.Angemeldet);
         Assert.Empty(await spaeter.Ordner());
 
         _server.Ueberlastet = 2;
-        Assert.True(await new OneDriveOrdner(spaeter, "x").Erreichbar());
+        Assert.True(await new OneDriveOrdner(spaeter, "x").Erreichbar(Ende));
         _server.Offline = true;
-        Assert.False(await new OneDriveOrdner(spaeter, "x").Erreichbar());
+        Assert.False(await new OneDriveOrdner(spaeter, "x").Erreichbar(Ende));
         await Assert.ThrowsAsync<FachlicherFehler>(() => spaeter.Ordner());
         _server.Offline = false;
 
         Assert.False(spaeter.AnmeldungAbgelaufen); // Ohne Netz ist sie nicht abgelaufen.
         (_server.Zugriff, _server.Erneuerung) = ("weg", "widerrufen");
-        Assert.Contains("neu an", (await Assert.ThrowsAsync<FachlicherFehler>(() => new OneDriveOrdner(spaeter, "x").Erreichbar())).Message);
+        Assert.Contains("neu an", (await Assert.ThrowsAsync<FachlicherFehler>(() => new OneDriveOrdner(spaeter, "x").Erreichbar(Ende))).Message);
         Assert.True(spaeter.AnmeldungAbgelaufen);
-        await spaeter.Anmelden(Ende);
+        await spaeter.Anmelden(null, Ende);
         Assert.False(spaeter.AnmeldungAbgelaufen);
-        Assert.True(await new OneDriveOrdner(spaeter, "x").Erreichbar());
+        Assert.True(await new OneDriveOrdner(spaeter, "x").Erreichbar(Ende));
         spaeter.Abmelden();
         Assert.False(spaeter.Angemeldet);
         await Assert.ThrowsAsync<FachlicherFehler>(() => spaeter.Ordner());
@@ -312,9 +268,9 @@ public sealed class OneDriveTests : IDisposable
     {
         var (konto, geraet) = Konto();
         geraet.Antwort = _ => new("de.ownledger.app://anmeldung/?code=einmal&state=falsch");
-        await Assert.ThrowsAsync<FachlicherFehler>(() => konto.Anmelden(Ende));
+        await Assert.ThrowsAsync<FachlicherFehler>(() => konto.Anmelden(null, Ende));
         geraet.Antwort = a => new(_server.Anmelden(a).AbsoluteUri.Replace("code=einmal", "error=access_denied"));
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => konto.Anmelden(Ende));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => konto.Anmelden(null, Ende));
         Assert.False(konto.Angemeldet);
         Assert.Empty(_server.Aufrufe);
         Assert.False(Konto(clientId: "").Konto.Verfuegbar);

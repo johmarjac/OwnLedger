@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using OwnLedger.Application;
 using OwnLedger.Application.Tresor;
+using OwnLedger.Storage.Cloud;
 
 namespace OwnLedger.Storage;
 
@@ -68,15 +69,22 @@ public sealed class Belegspeicher(IVerschluesselung verschluesselung, TimeProvid
     }
 
     /// <summary>Holt einen fehlenden Beleg. Falsch, wenn es ihn am Speicherort nicht gibt. Wollen mehrere denselben, wird er nur einmal geladen.</summary>
-    internal async Task<bool> Holen(Guid id, ISpeicherort? ort = null)
+    internal async Task<bool> Holen(Guid id, ISpeicherort? ort = null, Uebertragung? uebertragung = null)
     {
-        if (Vorhanden(id)) return true;
-        var auftrag = _unterwegs.GetOrAdd(id, _ => new(() => Laden(id, ort)));
-        try { return await auftrag.Value; }
-        finally { _unterwegs.TryRemove(new(id, auftrag)); }
+        uebertragung ??= new();
+        while (!Vorhanden(id))
+        {
+            uebertragung.Abbruch.ThrowIfCancellationRequested();
+            var auftrag = _unterwegs.GetOrAdd(id, _ => new(() => Laden(id, ort, uebertragung)));
+            try { return await auftrag.Value; }
+            // Abgebrochen hat ein anderer, der denselben Beleg wollte.
+            catch (OperationCanceledException) when (!uebertragung.Abbruch.IsCancellationRequested) { }
+            finally { _unterwegs.TryRemove(new(id, auftrag)); }
+        }
+        return true;
     }
 
-    private async Task<bool> Laden(Guid id, ISpeicherort? ort)
+    private async Task<bool> Laden(Guid id, ISpeicherort? ort, Uebertragung uebertragung)
     {
         // Wird unterdessen gesperrt, darf der Schlüssel hier nicht mitten im Prüfen verschwinden.
         var (pfad, schluessel, geholt) = (Pfad(id), (byte[])Schluessel.Clone(), _geholt);
@@ -84,9 +92,9 @@ public sealed class Belegspeicher(IVerschluesselung verschluesselung, TimeProvid
         try
         {
             ort ??= _quelle is { } quelle ? await quelle() : null;
-            if (ort is null || await ort.Lesen("belege/" + Dateien.Belegname(id)) is not { } inhalt) return false;
+            if (ort is null || await ort.Lesen("belege/" + Dateien.Belegname(id), uebertragung.Abbruch) is not { } inhalt) return false;
             using var puffer = new MemoryStream();
-            await using (inhalt) await inhalt.CopyToAsync(puffer);
+            await using (inhalt) await new Zaehlstrom(inhalt, uebertragung).CopyToAsync(puffer, uebertragung.Abbruch);
             var bytes = puffer.ToArray();
             // Eine halb übertragene Datei soll nicht liegen bleiben, beim nächsten Mal ist sie vielleicht vollständig.
             if (verschluesselung.Entschluesseln(bytes, schluessel, id.ToByteArray()) is null) throw new BelegBeschaedigtException();

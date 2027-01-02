@@ -14,8 +14,8 @@ public interface IDatenbank
     /// <summary>Schreibt einen in sich stimmigen Stand in eine neue Datei, ebenfalls verschlüsselt.</summary>
     void KopieSchreiben(string ziel);
 
-    /// <summary>Kennungen aller Belege im Buch.</summary>
-    IReadOnlyList<Guid> Belege();
+    /// <summary>Kennungen aller Belege im Buch mit der Größe des Originals.</summary>
+    IReadOnlyDictionary<Guid, long> Belege();
 
     /// <summary>Prüft die Datei auf Beschädigungen. Leer, wenn alles in Ordnung ist.</summary>
     IReadOnlyList<string> Pruefen();

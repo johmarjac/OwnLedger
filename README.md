@@ -15,7 +15,7 @@ Freie Buchhaltung für Selbstständige und Kleinunternehmen in Deutschland. Läu
 - Anlagenverzeichnis mit Abschreibung
 - EÜR und Umsatzsteuer mit Zeilen und Kennzahlen, jeder Betrag bis zur Buchung nachvollziehbar. Übermittelt wird nichts, die Werte trägst du in ELSTER ein.
 - Zusammenfassende Meldung, DATEV-Export mit SKR03 und SKR04, Export für die Betriebsprüfung und Vorlage für die Verfahrensdokumentation
-- Alles verschlüsselt auf dem Gerät. Synchronisieren über einen eigenen Ordner oder direkt über OneDrive, verschlüsselte Sicherung, Vollexport in offenen Formaten
+- Alles verschlüsselt auf dem Gerät. Synchronisieren über einen eigenen Ordner oder direkt über OneDrive, Nextcloud, S3, SFTP oder FTP, verschlüsselte Sicherung, Vollexport in offenen Formaten
 
 - Findet und installiert neue Versionen selbst, abschaltbar
 

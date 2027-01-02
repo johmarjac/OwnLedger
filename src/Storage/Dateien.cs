@@ -22,11 +22,11 @@ internal static class Dateien
         File.Move(pfad + ".neu", pfad, overwrite: true);
     }
 
-    public static async Task Ersetzen(string pfad, Stream inhalt)
+    public static async Task Ersetzen(string pfad, Stream inhalt, CancellationToken abbruch = default)
     {
         await using (var datei = new FileStream(pfad + ".neu", FileMode.Create, FileAccess.Write))
         {
-            await inhalt.CopyToAsync(datei);
+            await inhalt.CopyToAsync(datei, abbruch);
             datei.Flush(flushToDisk: true);
         }
         File.Move(pfad + ".neu", pfad, overwrite: true);

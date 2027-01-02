@@ -4,7 +4,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using OwnLedger.Application;
 using OwnLedger.Application.Tresor;
-using OwnLedger.Storage.OneDrive;
+using OwnLedger.Storage.Cloud;
 
 namespace OwnLedger.Storage;
 
@@ -148,37 +148,38 @@ public sealed class Tresordienst(
 
     // ---------------------------------------------------------------- Abgleich
 
-    public Task SpeicherortSetzen(string? kennung, bool ohneFehlende = false) => Allein(async () =>
+    public Task SpeicherortSetzen(string? kennung, bool ohneFehlende = false, Uebertragung? uebertragung = null) => Allein(async () =>
     {
         var id = Offen().Id;
         var lokal = LokalLesen(id);
         if (!ohneFehlende && lokal.Speicherort is { } bisher && bisher != kennung && FehlendeBelege(id) is { Count: > 0 } fehlend)
         {
-            try { if (await anbieter.Oeffnen(bisher) is { } ort) await BelegeHolen(fehlend, ort); }
+            try { if (await anbieter.Oeffnen(bisher) is { } ort) await BelegeHolen(fehlend, ort, uebertragung ?? new()); }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException or FachlicherFehler) { Fehlerprotokoll.Fehler("Belege", e); }
             if (FehlendeBelege(id).Count is > 0 and var anzahl) throw new BelegeFehlenException(anzahl);
         }
         LokalSchreiben(id, new(lokal.Name) { Speicherort = kennung });
         return 0;
-    });
+    }, uebertragung);
 
-    public Task<Abgleich> Abgleichen(bool verschwundenenNeuAnlegen = false) => Allein(async () =>
+    public Task<Abgleich> Abgleichen(bool verschwundenenNeuAnlegen = false, Uebertragung? uebertragung = null) => Allein(async () =>
     {
+        var u = uebertragung ?? new();
         var id = Offen().Id;
         var lokal = LokalLesen(id);
         if (lokal.Speicherort is null) return new Abgleich(Abgleichergebnis.KeinSpeicherort);
-        if (await anbieter.Oeffnen(lokal.Speicherort) is not { } ort || !await ort.Erreichbar()) return new(Abgleichergebnis.NichtErreichbar);
+        if (await anbieter.Oeffnen(lokal.Speicherort) is not { } ort || !await ort.Erreichbar(u.Abbruch)) return new(Abgleichergebnis.NichtErreichbar);
 
         using var ablage = new Zwischenablage(Ordner(id));
-        var fremdeKopien = (await ort.Auflisten("")).Where(n => n.EndsWith(".dbx", StringComparison.OrdinalIgnoreCase) && n != Hauptdatei && !n.StartsWith(Neuanfang, StringComparison.Ordinal)).ToList();
+        var fremdeKopien = (await ort.Groessen("", u.Abbruch)).Keys.Where(n => n.EndsWith(".dbx", StringComparison.OrdinalIgnoreCase) && n != Hauptdatei && !n.StartsWith(Neuanfang, StringComparison.Ordinal)).ToList();
         var eigene = await EigeneFassung(id, ablage);
         var geaendert = eigene.Summe != lokal.Grundlagensumme;
-        var (vorne, datei) = await FremdenStandLesen(ort, ablage, bekannt: geaendert ? null : lokal.Grundlage?.Id);
+        var (vorne, datei) = await FremdenStandLesen(ort, ablage, bekannt: geaendert ? null : lokal.Grundlage?.Id, u);
 
         if (vorne is null)
         {
             if (lokal.Grundlage is not null && !verschwundenenNeuAnlegen) return new(Abgleichergebnis.Verschwunden, FremdeKopien: fremdeKopien);
-            await Hochladen(id, ort, eigene, vorgaenger: null, ablage);
+            await Hochladen(id, ort, eigene, vorgaenger: null, ablage, u);
             return new(Abgleichergebnis.Hochgeladen, FremdeKopien: fremdeKopien);
         }
 
@@ -197,10 +198,10 @@ public sealed class Tresordienst(
         {
             if (geaendert)
             {
-                await Hochladen(id, ort, eigene, vorne.Stand.Id, ablage);
+                await Hochladen(id, ort, eigene, vorne.Stand.Id, ablage, u);
                 return new(Abgleichergebnis.Hochgeladen, FremdeKopien: fremdeKopien);
             }
-            await BelegeHochladen(id, ort);
+            await BelegeHochladen(id, ort, u);
             LokalSchreiben(id, LokalLesen(id) with { LetzterAbgleich = uhr.GetUtcNow() });
             return new(Abgleichergebnis.Aktuell, FremdeKopien: fremdeKopien);
         }
@@ -210,14 +211,15 @@ public sealed class Tresordienst(
 
         await Uebernehmen(id, vorne, datei!, ablage);
         return new(Abgleichergebnis.Heruntergeladen, FremdeKopien: fremdeKopien);
-    });
+    }, uebertragung);
 
-    public Task KonfliktLoesen(Konfliktwahl wahl) => Allein(async () =>
+    public Task KonfliktLoesen(Konfliktwahl wahl, Uebertragung? uebertragung = null) => Allein(async () =>
     {
+        var u = uebertragung ?? new();
         var id = Offen().Id;
         var ort = await anbieter.Oeffnen(LokalLesen(id).Speicherort ?? throw new InvalidOperationException("Kein Speicherort.")) ?? throw new FachlicherFehler("Der Speicherort ist nicht erreichbar.");
         using var ablage = new Zwischenablage(Ordner(id));
-        var (vorne, datei) = await FremdenStandLesen(ort, ablage, bekannt: null);
+        var (vorne, datei) = await FremdenStandLesen(ort, ablage, bekannt: null, u);
         if (vorne is null) throw new FachlicherFehler("Der andere Stand ist nicht mehr da. Bitte synchronisiere noch einmal.");
         if (wahl == Konfliktwahl.EigenenBehalten)
         {
@@ -226,25 +228,26 @@ public sealed class Tresordienst(
             var name = Sicherungsname("konflikt");
             Directory.CreateDirectory(Sicherungsordner(id));
             await using (var quelle = File.OpenRead(datei!)) await Dateien.Ersetzen(Path.Combine(Sicherungsordner(id), name), quelle);
-            await using (var quelle = File.OpenRead(datei!)) await ort.Schreiben("backups/" + name, quelle);
-            await Hochladen(id, ort, await EigeneFassung(id, ablage), vorne.Stand.Id, ablage);
+            await using (var quelle = File.OpenRead(datei!)) await ort.Schreiben("backups/" + name, quelle, u.Abbruch);
+            await Hochladen(id, ort, await EigeneFassung(id, ablage), vorne.Stand.Id, ablage, u);
         }
         else
         {
             var (sicherung, _) = await SicherungSchreiben(id, "konflikt");
-            await BelegeHochladen(id, ort);
-            await using (var quelle = File.OpenRead(Path.Combine(Sicherungsordner(id), sicherung.Datei))) await ort.Schreiben("backups/" + sicherung.Datei, quelle);
+            await BelegeHochladen(id, ort, u);
+            await using (var quelle = File.OpenRead(Path.Combine(Sicherungsordner(id), sicherung.Datei))) await ort.Schreiben("backups/" + sicherung.Datei, quelle, u.Abbruch);
             await Uebernehmen(id, vorne, datei!, ablage);
         }
         return 0;
-    });
+    }, uebertragung);
 
-    public Task<Tresoreintrag> VomSpeicherortHolen(string kennung) => Allein(async () =>
+    public Task<Tresoreintrag> VomSpeicherortHolen(string kennung, Uebertragung? uebertragung = null) => Allein(async () =>
     {
-        if (await anbieter.Oeffnen(kennung) is not { } ort || !await ort.Erreichbar()) throw new FachlicherFehler("Der Ordner ist nicht erreichbar.");
+        var u = uebertragung ?? new();
+        if (await anbieter.Oeffnen(kennung) is not { } ort || !await ort.Erreichbar(u.Abbruch)) throw new FachlicherFehler("Der Speicherort ist nicht erreichbar.");
         Directory.CreateDirectory(Wurzel);
         using var ablage = new Zwischenablage(Wurzel);
-        var (vorne, datei) = await FremdenStandLesen(ort, ablage, bekannt: null);
+        var (vorne, datei) = await FremdenStandLesen(ort, ablage, bekannt: null, u);
         if (vorne is null) throw new FachlicherFehler("In diesem Ordner liegt kein vollständiger OwnLedger-Tresor.");
         var id = schluesselverwaltung.TresorId(vorne.Kopf);
         if (File.Exists(Kopfpfad(id))) throw new FachlicherFehler("Dieser Tresor ist schon auf dem Gerät. Öffne ihn und stelle den Speicherort in den Einstellungen ein.");
@@ -257,7 +260,7 @@ public sealed class Tresordienst(
         });
         Dateien.Ersetzen(Kopfpfad(id), vorne.Kopf);
         return Eintrag(id);
-    });
+    }, uebertragung);
 
     private sealed record Fassung(string Datenbank, byte[] Kopf, byte[] Datenbanksumme, string Summe);
 
@@ -275,17 +278,17 @@ public sealed class Tresordienst(
     /// Liest den Stand am Speicherort vollständig in eine lokale Datei. Ist die Hauptdatei nach einem Abbruch
     /// unvollständig, zählt die bereits fertig hochgeladene Nebendatei.
     /// </summary>
-    private static async Task<(Standdatei? Anfang, string? Datei)> FremdenStandLesen(ISpeicherort ort, Zwischenablage ablage, Guid? bekannt)
+    private static async Task<(Standdatei? Anfang, string? Datei)> FremdenStandLesen(ISpeicherort ort, Zwischenablage ablage, Guid? bekannt, Uebertragung u)
     {
         if (bekannt is not null)
         {
             // Unverändert: nicht jedes Mal alles herunterladen.
-            await using var probe = await ort.Lesen(Hauptdatei);
+            await using var probe = await ort.Lesen(Hauptdatei, u.Abbruch);
             if (probe is not null && await Standdatei.AnfangLesen(probe) is { } anfang && anfang.Stand.Id == bekannt) return (anfang, null);
         }
         if (await Holen(Hauptdatei) is { Anfang: not null } haupt) return haupt;
         (Standdatei? Anfang, string? Datei) neuester = (null, null);
-        var namen = await ort.Auflisten("");
+        var namen = (await ort.Groessen("", u.Abbruch)).Keys;
         foreach (var name in namen.Where(n => n.StartsWith(Neuanfang, StringComparison.Ordinal)))
             if (await Holen(name) is { Anfang: { } neu } fund && (neuester.Anfang is null || neu.Stand.Zeit > neuester.Anfang.Stand.Zeit)) neuester = fund;
         return neuester.Anfang is null && namen.Contains(Hauptdatei)
@@ -294,17 +297,18 @@ public sealed class Tresordienst(
 
         async Task<(Standdatei? Anfang, string? Datei)> Holen(string name)
         {
-            await using var quelle = await ort.Lesen(name);
+            await using var quelle = await ort.Lesen(name, u.Abbruch);
             if (quelle is null) return (null, null);
             var datei = ablage.Neu();
-            await using (var ziel = File.Create(datei)) await quelle.CopyToAsync(ziel);
+            u.Beginnen("Buchhaltung wird geladen", bytes: Lesestrom.LaengeOder0(quelle));
+            await using (var ziel = File.Create(datei)) await new Zaehlstrom(quelle, u).CopyToAsync(ziel, u.Abbruch);
             return (await Standdatei.Lesen(datei), datei);
         }
     }
 
-    private async Task Hochladen(Guid id, ISpeicherort ort, Fassung eigene, Guid? vorgaenger, Zwischenablage ablage)
+    private async Task Hochladen(Guid id, ISpeicherort ort, Fassung eigene, Guid? vorgaenger, Zwischenablage ablage, Uebertragung u)
     {
-        await BelegeHochladen(id, ort, nachsehen: vorgaenger is null);
+        await BelegeHochladen(id, ort, u, nachsehen: vorgaenger is null);
         var stand = new Stand(Guid.NewGuid(), vorgaenger, uhr.GetUtcNow(), Geraet);
         var datei = ablage.Neu();
         await Task.Run(() => Standdatei.Schreiben(datei, eigene.Kopf, stand, eigene.Datenbank, _schluessel!));
@@ -313,11 +317,14 @@ public sealed class Tresordienst(
         var alterVersuch = LokalLesen(id).Versuch;
         LokalSchreiben(id, LokalLesen(id) with { Versuch = stand.Id, Versuchssumme = eigene.Summe });
 
-        await using (var quelle = File.OpenRead(datei)) await ort.Schreiben(neudatei, quelle);
+        var groesse = new FileInfo(datei).Length;
+        u.Beginnen("Buchhaltung wird hochgeladen", bytes: groesse);
+        await using (var quelle = File.OpenRead(datei)) await ort.Schreiben(neudatei, new Zaehlstrom(quelle, u), u.Abbruch);
+        u.Beginnen("Übertragung wird geprüft", bytes: groesse);
         var zurueck = ablage.Neu();
-        await using (var quelle = await ort.Lesen(neudatei) ?? throw new FachlicherFehler("Der Speicherort hat die Datei nicht angenommen."))
+        await using (var quelle = await ort.Lesen(neudatei, u.Abbruch) ?? throw new FachlicherFehler("Der Speicherort hat die Datei nicht angenommen."))
         await using (var ziel = File.Create(zurueck))
-            await quelle.CopyToAsync(ziel);
+            await new Zaehlstrom(quelle, u).CopyToAsync(ziel, u.Abbruch);
         if ((await Standdatei.Lesen(zurueck))?.Stand.Id != stand.Id) throw new FachlicherFehler("Die Datei kam am Speicherort nicht vollständig an. Der vorherige Stand ist unverändert.");
 
         // Kurz vor dem Ersetzen noch einmal prüfen, ob inzwischen ein anderes Gerät geschrieben hat.
@@ -327,6 +334,8 @@ public sealed class Tresordienst(
                 await ort.Loeschen(neudatei);
                 throw new FachlicherFehler("Während des Synchronisierens hat ein anderes Gerät gespeichert. Bitte synchronisiere noch einmal.");
             }
+        // Ab hier ohne Abbruch: Gleich gilt der neue Stand, und das muss auch dieses Gerät wissen.
+        u.Abbruch.ThrowIfCancellationRequested();
         await ort.Umbenennen(neudatei, Hauptdatei);
         await using (var jetzt = await ort.Lesen(Hauptdatei))
             if (jetzt is null || (await Standdatei.AnfangLesen(jetzt))?.Stand.Id != stand.Id)
@@ -384,7 +393,7 @@ public sealed class Tresordienst(
     // ---------------------------------------------------------------- Belege
 
     /// <param name="nachsehen">Der Merkliste nicht trauen, weil der Speicherort neu oder geleert ist.</param>
-    private async Task BelegeHochladen(Guid id, ISpeicherort ort, bool nachsehen = false)
+    private async Task BelegeHochladen(Guid id, ISpeicherort ort, Uebertragung u, bool nachsehen = false)
     {
         var (kennung, verzeichnis) = (LokalLesen(id).Speicherort!, Verzeichnis(id));
         var bekannt = nachsehen ? null : verzeichnis.Lesen(kennung);
@@ -393,50 +402,60 @@ public sealed class Tresordienst(
         // Bei vielen offenen ist eine Abfrage billiger, als womöglich alles noch einmal zu übertragen.
         if (bekannt is null || offen.Count > 20)
         {
-            bekannt = [.. (await ort.Auflisten("belege")).Select(Dateien.BelegId).OfType<Guid>()];
+            bekannt = [.. (await ort.Groessen("belege", u.Abbruch)).Keys.Select(Dateien.BelegId).OfType<Guid>()];
             verzeichnis.Ersetzen(kennung, bekannt);
             offen = Offene();
         }
-        foreach (var beleg in offen)
+        if (offen.Count == 0) return;
+        u.Beginnen("Belege werden hochgeladen", offen.Count, offen.Sum(b => new FileInfo(Path.Combine(Belegordner(id), Dateien.Belegname(b))).Length));
+        // Der erste allein, dabei entsteht der Ordner.
+        await Uebertragen(offen[0], u.Abbruch);
+        await Parallel.ForEachAsync(offen.Skip(1), new ParallelOptions { MaxDegreeOfParallelism = ort.Gleichzeitig, CancellationToken = u.Abbruch }, async (beleg, _) => await Uebertragen(beleg, u.Abbruch));
+
+        async Task Uebertragen(Guid beleg, CancellationToken abbruch)
         {
             var name = Dateien.Belegname(beleg);
             // Erst unter anderem Namen: eine halbe Datei gilt so nie als Beleg.
-            await using (var quelle = File.OpenRead(Path.Combine(Belegordner(id), name))) await ort.Schreiben("belege/" + name + ".teil", quelle);
+            await using (var quelle = File.OpenRead(Path.Combine(Belegordner(id), name))) await ort.Schreiben("belege/" + name + ".teil", new Zaehlstrom(quelle, u), abbruch);
             await ort.Umbenennen("belege/" + name + ".teil", name);
             verzeichnis.Ergaenzen(kennung, beleg);
+            u.DateiFertig();
         }
     }
 
     private List<Guid> FehlendeBelege(Guid id)
     {
         var da = Dateien.Belege(Belegordner(id)).ToHashSet();
-        return [.. datenbank.Belege().Where(b => !da.Contains(b))];
+        return [.. datenbank.Belege().Keys.Where(b => !da.Contains(b))];
     }
 
     /// <summary>Was am Speicherort fehlt oder beschädigt ist, wird übergangen.</summary>
-    private async Task<int> BelegeHolen(List<Guid> fehlend, ISpeicherort ort, IProgress<(int, int)>? fortschritt = null, CancellationToken abbruch = default)
+    private async Task<int> BelegeHolen(List<Guid> fehlend, ISpeicherort ort, Uebertragung u)
     {
-        var (fertig, geholt) = (0, 0);
-        await Parallel.ForEachAsync(fehlend, new ParallelOptions { MaxDegreeOfParallelism = 4, CancellationToken = abbruch }, async (beleg, _) =>
+        var groessen = datenbank.Belege();
+        u.Beginnen("Belege werden geladen", fehlend.Count, fehlend.Sum(b => groessen.GetValueOrDefault(b)));
+        var geholt = 0;
+        await Parallel.ForEachAsync(fehlend, new ParallelOptions { MaxDegreeOfParallelism = 4, CancellationToken = u.Abbruch }, async (beleg, _) =>
         {
-            try { if (await belege.Holen(beleg, ort)) Interlocked.Increment(ref geholt); }
+            try { if (await belege.Holen(beleg, ort, u)) Interlocked.Increment(ref geholt); }
             catch (BelegBeschaedigtException e) { Fehlerprotokoll.Fehler("Belege", e); }
-            fortschritt?.Report((Interlocked.Increment(ref fertig), fehlend.Count));
+            u.DateiFertig();
         });
         return geholt;
     }
 
-    public async Task<int> BelegePflegen(int? freigebenNachTagen, bool gleich = false, IProgress<(int Fertig, int Gesamt)>? fortschritt = null, CancellationToken abbruch = default)
+    public async Task<int> BelegePflegen(int? freigebenNachTagen, bool gleich = false, Uebertragung? uebertragung = null)
     {
+        var u = uebertragung ?? new();
         // Ohne die Sperre: Synchronisieren und Arbeiten gehen währenddessen weiter.
         var id = Offen().Id;
         var lokal = LokalLesen(id);
         if (lokal.Speicherort is not { } kennung || await anbieter.Oeffnen(kennung) is not { } ort) return 0;
-        var geholt = freigebenNachTagen is null && FehlendeBelege(id) is { Count: > 0 } fehlend ? await BelegeHolen(fehlend, ort, fortschritt, abbruch) : 0;
+        var geholt = freigebenNachTagen is null && FehlendeBelege(id) is { Count: > 0 } fehlend ? await BelegeHolen(fehlend, ort, u) : 0;
         if (!gleich && uhr.GetUtcNow() - lokal.BelegeVerglichen < TimeSpan.FromHours(20)) return geholt;
 
-        var vorne = (await ort.Groessen("belege")).Where(d => Dateien.BelegId(d.Key) is not null).ToDictionary(d => Dateien.BelegId(d.Key)!.Value, d => d.Value);
-        abbruch.ThrowIfCancellationRequested();
+        var vorne = (await ort.Groessen("belege", u.Abbruch)).Where(d => Dateien.BelegId(d.Key) is not null).ToDictionary(d => Dateien.BelegId(d.Key)!.Value, d => d.Value);
+        u.Abbruch.ThrowIfCancellationRequested();
         await Allein(() =>
         {
             if (_id != id || LokalLesen(id) is not { } jetzt || jetzt.Speicherort != kennung) return Task.FromResult(0);
@@ -459,7 +478,7 @@ public sealed class Tresordienst(
     {
         var da = new DirectoryInfo(Belegordner(Offen().Id)).EnumerateFiles("*.bin").ToDictionary(d => d.Name, d => d.Length);
         var alle = datenbank.Belege();
-        return new(alle.Count, alle.Count(b => da.ContainsKey(Dateien.Belegname(b))), da.Values.Sum());
+        return new(alle.Count, alle.Keys.Count(b => da.ContainsKey(Dateien.Belegname(b))), da.Values.Sum());
     }
 
     // ---------------------------------------------------------------- Sicherungen
@@ -520,15 +539,15 @@ public sealed class Tresordienst(
 
     // ---------------------------------------------------------------- Export und Import
 
-    public Task<int> Exportieren(Stream ziel) => Allein(async () =>
+    public Task<int> Exportieren(Stream ziel, Uebertragung? uebertragung = null) => Allein(async () =>
     {
         var (id, schluessel) = Offen();
         if (LokalLesen(id).Speicherort is { } kennung && FehlendeBelege(id) is { Count: > 0 } fehlend && await anbieter.Oeffnen(kennung) is { } ort)
         {
             try
             {
-                if (!await ort.Erreichbar()) throw new BelegeFehlenException(fehlend.Count);
-                await BelegeHolen(fehlend, ort);
+                if (!await ort.Erreichbar(uebertragung?.Abbruch ?? default)) throw new BelegeFehlenException(fehlend.Count);
+                await BelegeHolen(fehlend, ort, uebertragung ?? new());
             }
             catch (IOException) { throw new BelegeFehlenException(FehlendeBelege(id).Count); }
         }
@@ -548,7 +567,7 @@ public sealed class Tresordienst(
         await fertig.CopyToAsync(ziel);
         await ziel.FlushAsync();
         return FehlendeBelege(id).Count;
-    });
+    }, uebertragung);
 
     public Task<Tresoreintrag> Importieren(Stream quelle) => Allein(async () =>
     {
@@ -601,10 +620,10 @@ public sealed class Tresordienst(
 
     // ---------------------------------------------------------------- Hilfen
 
-    private async Task<T> Allein<T>(Func<Task<T>> arbeit, bool melden = false)
+    private async Task<T> Allein<T>(Func<Task<T>> arbeit, Uebertragung? uebertragung = null, bool melden = false)
     {
         T ergebnis;
-        await _sperre.WaitAsync();
+        await _sperre.WaitAsync(uebertragung?.Abbruch ?? default);
         try { ergebnis = await arbeit(); }
         catch (IOException e) when (e.HResult is unchecked((int)0x80070070) or unchecked((int)0x80070027) or 28)
         {
@@ -643,7 +662,7 @@ public sealed class Tresordienst(
     private Tresoreintrag Eintrag(Guid id)
     {
         var lokal = LokalLesen(id);
-        return new(id, lokal.Name, lokal.Speicherort is not null, lokal.LetzterAbgleich, lokal.Speicherort?.StartsWith(OneDriveKonto.Vorsatz, StringComparison.Ordinal) == true);
+        return new(id, lokal.Name, lokal.Speicherort is not null, lokal.LetzterAbgleich, Cloudkonto.Anbieter(lokal.Speicherort));
     }
 
     private Lokalstand LokalLesen(Guid id)

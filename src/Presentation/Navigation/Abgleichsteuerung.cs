@@ -27,7 +27,7 @@ public sealed partial class Abgleichsteuerung : ObservableObject
     private bool _konfliktVertagt;
     private bool _nichtErreichbarGemeldet;
     private int _fensternummer;
-    private bool _mitOneDrive;
+    private string? _cloud;
 
     [ObservableProperty] private string _status = "";
     [ObservableProperty] private bool _brauchtAufmerksamkeit;
@@ -39,15 +39,18 @@ public sealed partial class Abgleichsteuerung : ObservableObject
     /// <summary>Hängt die Verbindung, darf der Benutzer nicht minutenlang festsitzen.</summary>
     [ObservableProperty] private bool _fensterAbbrechbar;
 
+    /// <summary>Stand der laufenden Übertragung. Abbrechen lässt den letzten vollständigen Stand gelten.</summary>
+    public Fortschrittsanzeige Fortschritt { get; }
+
     /// <summary>Gemerkt, weil der Tresor schon wieder zu sein kann, wenn das Ergebnis kommt.</summary>
-    private bool MitOneDrive => _mitOneDrive = _tresor.Aktueller?.NutztOneDrive ?? _mitOneDrive;
-    /// <summary>Passt hinter „mit“, „aus“ und „in“.</summary>
-    private string Ort => MitOneDrive ? "OneDrive" : "deinem Ordner";
+    private (string Mit, string Wer) Speicherort => Anmeldung.Ort(_cloud = _tresor.Aktueller is { } t ? t.Cloud : _cloud);
+    private string Ort => Speicherort.Mit;
     private string Laufend => $"Synchronisiere mit {Ort} …";
 
     public Abgleichsteuerung(ITresordienst tresor, IDatenbank datenbank, IDialoge dialoge, TimeProvider uhr, Belegsteuerung belege)
     {
         (_tresor, _dialoge, _uhr, _belege) = (tresor, dialoge, uhr, belege);
+        Fortschritt = new(uhr);
         _warten = new(Wartezeit, DispatcherPriority.Background, async (_, _) =>
         {
             if (_laeuft) return; // Der nächste Takt versucht es wieder.
@@ -152,7 +155,7 @@ public sealed partial class Abgleichsteuerung : ObservableObject
         }
     }
 
-    private string NichtErreichbar => (MitOneDrive ? "OneDrive" : "Dein Ordner") + " ist nicht erreichbar. Auf diesem Gerät ist alles gespeichert, synchronisiert wird später.";
+    private string NichtErreichbar => Speicherort.Wer + " ist nicht erreichbar. Auf diesem Gerät ist alles gespeichert, synchronisiert wird später.";
 
     private string Erfolg(Abgleichergebnis ergebnis) => ergebnis switch
     {
@@ -175,10 +178,10 @@ public sealed partial class Abgleichsteuerung : ObservableObject
             {
                 Anzeigen("Synchronisiert …");
                 // Ohne Netz soll nicht jede Buchung wieder dieselbe Meldung bringen.
-                if (vonHand) FensterZeigen();
+                if (vonHand) { FensterZeigen(); _belege.Fortsetzen(); }
                 if (!FensterOffen && (vonHand || !_nichtErreichbarGemeldet)) _dialoge.Nebenbei(Laufend, laeuft: true);
             }
-            var abgleich = await _tresor.Abgleichen();
+            var abgleich = await Fortschritt.Verfolgen(u => _tresor.Abgleichen(uebertragung: u));
             switch (abgleich.Ergebnis)
             {
                 case Abgleichergebnis.KeinSpeicherort: Anzeigen(""); break;
@@ -193,6 +196,13 @@ public sealed partial class Abgleichsteuerung : ObservableObject
             }
             if (abgleich.FremdeKopien is { Count: > 0 } kopien && vonHand)
                 _dialoge.Melden("Im Speicherort liegen weitere Kopien, vermutlich von der Cloud oder von Syncthing: " + string.Join(", ", kopien));
+        }
+        catch (OperationCanceledException)
+        {
+            // Die nächsten Änderungen halten nicht wieder auf, sondern gehen im Hintergrund mit.
+            (_nichtErreichbarGemeldet, _nochmal) = (true, false);
+            Anzeigen("Synchronisieren abgebrochen", achtung: true);
+            Melden("Synchronisieren abgebrochen. Auf diesem Gerät ist alles gespeichert. Beim nächsten Mal geht es dort weiter.");
         }
         catch (FachlicherFehler) when (_nochmal) { } // Zwischendurch wurde gespeichert, gleich folgt ein neuer Lauf.
         catch (FachlicherFehler e)
@@ -237,7 +247,7 @@ public sealed partial class Abgleichsteuerung : ObservableObject
             return;
         }
         FensterZeigen();
-        await _tresor.KonfliktLoesen(wahl == 0 ? Konfliktwahl.EigenenBehalten : Konfliktwahl.AnderenUebernehmen);
+        await Fortschritt.Verfolgen(async u => { await _tresor.KonfliktLoesen(wahl == 0 ? Konfliktwahl.EigenenBehalten : Konfliktwahl.AnderenUebernehmen, u); return 0; });
         _konfliktVertagt = false;
         Abgeglichen(wahl == 0 ? Abgleichergebnis.Hochgeladen : Abgleichergebnis.Heruntergeladen);
     }
@@ -255,7 +265,7 @@ public sealed partial class Abgleichsteuerung : ObservableObject
         if (await _dialoge.Bestaetigen("Datei fehlt am Speicherort", "Dort lag schon einmal ein Stand, jetzt nicht mehr. Vielleicht ist der Ordner noch nicht vollständig übertragen. Soll der Stand dieses Geräts neu angelegt werden?", "Neu anlegen"))
         {
             FensterZeigen();
-            await _tresor.Abgleichen(verschwundenenNeuAnlegen: true);
+            await Fortschritt.Verfolgen(u => _tresor.Abgleichen(verschwundenenNeuAnlegen: true, u));
             Abgeglichen(Abgleichergebnis.Hochgeladen);
         }
     }

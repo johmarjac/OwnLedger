@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using OwnLedger.Application;
 using OwnLedger.Application.Buchen;
 using OwnLedger.Application.Tresor;
+using OwnLedger.Presentation.Grundlage;
 
 namespace OwnLedger.Presentation.Einstellungen;
 
@@ -19,15 +20,25 @@ public sealed partial class Belegsteuerung : ObservableObject
     private readonly IGeraet _geraet;
     private readonly IBelegtexte _texte;
     private CancellationTokenSource? _abbruch;
-    private bool _nochmal, _gleich;
+    private bool _nochmal, _gleich, _angehalten;
 
     [ObservableProperty] private string _status = "";
 
-    public Belegsteuerung(ITresordienst tresor, IGeraeteEinstellungen einstellungen, IGeraet geraet, IBelegtexte texte)
+    public Belegsteuerung(ITresordienst tresor, IGeraeteEinstellungen einstellungen, IGeraet geraet, IBelegtexte texte, TimeProvider uhr)
     {
         (_tresor, _einstellungen, _geraet, _texte) = (tresor, einstellungen, geraet, texte);
-        tresor.ZustandGeaendert += (_, _) => { if (tresor.Zustand != Tresorzustand.Offen) _abbruch?.Cancel(); };
+        Fortschritt = new(uhr);
+        tresor.ZustandGeaendert += (_, _) =>
+        {
+            if (tresor.Zustand != Tresorzustand.Offen) _abbruch?.Cancel();
+            _angehalten = false;
+        };
     }
+
+    public Fortschrittsanzeige Fortschritt { get; }
+
+    /// <summary>Hebt ein Abbrechen durch den Benutzer wieder auf.</summary>
+    public void Fortsetzen() => _angehalten = false;
 
     /// <summary>Nach so vielen Tagen ohne Nutzung verschwindet ein Beleg vom Gerät. 0 behält und lädt alle.</summary>
     public int Tage
@@ -40,6 +51,8 @@ public sealed partial class Belegsteuerung : ObservableObject
     /// <param name="gleich">Auch aufräumen, wenn es heute schon geschehen ist.</param>
     public async Task Pflegen(bool gleich = false)
     {
+        if (gleich) _angehalten = false;
+        if (_angehalten) return;
         _gleich |= gleich;
         if (_abbruch is not null)
         {
@@ -57,14 +70,14 @@ public sealed partial class Belegsteuerung : ObservableObject
             _gleich = false;
             try
             {
-                var fortschritt = new Progress<(int Fertig, int Gesamt)>(f => { if (!abbruch.IsCancellationRequested) Status = $"Belege werden geladen: {f.Fertig:N0} von {f.Gesamt:N0}"; });
-                if (await Task.Run(() => _tresor.BelegePflegen(tage == 0 ? null : tage, sofort, fortschritt, abbruch.Token)) > 0) _ = _texte.Erschliessen();
+                if (await Fortschritt.Verfolgen(u => Task.Run(() => _tresor.BelegePflegen(tage == 0 ? null : tage, sofort, u)), abbruch.Token) > 0) _ = _texte.Erschliessen();
             }
-            catch (OperationCanceledException) { }
+            // Hat der Benutzer abgebrochen, ruht das Laden bis zum nächsten Entsperren oder Synchronisieren von Hand.
+            catch (OperationCanceledException) { _angehalten = !abbruch.IsCancellationRequested; }
             catch (InvalidOperationException) when (_tresor.Zustand != Tresorzustand.Offen) { }
             catch (Exception e) { Fehlerprotokoll.Fehler("Belege", e); }
             finally { _abbruch = null; }
-        } while (_nochmal);
+        } while (_nochmal && !_angehalten);
         await Zaehlen();
     }
 
@@ -74,7 +87,7 @@ public sealed partial class Belegsteuerung : ObservableObject
         {
             if (_tresor.Zustand != Tresorzustand.Offen || _abbruch is not null) return;
             var stand = await Task.Run(_tresor.Belegbestand);
-            Status = stand.Gesamt == 0 ? "" : $"{stand.Vorhanden:N0} von {stand.Gesamt:N0} Belegen auf diesem Gerät, {stand.Bytes / 1_000_000.0:N1} MB.";
+            Status = stand.Gesamt == 0 ? "" : $"{stand.Vorhanden:N0} von {stand.Gesamt:N0} Belegen auf diesem Gerät, {stand.Bytes / 1_000_000.0:N1} MB." + (_angehalten ? " Das Laden der übrigen ist angehalten, bis du wieder synchronisierst." : "");
         }
         catch (InvalidOperationException) when (_tresor.Zustand != Tresorzustand.Offen) { }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Fehlerprotokoll.Fehler("Belege", e); }

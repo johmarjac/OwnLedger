@@ -49,10 +49,11 @@ public class MainActivity : AvaloniaMainActivity
     private const string Csv = "text/csv", CsvAlt = "text/comma-separated-values", CsvApp = "application/csv", Xml = "text/xml", XmlApp = "application/xml",
         Excel = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", ExcelAlt = "application/vnd.ms-excel", Pdf = "application/pdf";
 
-    private const int FotoAnfrage = 4711, ErlaubnisAnfrage = 4712;
+    private const int FotoAnfrage = 4711, ErlaubnisAnfrage = 4712, FrageAnfrage = 4713;
     private static TaskCompletionSource? _erlaubnis;
     private static TaskCompletionSource<Uri>? _rueckkehr;
     private static TaskCompletionSource<bool>? _foto;
+    private static TaskCompletionSource<Intent?>? _frage;
 
     public static MainActivity? Aktuell { get; private set; }
 
@@ -148,9 +149,20 @@ public class MainActivity : AvaloniaMainActivity
         return foto.Task;
     }
 
+    /// <summary>Zeigt eine Auswahl des Systems. Null, wenn der Benutzer ablehnt.</summary>
+    public async Task<Intent?> Fragen(Intent absicht, CancellationToken abbruch)
+    {
+        _frage?.TrySetCanceled();
+        var frage = _frage = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var _ = abbruch.Register(() => frage.TrySetCanceled());
+        StartActivityForResult(absicht, FrageAnfrage);
+        return await frage.Task;
+    }
+
     protected override void OnActivityResult(int requestCode, Result resultCode, Intent? data)
     {
         if (requestCode == FotoAnfrage) _foto?.TrySetResult(resultCode == Result.Ok);
+        else if (requestCode == FrageAnfrage) _frage?.TrySetResult(resultCode == Result.Ok ? data : null);
         else if (requestCode == ErlaubnisAnfrage) _erlaubnis?.TrySetResult();
         else base.OnActivityResult(requestCode, resultCode, data);
     }

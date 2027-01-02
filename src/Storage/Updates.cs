@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using OwnLedger.Application;
+using OwnLedger.Application.Tresor;
 
 namespace OwnLedger.Storage;
 
@@ -64,7 +65,7 @@ public sealed class Updates : IUpdates, IDisposable
 
     private string Dateiname(Version version) => $"OwnLedger-{version.ToString(3)}-{_art}";
 
-    public async Task<string> Laden(Update update, CancellationToken abbruch = default)
+    public async Task<string> Laden(Update update, CancellationToken abbruch = default, Uebertragung? uebertragung = null)
     {
         await _einzeln.WaitAsync(abbruch);
         try
@@ -81,8 +82,9 @@ public sealed class Updates : IUpdates, IDisposable
                 {
                     antwort.EnsureSuccessStatusCode();
                     await using var quelle = await antwort.Content.ReadAsStreamAsync(abbruch);
+                    uebertragung?.Beginnen("Update wird geladen", bytes: update.Groesse);
                     await using var senke = File.Create(halb);
-                    await Kopieren(quelle, senke, HoechstensDatei, abbruch);
+                    await Kopieren(quelle, senke, HoechstensDatei, abbruch, uebertragung);
                 }
                 if (!await Stimmt(halb, erwartet, abbruch)) throw new FachlicherFehler("Das Update ist beschädigt angekommen. Bitte versuche es noch einmal.");
                 File.Move(halb, ziel, overwrite: true);
@@ -129,13 +131,14 @@ public sealed class Updates : IUpdates, IDisposable
         return ziel.ToArray();
     }
 
-    private static async Task Kopieren(Stream quelle, Stream ziel, long hoechstens, CancellationToken abbruch)
+    private static async Task Kopieren(Stream quelle, Stream ziel, long hoechstens, CancellationToken abbruch, Uebertragung? uebertragung = null)
     {
         var puffer = new byte[81920];
         for (int n; (n = await quelle.ReadAsync(puffer, abbruch)) > 0;)
         {
             if ((hoechstens -= n) < 0) throw new InvalidDataException("Die Antwort ist zu groß.");
             await ziel.WriteAsync(puffer.AsMemory(0, n), abbruch);
+            uebertragung?.Weiter(n);
         }
     }
 

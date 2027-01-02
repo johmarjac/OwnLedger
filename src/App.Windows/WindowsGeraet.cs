@@ -3,7 +3,7 @@ using System.Security.Cryptography;
 using Avalonia.Controls.ApplicationLifetimes;
 using OwnLedger.Application;
 using OwnLedger.Storage;
-using OwnLedger.Storage.OneDrive;
+using OwnLedger.Storage.Cloud;
 using System.Runtime.InteropServices.WindowsRuntime;
 using Windows.Data.Pdf;
 using Windows.Graphics.Imaging;
@@ -105,7 +105,15 @@ internal sealed class WindowsGeraet(Datenordner ordner) : IGeraet
     public bool KannAnmelden => true;
 
     public Task<Uri> ImBrowserAnmelden(Func<string, Uri> adresse, CancellationToken abbruch) =>
-        Ruecksprung.Abwarten(adresse, ziel => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(ziel.AbsoluteUri) { UseShellExecute = true })?.Dispose(), abbruch);
+        Ruecksprung.Abwarten(adresse, ziel => BrowserOeffnen(ziel), abbruch);
+
+    public Task BrowserOeffnen(Uri adresse)
+    {
+        // Nur Webseiten: Die Adresse kann von einem fremden Server stammen und dürfte sonst jedes Programm starten.
+        if (adresse.Scheme is not ("https" or "http")) throw new ArgumentException("Keine Webadresse.", nameof(adresse));
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(adresse.AbsoluteUri) { UseShellExecute = true })?.Dispose();
+        return Task.CompletedTask;
+    }
 
     public byte[] Schuetzen(byte[] klartext) => ProtectedData.Protect(klartext, null, DataProtectionScope.CurrentUser);
     public byte[] Entschuetzen(byte[] geschuetzt) => ProtectedData.Unprotect(geschuetzt, null, DataProtectionScope.CurrentUser);
